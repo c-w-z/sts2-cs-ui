@@ -230,15 +230,12 @@ internal static class CardSlots
                 Slots.RemoveAt(i);
                 continue;
             }
-            if (GodotObject.IsInstanceValid(slot.Card) && played != null && slot.Card!.GetParent() == played)
-            {
-                slot.TimeLeft = Linger;
-            }
-            else
+            if (!GodotObject.IsInstanceValid(slot.Card) || played == null || slot.Card!.GetParent() != played)
             {
                 slot.Card = null;
-                slot.TimeLeft -= delta;
             }
+            // The card that wins the fight is never taken away. Vanilla only fades it out.
+            slot.TimeLeft = slot.Card != null && CombatManager.Instance.IsInProgress ? Linger : slot.TimeLeft - delta;
             slot.Openness = Mathf.MoveToward(slot.Openness, slot.TimeLeft > 0 ? 1f : 0f, delta * OpenSpeed);
             if (slot.Openness <= 0f && slot.TimeLeft <= 0)
             {

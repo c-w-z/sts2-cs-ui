@@ -152,7 +152,6 @@ internal static class CardPatches
         if (isChanged && GodotObject.IsInstanceValid(card) && card.Model != null)
         {
             ApplyLayout(card);
-            RefitText(card);
         }
     }
 
@@ -169,20 +168,28 @@ internal static class CardPatches
             return;
         }
         ApplyLayout(card);
-        RefitText(card);
     }
 
-    // The labels only fit their font size when the text changes.
-    private static void RefitText(NCard card)
+    // The labels only fit their font size when the text changes. A label also never gets smaller than its text, so the
+    // title is placed without text first, and once more when the font has its new size.
+    private static void PlaceTitle(MegaLabel title, Layout layout)
     {
-        MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
-        string titleText = title.Text;
+        string text = title.Text;
         title.Text = "";
-        title.SetTextAutoSize(titleText);
-        MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
-        string descriptionText = description.Text;
+        title.AutowrapMode = layout.TitleWraps ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
+        title.MaxFontSize = layout.TitleSize;
+        Place(title, layout.Title);
+        title.SetTextAutoSize(text);
+        Place(title, layout.Title);
+    }
+
+    private static void PlaceDescription(MegaRichTextLabel description, Layout layout)
+    {
+        string text = description.Text;
         description.Text = "";
-        description.SetTextAutoSize(descriptionText);
+        description.MaxFontSize = layout.TextSize;
+        Place(description, layout.Text);
+        description.SetTextAutoSize(text);
     }
 
     private static void ApplyLayout(NCard card)
@@ -192,16 +199,16 @@ internal static class CardPatches
         Layout layout = !paper ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
 
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
-        title.AutowrapMode = layout.TitleWraps ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
-        Place(title, layout.Title);
-        title.MaxFontSize = layout.TitleSize;
+        MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
+        if (title.MaxFontSize != layout.TitleSize)
+        {
+            PlaceTitle(title, layout);
+            PlaceDescription(description, layout);
+        }
         title.Material = layout.TextMaterial;
         SetOutline(title, layout.TitleOutline, layout.ShadowColor);
 
-        MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
         description.Visible = layout.HasText;
-        Place(description, layout.Text);
-        description.MaxFontSize = layout.TextSize;
         description.Material = layout.TextMaterial;
         description.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
 

@@ -22,14 +22,18 @@ internal sealed class SmallCard
     public static readonly Vector2 PrintMiddle = new(46f, 43f);
     private const float Margin = 10f;
 
-    public const float LiftedScale = 1.15f;
+    public const float LiftedScale = 1.35f;
     private const float TipGap = 8f;
+
+    // Held cards stay below the top bar.
+    private const float HeldTop = 86f;
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
     private const int NameSize = 22;
-    // Cards stand up at once and lie down gradually, like the cards in the hand.
-    private const float LieDownSpeed = 8f;
-    private const float UprightLimit = 0.002f;
+    // A card is either upright or flat on the table, because anything between looks like a card that changes its shape.
+    // It is picked up at once, and falls back onto the table from the size that it was held at.
+    private const float FallSpeed = 10f;
+    private const float LandedLimit = 0.002f;
     private const float MoveSpeed = 16f;
 
     private static readonly Color NameColor = new("1c1a16");
@@ -47,7 +51,9 @@ internal sealed class SmallCard
     public Vector2 Place { get; private set; }
 
     /// <summary>The place below the card, in line with its left side, while it is held up.</summary>
-    public Vector2 BelowHeld => Place + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
+    public Vector2 BelowHeld => HeldPlace + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
+
+    private Vector2 HeldPlace => Place with { Y = Mathf.Max(Place.Y, HeldTop + Size.Y * LiftedScale / 2f) };
 
     public SmallCard(Control holder, Font font, int nameSize = NameSize)
     {
@@ -112,26 +118,42 @@ internal sealed class SmallCard
     public void Lie(Vector2 at, float scale, float delta)
     {
         Place = at;
+        if (IsHeld)
+        {
+            _at = _lift < 1f ? HeldPlace : _at;
+            _lift = 1f;
+            _holder.ZIndex = 2;
+            MoveTo(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
+            return;
+        }
+        _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
+        _lift = _lift < LandedLimit ? 0f : _lift;
+        _holder.ZIndex = _lift > 0f ? 1 : 0;
         Vector2 stage = TableView.ToStage(_holder, at);
-        _lift = IsHeld ? 1f : Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * LieDownSpeed));
-        _lift = _lift < UprightLimit ? 0f : _lift;
-        MoveTo(
-            at,
-            TableView.Lying(scale, stage.Y).Lerp(Vector2.One * LiftedScale, _lift),
-            IsHeld ? 0f : TableView.ShearAt(stage),
-            delta);
-        _holder.ZIndex = IsHeld ? 1 : 0;
+        MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }
 
     public void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)
     {
         _at = _at?.Lerp(at, 1f - Mathf.Exp(-MoveSpeed * delta)) ?? at;
+        bool isRedrawn = _holder.Size != Size || _holder.Scale != scale;
         _holder.Size = Size;
         _holder.PivotOffset = Size / 2f;
         _holder.Scale = scale;
         Transform2D parent = _holder.GetParent<CanvasItem>().GetGlobalTransform();
         _holder.Position = parent.AffineInverse() * _at.Value - Size / 2f;
         TableView.Shear(_holder, shear, Size.Y / 2f);
+        if (isRedrawn)
+        {
+            // Godot redraws the control later in this frame, which resets the shear.
+            Callable.From(() =>
+            {
+                if (GodotObject.IsInstanceValid(_holder) && _holder.IsInsideTree())
+                {
+                    TableView.Shear(_holder, shear, Size.Y / 2f);
+                }
+            }).CallDeferred();
+        }
     }
 
     /// <summary>The material that prints a painted icon onto a card.</summary>
