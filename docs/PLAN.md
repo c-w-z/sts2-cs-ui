@@ -18,7 +18,7 @@
 
 | 区域 | 状态 | 场景（`scenes/`） | 独占组件 |
 | --- | --- | --- | --- |
-| MapTopBar | 进行中 | `screens/map`、`ui/*map_point`、`ui/act_banner`、`ui/top_bar*` | 顶栏、地图点、`NActBanner` |
+| MapTopBar | 完成 | `screens/map`、`ui/*map_point`、`ui/act_banner`、`ui/top_bar*` | 顶栏、地图点、`NActBanner` |
 | RewardsCards | 进行中 | `screens/rewards_screen`、`rewards`、`screens/card_selection`、`screens/card_pile_screen`、`screens/deck_view_screen`、`screens/simple_cards_view_screen`、`screens/inspect_*`、`screens/choose_a_relic_selection_screen` | `NCommonBanner` |
 | Rooms | 进行中 | `rooms/*merchant*`、`merchant`、`rest_site`、`rooms/treasure_room`、`rooms/chest` | 商店、休息处、宝箱 |
 | Events | 待做 | `events`、`rooms/event_room` | 事件选项、Ancient 对话 |

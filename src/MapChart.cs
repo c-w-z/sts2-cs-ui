@@ -1,0 +1,221 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Map;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.addons.mega_text;
+
+namespace CsUi;
+
+/// <summary>
+/// The map as a printed chart on the table in the dark. The chart is as long as the vanilla map and scrolls with it.
+/// Places are drawn by <see cref="MapEmblems"/>.
+/// </summary>
+[HarmonyPatch]
+internal static class MapChart
+{
+    // The chart ends above the drawing tools when the map is scrolled all the way down.
+    private static readonly Vector2 ChartSize = new(1220f, 3140f);
+    private static readonly Rect2 TitlePlace = new(260f, 40f, 700f, 78f);
+    private static readonly Color TitleInk = new("1d4a68");
+
+    private static readonly Shader ToolShader = Skin.LoadShader("map_tool");
+    private static readonly ShaderMaterial Chart = new() { Shader = Skin.LoadShader("map_chart") };
+    private static readonly ShaderMaterial Room = new() { Shader = Skin.LoadShader("map_room") };
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
+    private static void BeforeReady(NMapScreen __instance)
+    {
+        __instance.GetNode<CanvasItem>("%Backstop").Material = Room;
+        LayChart(__instance.GetNode<Control>("%MapBg"), __instance.GetNode<Label>("MapLegend/Header").GetThemeFont("font"));
+        MapLegend.Print(__instance.GetNode<TextureRect>("%MapLegend"));
+        PrintTools(__instance.GetNode<NinePatchRect>("%DrawingTools"));
+        PrintShareButton(__instance.GetNode<Control>("%ShareButton"));
+        Label toast = __instance.GetNode<Label>("%ShareToast");
+        toast.Modulate = Colors.White;
+        toast.AddThemeColorOverride("font_color", new Color("9fdfe2"));
+        toast.AddThemeColorOverride("font_outline_color", Skin.Ink);
+    }
+
+    /// <summary>The chart is part of the vanilla background, so it scrolls, fades and gets into shared pictures with it.</summary>
+    private static void LayChart(Control background, Font font)
+    {
+        foreach (TextureRect part in background.GetChildren().OfType<TextureRect>())
+        {
+            part.SelfModulate = Colors.Transparent;
+        }
+        ColorRect chart = new() { Name = "CsUiChart", Material = Chart, MouseFilter = Control.MouseFilterEnum.Ignore };
+        background.GetNode("MapTop").AddChild(chart);
+        chart.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        chart.OffsetLeft = -ChartSize.X / 2f;
+        chart.OffsetRight = ChartSize.X / 2f;
+        chart.OffsetBottom = ChartSize.Y;
+
+        Label title = new()
+        {
+            Name = "Title",
+            Position = TitlePlace.Position,
+            Size = TitlePlace.Size,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        title.AddThemeFontOverride("font", font);
+        Paper.PrintTitle(title, TitleInk);
+        title.AddThemeFontSizeOverride("font_size", 46);
+        chart.AddChild(title);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapBg), "OnVisibilityChanged")]
+    private static void AfterBackgroundChanged(NMapBg __instance, IRunState ____runState)
+    {
+        Chart.SetShaderParameter("seed", ____runState.CurrentActIndex);
+        Chart.SetShaderParameter("tint", Skin.Flat(____runState.Act.MapBgColor));
+        __instance.GetNode<Label>("MapTop/CsUiChart/Title").Text = ____runState.Act.Title.GetFormattedText();
+    }
+
+    private static void PrintTools(NinePatchRect tools)
+    {
+        tools.SelfModulate = Colors.Transparent;
+        foreach (string name in new[] { "%DrawButton", "%EraseButton", "%ClearButton" })
+        {
+            tools.GetNode<CanvasItem>(name + "/Icon").Material = new ShaderMaterial { Shader = ToolShader };
+        }
+    }
+
+    private static void PrintShareButton(Control button)
+    {
+        // Vanilla colors this image itself, so the pill gets its own node.
+        button.GetNode<CanvasItem>("ButtonImage").SelfModulate = Colors.Transparent;
+        button.GetNode<CanvasItem>("ButtonImage/Shadow").Visible = false;
+        TextureRect pill = new() { Name = "CsUiPill", MouseFilter = Control.MouseFilterEnum.Ignore };
+        PaperButton.Print(pill, new Rect2(0f, 5f, 172f, 54f));
+        button.AddChild(pill);
+        button.MoveChild(pill, 1);
+        Label label = button.GetNode<Label>("LabelContainer/HBoxContainer/Label");
+        Paper.PrintTitle(label, Skin.Ink);
+        button.GetNode<CanvasItem>("LabelContainer/HBoxContainer/Icon").SelfModulate = Skin.Ink;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapShareButton), "OnFocus")]
+    private static void AfterShareFocus(NMapShareButton __instance) => LightPill(__instance, 1.4f);
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapShareButton), "OnUnfocus")]
+    private static void AfterShareUnfocus(NMapShareButton __instance) => LightPill(__instance, 1f);
+
+    private static void LightPill(Node button, float value) =>
+        ((ShaderMaterial)button.GetNode<TextureRect>("CsUiPill").Material).SetShaderParameter("v", value);
+}
+
+/// <summary>The straight lines between places. Vanilla builds them from footprints, which become pieces of a line.</summary>
+[HarmonyPatch]
+internal static class MapPaths
+{
+    // Vanilla puts a piece here every this many pixels.
+    private const float Pitch = 22f;
+    private const float Width = 12f;
+
+    private static readonly Color Idle = new("7fa3b8");
+    private static readonly Color Open = new("8ff0f0");
+
+    private static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
+    private static void AfterCreatePath(Vector2 start, Vector2 end, IReadOnlyList<TextureRect> __result)
+    {
+        Vector2 direction = (end - start).Normalized();
+        for (int i = 0; i < __result.Count; i++)
+        {
+            TextureRect piece = __result[i];
+            piece.Texture = Skin.BlankSquare;
+            piece.StretchMode = TextureRect.StretchModeEnum.Scale;
+            piece.Material = Line;
+            piece.Modulate = Idle;
+            piece.Size = new Vector2(Pitch, Width);
+            piece.PivotOffset = piece.Size / 2f;
+            piece.Rotation = direction.Angle();
+            piece.Position = start + direction * (i + 1) * Pitch - piece.Size / 2f;
+        }
+    }
+
+    /// <summary>Lights the ways that lead on from the place where the player is.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), "RecalculateTravelability")]
+    private static void AfterRecalculate(
+        RunState ____runState,
+        Dictionary<MapCoord, NMapPoint> ____mapPointDictionary,
+        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> ____paths)
+    {
+        IReadOnlyList<MapCoord> visited = ____runState.VisitedMapCoords;
+        MapCoord? here = visited.Count > 0 ? visited[^1] : null;
+        foreach (((MapCoord from, MapCoord to), IReadOnlyList<TextureRect> pieces) in ____paths)
+        {
+            bool isOpen = from == here && ____mapPointDictionary[to].State == MapPointState.Travelable;
+            foreach (TextureRect piece in pieces)
+            {
+                // Vanilla colors the traveled ones.
+                if (piece.Modulate == Idle || piece.Modulate == Open)
+                {
+                    piece.Modulate = isOpen ? Open : Idle;
+                }
+            }
+        }
+    }
+}
+
+/// <summary>The legend is a sheet of paper that is clipped to the edge of the chart.</summary>
+internal static class MapLegend
+{
+    private static readonly Rect2 Sheet = new(24f, 16f, 296f, 398f);
+
+    public static void Print(TextureRect legend)
+    {
+        legend.Texture = null;
+        ColorRect paper = Paper.Make();
+        paper.Position = Sheet.Position;
+        paper.Size = Sheet.Size;
+        legend.AddChild(paper);
+        legend.MoveChild(paper, 0);
+        legend.AddChild(Paper.MakeClip(new Vector2(258f, -2f)));
+        legend.AddChild(Paper.MakeLine(new Rect2(48f, 92f, 248f, 2f)));
+
+        MegaLabel header = legend.GetNode<MegaLabel>("Header");
+        Paper.PrintTitle(header, Skin.Ink);
+        header.OffsetTop = 22f;
+        header.OffsetBottom = 90f;
+        header.MaxFontSize = 36;
+
+        foreach (NMapLegendItem item in legend.GetNode("LegendItems").GetChildren().OfType<NMapLegendItem>())
+        {
+            TextureRect icon = item.GetNode<TextureRect>("Icon");
+            MapPointType? kind = KindOf(item.Name);
+            if (kind != null)
+            {
+                MapEmblems.PrintSample(icon, kind.Value);
+            }
+            MegaLabel label = item.GetNode<MegaLabel>("MegaLabel");
+            Paper.PrintTitle(label, Skin.Ink);
+            label.OffsetLeft = -46f;
+            label.MaxFontSize = 26;
+        }
+    }
+
+    private static MapPointType? KindOf(string item) => item switch
+    {
+        "UnknownLegendItem" => MapPointType.Unknown,
+        "MerchantLegendItem" => MapPointType.Shop,
+        "TreasureLegendItem" => MapPointType.Treasure,
+        "RestSiteLegendItem" => MapPointType.RestSite,
+        "EnemyLegendItem" => MapPointType.Monster,
+        "EliteLegendItem" => MapPointType.Elite,
+        _ => null,
+    };
+}
