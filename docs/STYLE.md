@@ -22,6 +22,7 @@
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
 | 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
 | 列表后面的窗口 | 深色窗口，标题栏放标签页 | `SettingsWindow.MakeWindow` |
+| 文字按钮 | 把原版的文字按钮印成药丸，长文字自动缩小 | `HangingPill`（`MenuPills.cs`） |
 | 图标按钮 | 纸质药丸上的墨色箭头、眼睛等 | `paper_glyph.gdshader`（`PaperGlyph`） |
 | 夹子 | 把图标别在纸上的钢制回形针 | `Paper.MakeClip` |
 | 黑色小牌 | 写数字的圆角黑牌 | `Skin.Plate` |
