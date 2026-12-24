@@ -28,6 +28,9 @@ internal static class TableView
     /// <summary>How far the sides of something on the table lean per pixel of height on the screen.</summary>
     public static float ShearAt(Vector2 at) => at.X / (at.Y - Horizon);
 
+    /// <summary>Follows a line on the table that runs away from the player, from one stage row to another.</summary>
+    public static float Towards(float x, float fromRow, float toRow) => x * (toRow - Horizon) / (fromRow - Horizon);
+
     /// <summary>A position in the viewport of a node, in stage pixels.</summary>
     public static Vector2 ToStage(CanvasItem node, Vector2 position) => position - node.GetViewportRect().Size / 2f;
 

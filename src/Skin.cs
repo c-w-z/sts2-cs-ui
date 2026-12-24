@@ -12,8 +12,9 @@ internal static class Skin
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
     public static readonly Shader CardSlot = LoadShader("card_slot");
     public static readonly Shader EndTurn = LoadShader("end_turn");
+    public static readonly Shader IconPrint = LoadShader("icon_print");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
-    public static readonly Shader RelicCard = LoadShader("relic_card");
+    public static readonly Shader SmallCard = LoadShader("small_card");
     public static readonly Shader StoneBlock = LoadShader("stone_block");
     public static readonly Shader Table = LoadShader("table");
 
