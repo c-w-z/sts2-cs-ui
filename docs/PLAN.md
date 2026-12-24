@@ -27,7 +27,7 @@
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
 - 滑动：桌子只停在左半边或右半边。在空白处往左一划就滑到牌组，往右一划就滑回来，不跟手。所有东西按各自的深度移动，角落里的设置和计时器不动
-- 临时查看（牌组、抽牌堆、弃牌堆）：桌子滑到右边摊开的牌，关闭后滑回来；中间的东西留在原处
+- 查看牌组、抽牌堆、弃牌堆，以及所有选牌的页面：桌子滑到右边的牌，关闭后滑回来；中间的东西留在原处
 - 换场景（战斗结束、进入房间）：把中间的东西扫走，再摆上新的
 - 滚动：长地图和长桌布都放平，拉动时两端从桌沿垂下去
 - 选牌和看牌时全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
@@ -37,9 +37,9 @@
 | --- | --- |
 | 地图、战斗、查看牌堆 | 完成 |
 | 商店（`ShopTable`、`RoomTable`） | 完成 |
-| 休息处、宝箱、奖励、选牌 | 待做 |
-| 手牌小卡上的类型图案，地图上的角色棋子 | 待做 |
-| 百科全书改成长桌布 | 待做 |
+| 休息处（`RestTable`）、宝箱（`TreasureTable`） | 完成 |
+| 奖励、选牌（`CardSpread`、`CardOffer`） | 完成 |
+| 手牌小卡上的类型图案，地图上的角色棋子（`MapPawn`） | 完成 |
 
 ## 页面
 
@@ -59,7 +59,7 @@
 | MapArt | 完成 | `screens/map` 的底图 | `MapChart` |
 | Endings | 完成 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
 | Extras | 完成 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、`ftue` 教程 | 教程纸片 |
-| Multiplayer | 待做 | 只在多人联机出现的界面：玩家状态列表、超时和等待的遮罩、表情轮盘；Blitz 选人页改用 `LegacySheet` 的样子 | 玩家名牌 |
+| Multiplayer | 完成 | 只在多人联机出现的界面：玩家状态列表、超时和等待的遮罩、表情轮盘；Blitz 选人页 | 玩家名牌 |
 
 ### 接续暂停的区域
 

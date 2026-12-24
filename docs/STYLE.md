@@ -19,7 +19,8 @@
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`、`OwnGlyphs`） |
-| 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread` |
+| 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread.Lay` |
+| 选一张 | 几张较大的平放的牌，悬停时拿起来；没有牌的选择页只用桌子 | `CardSpread.LayOffer` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
 | 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
