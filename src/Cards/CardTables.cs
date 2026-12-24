@@ -76,8 +76,7 @@ internal static class CardTables
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
     private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread __state)
     {
-        // Vanilla has made room for the bar at the top.
-        __state.Fit();
+        __state.Refit();
         PrintLabels(__instance);
         foreach (Control container in __instance.GetChildren().OfType<Control>())
         {

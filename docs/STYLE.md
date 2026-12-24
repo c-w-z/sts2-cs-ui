@@ -87,6 +87,8 @@
 - 图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体
 - Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
+- 原版很短的方法可能被内联，patch 不会执行；要在调用它的方法里处理
+- 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
 - `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
 - 注释只写代码看不出来的原因，不写改动历史
