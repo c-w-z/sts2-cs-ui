@@ -22,6 +22,7 @@ internal static class HandOnTable
             LeanHand(__instance);
             CreatureBases.Update();
             EnergyPatches.Update();
+            PileBlocks.Update();
             CardSlots.Update((float)tree.Root.GetProcessDeltaTime());
             CardTilt.EndFrame();
         }

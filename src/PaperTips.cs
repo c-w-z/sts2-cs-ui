@@ -31,7 +31,6 @@ internal static class PaperTips
 
     // The tile reaches over the left edge of the paper.
     private static readonly Vector2 TilePosition = new(-14f, 12f);
-    private static readonly Vector2 ClipSize = new(22f, 46f);
     private static readonly Vector2 ClipPosition = new(18f, -11f);
     private const float MinHeightWithIcon = TileSize + 26f;
 
@@ -40,11 +39,7 @@ internal static class PaperTips
     private const int ColumnSpacing = 18;
     private const float ScreenMargin = 50f;
 
-    private static readonly Color DebuffTitle = new("9a2620");
-
-    private const string IntentTitle = "Title=intents.";
-
-    private static int _sheets;
+        private const string IntentTitle = "Title=intents.";
 
     // The tips are counted again after vanilla is done with them.
     [HarmonyPrefix]
@@ -89,11 +84,11 @@ internal static class PaperTips
         ColorRect paper = LayPaper(sheet, left);
 
         Label title = sheet.GetNode<Label>("%Title");
-        PrintTitle(title, tip.IsDebuff ? DebuffTitle : Skin.Ink);
+        Paper.PrintTitle(title, tip.IsDebuff ? Paper.Warning : Skin.Ink);
         title.AddThemeFontSizeOverride("font_size", TitleSize);
 
         RichTextLabel description = sheet.GetNode<RichTextLabel>("%Description");
-        PrintText(description, Skin.TipText);
+        Paper.PrintText(description);
         description.CustomMinimumSize = new Vector2(Width - left - Right, 0f);
         // The height of the text depends on its width, which the containers only set later in the frame.
         description.Size = description.CustomMinimumSize;
@@ -116,12 +111,7 @@ internal static class PaperTips
         // Vanilla lets the shadow stick out of the tip.
         sheet.AddThemeConstantOverride("margin_right", 0);
         sheet.AddThemeConstantOverride("margin_bottom", 0);
-        ColorRect paper = new()
-        {
-            Name = "CsUiPaper",
-            Material = MakePaper(),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
+        ColorRect paper = Paper.Make();
         sheet.AddChild(paper);
         sheet.MoveChild(paper, 0);
 
@@ -131,27 +121,6 @@ internal static class PaperTips
         text.AddThemeConstantOverride("margin_right", Right);
         text.AddThemeConstantOverride("margin_bottom", Bottom);
         return paper;
-    }
-
-    private static ShaderMaterial MakePaper()
-    {
-        _sheets = (_sheets + 1) % 64;
-        ShaderMaterial paper = new() { Shader = Skin.TipPaper };
-        paper.SetShaderParameter("seed", _sheets);
-        return paper;
-    }
-
-    private static void PrintTitle(Label title, Color color)
-    {
-        title.ApplyLocaleFontSubstitution(FontType.Bold, "font");
-        title.AddThemeColorOverride("font_color", color);
-        title.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-    }
-
-    private static void PrintText(RichTextLabel text, Material ink)
-    {
-        text.Material = ink;
-        text.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
     }
 
     private static void ClipIcon(ColorRect paper, HoverTip tip)
@@ -179,14 +148,9 @@ internal static class PaperTips
             icon.Material = null;
         }
         paper.AddChild(tile);
-        paper.AddChild(new ColorRect
-        {
-            Material = Skin.PaperClip,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = ClipPosition,
-            Size = ClipSize,
-            RotationDegrees = -TileTilt,
-        });
+        ColorRect clip = Paper.MakeClip(ClipPosition);
+        clip.RotationDegrees = -TileTilt;
+        paper.AddChild(clip);
     }
 
     /// <summary>
@@ -222,11 +186,11 @@ internal static class PaperTips
         {
             if (node is Label title)
             {
-                PrintTitle(title, Skin.Ink);
+                Paper.PrintTitle(title, Skin.Ink);
             }
             else if (node is RichTextLabel text)
             {
-                PrintText(text, Skin.HistoryText);
+                Paper.PrintText(text, Skin.HistoryText);
             }
         }
     }

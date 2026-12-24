@@ -379,7 +379,8 @@ internal static class PotionPatches
     {
         if (PotionCards.IsOnTable(____holder))
         {
-            __instance.GlobalPosition = PotionCards.CardOf(____holder).BelowHeld;
+            __instance.GlobalPosition =
+                PotionCards.CardOf(____holder).BelowHeld - new Vector2(0f, PotionMenu.ArrowHeight);
             // The tips were placed next to where the menu was, and vanilla blocks new ones while it is open.
             NHoverTipSet.Remove(____hoverTipBounds);
             NHoverTipSet.shouldBlockHoverTips = false;

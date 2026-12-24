@@ -130,6 +130,15 @@ internal static class CardTilt
         TableView.Shear(card.Body, shear, 0f);
     }
 
+    /// <summary>For cards that go back to the pool, which must not be touched afterwards.</summary>
+    public static void Forget(NCard card)
+    {
+        CardPatches.SetSmall(card, false);
+        TableView.Shear(card.Body, 0f, 0f);
+        Tilted.Remove(card);
+        Wanted.Remove(card);
+    }
+
     public static void EndFrame()
     {
         foreach (NCard card in Tilted)

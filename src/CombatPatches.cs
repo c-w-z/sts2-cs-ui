@@ -129,7 +129,10 @@ internal static class TablePatch
 [HarmonyPatch(typeof(NEnergyCounter))]
 internal static class EnergyPatches
 {
-    private const float Radius = 104f;
+    private const float Radius = 88f;
+
+    // The middle of the block, from the bottom left corner of the screen: above the draw pile.
+    private static readonly Vector2 Corner = new(150f, 268f);
     private const int MaxOrbs = 16;
     private static readonly StringName Orbs = "orbs";
     private static readonly StringName LitOrbs = "lit_orbs";
@@ -153,6 +156,10 @@ internal static class EnergyPatches
         Control layers = __instance.GetNode<Control>("%Layers");
         layers.Visible = false;
         __instance.GetNode<Control>("%RotationLayers").Visible = false;
+
+        Vector2 view = __instance.GetViewportRect().Size;
+        Control container = __instance.GetParent<Control>();
+        container.Position = new Vector2(Corner.X, view.Y - Corner.Y) - __instance.Size / 2f;
 
         StoneBlock block = new("CsUiEnergy", Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
         __instance.AddChild(block.Node);
@@ -183,13 +190,21 @@ internal static class EnergyPatches
     }
 }
 
-/// <summary>Moves the star counter off the energy block, to the space above it.</summary>
-[HarmonyPatch(typeof(NStarCounter), nameof(NStarCounter._Ready))]
-internal static class StarCounterPatch
+/// <summary>Moves what some characters have next to their energy off the energy block, to the space above it.</summary>
+[HarmonyPatch]
+internal static class CounterPatches
 {
-    private static readonly Vector2 Shift = new(0f, -156f);
+    private static readonly Vector2 Shift = new(-14f, -216f);
 
-    private static void Prefix(NStarCounter __instance) => __instance.Position += Shift;
+    private static readonly Vector2 FoolShift = new(-14f, -190f);
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NStarCounter), nameof(NStarCounter._Ready))]
+    private static void BeforeStars(NStarCounter __instance) => __instance.Position += Shift;
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NFoolCombatUi), nameof(NFoolCombatUi._Ready))]
+    private static void BeforeFool(NFoolCombatUi __instance) => __instance.Position += FoolShift;
 }
 
 /// <summary>Redraws the End Turn button. The vanilla tweens keep driving hover ("v"), glow and disabled states.</summary>
