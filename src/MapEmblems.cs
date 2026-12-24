@@ -11,22 +11,13 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 namespace CsUi;
 
 /// <summary>
-/// Places on the map as round emblems, like the doors of the Mansus: the vanilla icon in ink on a disc of one flat color.
+/// Places on the map, printed like the doors of the Mansus: the vanilla icon in blue ink on a disc of one pale color.
 /// Places out of reach sink into the blue of the chart, the next ones shine in a pale light, and visited ones are ivory.
 /// Vanilla keeps moving and scaling them.
 /// </summary>
 [HarmonyPatch]
 internal static class MapEmblems
 {
-    /// <summary>Matches map_emblem.gdshader.</summary>
-    private enum Pattern
-    {
-        Plain,
-        Rays,
-        Dots,
-        Sun,
-    }
-
     private const float NormalRadius = 32f;
     private const float AncientRadius = 78f;
     private const float BossRadius = 166f;
@@ -40,47 +31,62 @@ internal static class MapEmblems
     private static readonly Shader InkShader = Skin.LoadShader("map_ink");
     private static readonly ShaderMaterial Ring = new() { Shader = Skin.LoadShader("map_ring") };
 
-    private static readonly Color BossColor = new("f08aa0");
-    private static readonly Color AncientColor = new("9fe0c0");
+    private static readonly Color BlueInk = new("18264a");
+    private static readonly Color BossColor = new("e6b0cb");
+    private static readonly Color AncientColor = new("badcff");
 
     private static readonly ConditionalWeakTable<NMapPoint, Emblem> Emblems = new();
 
     private sealed record Emblem(ShaderMaterial Disc, ShaderMaterial? Ink)
     {
         public bool IsPointedAt { get; set; }
+
+        /// <summary>Set where vanilla changes the icon.</summary>
+        public TextureRect? Icon { get; init; }
     }
 
-    private static (Color Color, Pattern Pattern) LooksOf(MapPointType kind) => kind switch
+    // Vanilla uses this icon until the player knows what an unknown place was.
+    private const string UnknownIcon = "map_unknown.tres";
+    private const float SignScale = 1.3f;
+    private const float IconScale = 0.82f;
+
+    private static Color ColorOf(MapPointType kind) => kind switch
     {
-        MapPointType.Monster => (new Color("d3c49b"), Pattern.Plain),
-        MapPointType.Elite => (new Color("e25fc4"), Pattern.Rays),
-        MapPointType.RestSite => (new Color("f4705c"), Pattern.Plain),
-        MapPointType.Shop => (new Color("52cf94"), Pattern.Dots),
-        MapPointType.Treasure => (new Color("7ccdf2"), Pattern.Dots),
-        _ => (new Color("ecc92f"), Pattern.Plain),
+        MapPointType.Monster => new Color("e8dfb8"),
+        MapPointType.Elite => new Color("e2a3ea"),
+        MapPointType.RestSite => new Color("f6a593"),
+        MapPointType.Shop => new Color("8fdfc4"),
+        MapPointType.Treasure => new Color("86cdf0"),
+        MapPointType.Boss => BossColor,
+        MapPointType.Ancient => AncientColor,
+        _ => new Color("f4de83"),
     };
 
     /// <summary>An emblem in the legend.</summary>
     public static void PrintSample(TextureRect icon, MapPointType kind)
     {
-        icon.Material = MakeInk(icon.Size, 0.72f);
-        (Color color, Pattern pattern) = LooksOf(kind);
-        ShaderMaterial disc = AddDisc(icon, icon.Size / 2f, SampleRadius, color, pattern);
-        disc.SetShaderParameter("state", 1);
+        ShaderMaterial ink = MakeInk(icon.Size);
+        PrintSign(ink, icon.Texture, 0.72f);
+        icon.Material = ink;
+        AddDisc(icon, icon.Size / 2f, SampleRadius, ColorOf(kind)).SetShaderParameter("state", 1);
     }
 
     /// <summary>An emblem of the short map on the top bar.</summary>
     public static void PrintOnBar(TextureRect icon, MapPointType kind)
     {
         bool isLarge = kind is MapPointType.Boss or MapPointType.Ancient;
-        (Color color, Pattern pattern) = kind switch
-        {
-            MapPointType.Boss => (BossColor, Pattern.Plain),
-            MapPointType.Ancient => (AncientColor, Pattern.Plain),
-            _ => LooksOf(kind),
-        };
-        icon.Material = MakeInk(icon.Size, isLarge ? 0.44f : 0.5f);
-        AddDisc(icon, icon.Size / 2f, BarRadius, color, pattern).SetShaderParameter("state", 1);
+        ShaderMaterial ink = MakeInk(icon.Size);
+        PrintSign(ink, icon.Texture, isLarge ? 0.44f : 0.5f);
+        icon.Material = ink;
+        AddDisc(icon, icon.Size / 2f, BarRadius, ColorOf(kind)).SetShaderParameter("state", 1);
+    }
+
+    /// <summary>The question mark is a light sign on a dark disc, and would be a dark disc on a pale one.</summary>
+    private static void PrintSign(ShaderMaterial ink, Texture2D? icon, float scale)
+    {
+        bool isSign = icon?.ResourcePath.EndsWith(UnknownIcon) == true;
+        ink.SetShaderParameter("is_sign", isSign);
+        ink.SetShaderParameter("inset", isSign ? scale * SignScale : scale);
     }
 
     [HarmonyPrefix]
@@ -90,10 +96,12 @@ internal static class MapEmblems
         TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
         icon.PivotOffset = icon.Size / 2f;
         icon.GetNode<CanvasItem>("%Outline").Visible = false;
-        ShaderMaterial ink = MakeInk(icon.Size, 0.82f);
+        ShaderMaterial ink = MakeInk(icon.Size);
         icon.Material = ink;
-        (Color color, Pattern pattern) = LooksOf(__instance.Point.PointType);
-        Emblems.AddOrUpdate(__instance, new Emblem(AddDisc(icon, icon.Size / 2f, NormalRadius, color, pattern), ink));
+        ShaderMaterial disc = AddDisc(icon, icon.Size / 2f, NormalRadius, ColorOf(__instance.Point.PointType));
+        MapCoord place = __instance.Point.coord;
+        disc.SetShaderParameter("seed", (float)(place.col * 5 + place.row * 3));
+        Emblems.AddOrUpdate(__instance, new Emblem(disc, ink) { Icon = icon });
     }
 
     [HarmonyPrefix]
@@ -103,10 +111,11 @@ internal static class MapEmblems
         TextureRect icon = __instance.GetNode<TextureRect>("Icon");
         icon.PivotOffset = icon.Size / 2f;
         icon.GetNode<CanvasItem>("Outline").Visible = false;
-        ShaderMaterial ink = MakeInk(icon.Size, 0.62f);
+        ShaderMaterial ink = MakeInk(icon.Size);
+        ink.SetShaderParameter("inset", 0.62f);
         ink.SetShaderParameter("bare", 2f);
         icon.Material = ink;
-        ShaderMaterial disc = AddDisc(icon, icon.Size / 2f, AncientRadius, AncientColor, Pattern.Sun);
+        ShaderMaterial disc = AddDisc(icon, icon.Size / 2f, AncientRadius, AncientColor);
         Emblems.AddOrUpdate(__instance, new Emblem(disc, ink));
     }
 
@@ -115,25 +124,23 @@ internal static class MapEmblems
     private static void BeforeBoss(NBossMapPoint __instance)
     {
         Node2D picture = __instance.GetNode<Node2D>("%SpriteContainer");
-        ShaderMaterial disc = AddDisc(picture, Vector2.Zero, BossRadius, BossColor, Pattern.Sun);
+        ShaderMaterial disc = AddDisc(picture, Vector2.Zero, BossRadius, BossColor);
         picture.MoveChild(picture.GetNode("CsUiEmblem"), 0);
         Emblems.AddOrUpdate(__instance, new Emblem(disc, null));
     }
 
-    private static ShaderMaterial MakeInk(Vector2 size, float inset)
+    private static ShaderMaterial MakeInk(Vector2 size)
     {
         ShaderMaterial ink = new() { Shader = InkShader };
         ink.SetShaderParameter("middle", size / 2f);
-        ink.SetShaderParameter("inset", inset);
         return ink;
     }
 
-    private static ShaderMaterial AddDisc(Node picture, Vector2 middle, float radius, Color color, Pattern pattern)
+    private static ShaderMaterial AddDisc(Node picture, Vector2 middle, float radius, Color color)
     {
         float size = radius * 2f * Spill;
         ShaderMaterial material = new() { Shader = EmblemShader };
         material.SetShaderParameter("flat_color", color);
-        material.SetShaderParameter("pattern", (int)pattern);
         material.SetShaderParameter("radius", radius);
         material.SetShaderParameter("size", size);
         picture.AddChild(new ColorRect
@@ -166,7 +173,11 @@ internal static class MapEmblems
         };
         emblem.Disc.SetShaderParameter("state", state);
         emblem.Disc.SetShaderParameter("lamp", emblem.IsPointedAt ? 1f : point.IsEnabled ? 0.6f : 0f);
-        emblem.Ink?.SetShaderParameter("strength", state == 0 ? 0.8f : 1f);
+        emblem.Ink?.SetShaderParameter("strength", state == 0 ? 0.88f : 1f);
+        if (emblem.Icon is { } icon)
+        {
+            PrintSign(emblem.Ink!, icon.Texture, IconScale);
+        }
     }
 
     /// <summary>Vanilla makes icons out of reach half transparent, but the emblem already shows it.</summary>
@@ -192,15 +203,15 @@ internal static class MapEmblems
         TextureRect ____placeholderImage,
         TextureRect ____placeholderOutline)
     {
-        Color paper = __instance.State == MapPointState.Untravelable ? BossColor.Lerp(new Color("1f3d5c"), 0.52f) : BossColor;
+        Color paper = __instance.State == MapPointState.Untravelable ? BossColor.Lerp(new Color("456e8c"), 0.3f) : BossColor;
         if (____usesSpine)
         {
-            ____material.SetShaderParameter("black_layer_color", Skin.Ink);
+            ____material.SetShaderParameter("black_layer_color", BlueInk);
             ____material.SetShaderParameter("map_color", paper);
         }
         else
         {
-            ____placeholderImage.SelfModulate = Skin.Ink;
+            ____placeholderImage.SelfModulate = BlueInk;
             ____placeholderOutline.SelfModulate = paper;
         }
     }

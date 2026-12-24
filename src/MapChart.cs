@@ -156,7 +156,7 @@ internal static class MapPaths
     private const float Pitch = 22f;
     private const float Width = 12f;
 
-    private static readonly Color Idle = new("7fa3b8");
+    private static readonly Color Idle = new("a5c4d6");
     private static readonly Color Open = new("8ff0f0");
 
     public static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
