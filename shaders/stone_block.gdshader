@@ -116,11 +116,7 @@ void fragment() {
 	surface = mix(surface, INK, fill(box(top, vec2(foot * FRAME), 5.0), top_aa));
 
 	vec2 n = top / (foot * TILE);
-	float ray_angle = (fract(atan(n.y, n.x) / TAU * 20.0) - 0.5) * TAU / 20.0;
-	float n_reach = max(abs(n.x), abs(n.y));
-	float n_aa = top_aa / (foot * TILE);
-	float ray_width = 0.045 * clamp((n_reach - 0.7) / 0.25, 0.0, 1.0);
-	float ray = step(0.7, n_reach) * (1.0 - smoothstep(ray_width - n_aa, ray_width + n_aa, abs(ray_angle) * length(n)));
+	float ray = strokes(n, false, top_aa / (foot * TILE));
 	vec3 tile = flat_color.rgb * (1.0 - occupied * 0.62 * exp(-dot(n, n) * 1.8));
 	surface = mix(surface, mix(tile, INK, ray), fill(reach - foot * TILE, top_aa));
 	surface = mix(surface, GLOW, lit * line(reach - top_half + 1.5, 2.6, top_aa));

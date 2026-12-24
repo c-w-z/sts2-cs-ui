@@ -33,7 +33,7 @@ void fragment() {
 	vec3 paint = mix(fill_color, rim, smoothstep(-aa, aa, r - radius + thick * 2.6));
 	paint = mix(paint, INK, 0.75 * line(r - radius + thick * 2.6, 0.7, aa));
 	if (pattern == 1) {
-		float count = 20.0;
+		float count = 10.0;
 		float spoke = abs(fract(turn * count) - 0.5) * TAU / count * r;
 		paint = mix(paint, INK, fill(spoke - 0.9, aa) * step(radius - thick * 2.6, r));
 	} else if (pattern == 2) {

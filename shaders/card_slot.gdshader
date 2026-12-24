@@ -66,8 +66,7 @@ void fragment() {
 	// The verb's tile hangs over the corner.
 	vec2 i = w - ICON_CENTER;
 	float icon = max(abs(i.x), abs(i.y));
-	float sector = (fract(atan(i.y, i.x) / TAU * 16.0) - 0.5) * TAU / 16.0;
-	float ray = step(15.0, icon) * fill(abs(sector * length(i)) - 1.3 * clamp((icon - 15.0) / 6.0, 0.0, 1.0), aa);
+	float ray = strokes(i / (ICON - 4.0), false, aa / (ICON - 4.0));
 	vec3 tile = mix(flat_color.rgb, INK, max(ray, 1.0 - fill(icon - ICON + 4.0, aa)));
 	over(result, tile, fill(icon - ICON, aa));
 

@@ -68,8 +68,7 @@ void fragment() {
 	float square = box(i, vec2(TILE), 4.0);
 	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 9.0, box(i - vec2(3.0, 5.0), vec2(TILE), 4.0))));
 	float edge = max(abs(i.x), abs(i.y));
-	float turn = (atan(i.y, i.x) / TAU + 0.5) * 24.0;
-	float ray = fill(abs(fract(turn) - 0.5) * TAU / 24.0 * length(i) - 1.1, aa) * step(TILE - 6.5 - 4.0 * hash(vec2(floor(turn), 3.0)), edge);
+	float ray = strokes(i / (TILE - 4.0), false, aa / (TILE - 4.0));
 	float mark = 1e3;
 	if (glyph == 0) {
 		for (int k = -1; k <= 1; k++) {

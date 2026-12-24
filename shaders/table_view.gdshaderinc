@@ -40,6 +40,22 @@ void over(inout vec4 base, vec3 paint, float alpha) {
 	base.rgb = mix(base.rgb, paint, alpha / max(base.a, 0.001));
 }
 
+// Short strokes that point from the edge of a square tile to its middle. The tile reaches from -1 to 1. Few of them are
+// only in the corners, many of them are also next to the corners.
+float strokes(vec2 n, bool many, float aa) {
+	float turn = (atan(n.y, n.x) / TAU + 0.5) * 24.0;
+	float sector = floor(turn);
+	float dice = hash(vec2(sector, 5.0));
+	float from_corner = abs(mod(sector + 0.5, 6.0) - 3.0);
+	if (from_corner > (many ? 2.0 : 1.0)) {
+		return 0.0;
+	}
+	float reach = 0.13 + 0.2 * dice;
+	float inward = 1.0 - max(abs(n.x), abs(n.y));
+	float across = abs(fract(turn) - 0.5 + 0.35 * (dice - 0.5)) * TAU / 24.0 * length(n);
+	return fill(across - mix(0.036, 0.014, clamp(inward / reach, 0.0, 1.0)), aa) * fill(inward - reach, aa);
+}
+
 // The point (x, depth) seen at a screen position on the plane that lies this far above the table.
 vec2 on_plane(vec2 at, float above) {
 	float depth = FOCAL * (CAMERA - above) / max(at.y - HORIZON, 1.0);

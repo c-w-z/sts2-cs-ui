@@ -164,7 +164,7 @@ internal static class PaperTips
             string key = tip.Id[(intent + IntentTitle.Length)..];
             return IntentAspects.LooksOf(key[..key.IndexOf('.')].ToLowerInvariant());
         }
-        Aspects.Pattern pattern = tip.IsDebuff ? Aspects.Pattern.Rays : Aspects.Pattern.Circle;
+        Aspects.Pattern pattern = tip.IsDebuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle;
         // Power icons are part of one large atlas, but their large version is not.
         if (tip.Icon is AtlasTexture)
         {

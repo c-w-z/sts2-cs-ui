@@ -16,7 +16,6 @@ const float HALF = 1.5;
 const float RADIUS = 1.36;
 const float FRAME = 0.74;
 const float TILE = 0.63;
-const float RAYS = 22.0;
 
 const vec3 LIT = vec3(0.0, 0.957, 0.988);
 
@@ -61,11 +60,7 @@ void fragment() {
 	color = mix(color, INK, 0.65 * cracks(p, aa));
 
 	vec3 paint = flat_color.rgb;
-	// Rays from the frame.
-	float place = (atan(p.y, p.x) / TAU + 0.5) * RAYS;
-	float reach = 0.06 + 0.17 * hash(vec2(floor(place), 5.0));
-	float across = abs(fract(place) - 0.5) * TAU / RAYS * r;
-	paint = mix(paint, INK, fill(across - 0.02, aa) * fill(TILE - reach - side, aa));
+	paint = mix(paint, INK, strokes(p / TILE, false, aa / TILE));
 	paint = mix(paint, mix(vec3(dot(paint, vec3(0.3, 0.5, 0.2))), rock, 0.5) * 0.55, spent);
 	color = mix(color, INK, fill(box(p, vec2(FRAME), 0.05), aa));
 	color = mix(color, paint, fill(box(p, vec2(TILE), 0.03), aa));

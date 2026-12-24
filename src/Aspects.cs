@@ -22,6 +22,7 @@ internal static class Aspects
         Plain,
         Circle,
         Rays,
+        ManyRays,
     }
 
     public static readonly Color NumberColor = new("b4e4e6");
@@ -95,7 +96,7 @@ internal static class PowerAspects
                 ____icon.GetNode<ColorRect>("CsUiAspect"),
                 ____icon,
                 MainColor.Of(____model.BigIcon),
-                ____model.Type == PowerType.Debuff ? Aspects.Pattern.Rays : Aspects.Pattern.Circle);
+                ____model.Type == PowerType.Debuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle);
         }
     }
 
@@ -248,14 +249,14 @@ internal static class IntentAspects
         "defend" => (new Color("72b1d6"), Aspects.Pattern.Circle),
         "heal" => (new Color("7fcf5a"), Aspects.Pattern.Circle),
         "summon" => (new Color("9974d6"), Aspects.Pattern.Circle),
-        "card_debuff" => (new Color("d66e2f"), Aspects.Pattern.Rays),
-        "debuff" or "debuff_strong" => (new Color("d6362f"), Aspects.Pattern.Rays),
-        "status" => (new Color("8757d6"), Aspects.Pattern.Rays),
-        "stun" => (new Color("d6c22f"), Aspects.Pattern.Rays),
+        "card_debuff" => (new Color("d66e2f"), Aspects.Pattern.ManyRays),
+        "debuff" or "debuff_strong" => (new Color("d6362f"), Aspects.Pattern.ManyRays),
+        "status" => (new Color("8757d6"), Aspects.Pattern.ManyRays),
+        "stun" => (new Color("d6c22f"), Aspects.Pattern.ManyRays),
         "escape" => (new Color("d63e35"), Aspects.Pattern.Plain),
         "sleep" => (new Color("d6bf66"), Aspects.Pattern.Plain),
         "unknown" => (new Color("d6c96d"), Aspects.Pattern.Plain),
-        { } name when name.StartsWith("attack") || name == "death_blow" => (new Color("e0584a"), Aspects.Pattern.Rays),
+        { } name when name.StartsWith("attack") || name == "death_blow" => (new Color("e0584a"), Aspects.Pattern.ManyRays),
         _ => (MainColor.Neutral, Aspects.Pattern.Plain),
     };
 }

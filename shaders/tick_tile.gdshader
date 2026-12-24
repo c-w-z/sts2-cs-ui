@@ -11,7 +11,6 @@ uniform float v = 1.0;
 const float SIZE = 64.0;
 const float HALF = 23.0;
 const vec3 CYAN = vec3(0.13, 0.76, 0.82);
-const float RAYS = 20.0;
 
 // How far a point is outside of a brush stroke that gets thinner from one end to the other.
 float stroke(vec2 p, vec2 from, vec2 to, float first, float last) {
@@ -35,9 +34,7 @@ void fragment() {
 	over(result, GLOW, (0.18 + 0.6 * hover) * exp(-max(tile, 0.0) * 0.45) * smoothstep(9.0, 5.0, tile));
 	over(result, INK, fill(tile, aa));
 	if (ticked) {
-		float reach = 1.5 + 3.0 * hash(vec2(floor((atan(p.y, p.x) / TAU + 0.5) * RAYS), 5.0));
-		float across = abs(fract((atan(p.y, p.x) / TAU + 0.5) * RAYS) - 0.5) * TAU / RAYS * length(p);
-		float ray = fill(across - 0.8, aa) * step(HALF - 4.0 - reach, max(abs(p.x), abs(p.y)));
+		float ray = strokes(p / (HALF - 3.5), false, aa / (HALF - 3.5));
 		vec3 paint = mix(CYAN, vec3(0.62, 0.93, 0.94), 0.55 * hover) * (1.0 - 0.3 * press);
 		over(result, paint, fill(box(p, vec2(HALF - 3.5), 2.0), aa));
 		over(result, INK, ray * fill(box(p, vec2(HALF - 3.5), 2.0), aa));
