@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace CsUi;
 
-/// <summary>Covers the combat background with a table, behind every creature.</summary>
+/// <summary>Puts a table under the creatures, in place of the ground, and dims the background behind it.</summary>
 [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.SetUpBackground))]
 internal static class TablePatch
 {
