@@ -18,8 +18,8 @@ internal static class HealthBarPatches
 
     private static readonly Color VanillaRed = new("F1373E");
     private static readonly Color VanillaBlue = new("3B6FA3");
-    private static readonly Color Coral = new("e5484f");
-    private static readonly Color Steel = new("2f93b8");
+    public static readonly Color Coral = new("e5484f");
+    public static readonly Color Steel = new("2f93b8");
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NHealthBar._Ready))]

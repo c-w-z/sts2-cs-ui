@@ -2,13 +2,14 @@ shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
 
-// The window of a verb: a dark panel that leans on the table, with a title line and one card slot.
+// The window of a verb: a dark panel parallel to the table, with a title line and one card slot.
 // Matches CardSlots.
 uniform vec2 size = vec2(320.0, 400.0);
 // The middle of the window, in stage pixels.
 uniform vec2 center;
 uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 
+const float SCALE = 1.2;
 const vec2 PANEL = vec2(103.0, 160.0);
 const vec2 SLOT = vec2(83.0, 126.5);
 const vec2 SLOT_CENTER = vec2(0.0, 18.0);
@@ -18,12 +19,12 @@ const float ICON = 21.0;
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * size + center;
-	float aa = max(fwidth(p.x), 0.001);
-	vec2 w = on_window(p, center);
+	float aa = max(fwidth(p.x), 0.001) / SCALE;
+	vec2 w = on_window(p, center) / SCALE;
 	vec4 result = vec4(0.0);
 
 	// The shadow falls on the table a little further down.
-	vec2 s = on_window(p - vec2(8.0, 16.0), center);
+	vec2 s = on_window(p - vec2(8.0, 16.0), center) / SCALE;
 	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 12.0, box(s, PANEL, 8.0))));
 
 	float panel = box(w, PANEL, 7.0);

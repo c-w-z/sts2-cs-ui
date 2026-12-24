@@ -4,9 +4,9 @@ shader_type canvas_item;
 
 uniform vec2 size = vec2(3200.0, 1600.0);
 
-// Creatures are drawn from the side, so the table is seen from just above their heads.
-const float FAR_EDGE = 14.0;
-const float HALF_WIDTH = 1290.0;
+// The sides of the table show in the upper corners of a 16:9 screen.
+const float FAR_EDGE = -112.0;
+const float HALF_WIDTH = 1010.0;
 
 const vec3 ROOM = vec3(0.03, 0.09, 0.1);
 const vec3 CLOTH = vec3(0.105, 0.27, 0.27);
@@ -70,7 +70,7 @@ void fragment() {
 	vec3 cloth = CLOTH * (0.9 + 0.14 * noise(q * vec2(0.6, 0.3)));
 	cloth = mix(cloth, SMOKE, 0.5 * smoothstep(0.5, 0.85, cloud(q * 0.0035)));
 	cloth *= 1.0 - 0.22 * smoothstep(0.55, 0.8, cloud(q * 0.006 + 40.0));
-	cloth = mix(cloth, BRONZE, 0.5 * chart((q - vec2(0.0, -20.0)) * 0.95));
+	cloth = mix(cloth, BRONZE, 0.5 * chart((q - vec2(0.0, 20.0)) * 1.25));
 	// A lamp hangs over the middle of the table.
 	float light = 1.12 - 0.75 * smoothstep(0.1, 1.25, length(q / vec2(1250.0, 900.0)));
 	cloth *= light;
@@ -84,7 +84,7 @@ void fragment() {
 
 	// The room behind keeps a hint of the place the fight happens in.
 	float dim = 0.42 + 0.5 * smoothstep(0.15, 1.1, length((p - vec2(0.0, -60.0)) / vec2(1050.0, 560.0)));
-	dim = mix(dim, 0.95, smoothstep(-120.0, FAR_EDGE, p.y) * 0.7);
+	dim = mix(dim, 0.95, smoothstep(FAR_EDGE - 134.0, FAR_EDGE, p.y) * 0.7);
 
 	float table = smoothstep(FAR_EDGE - aa, FAR_EDGE + aa, p.y) * (1.0 - smoothstep(-edge_aa, edge_aa, side));
 	vec3 color = mix(ROOM, cloth, table);

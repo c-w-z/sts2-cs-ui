@@ -21,7 +21,8 @@ namespace CsUi;
 /// </summary>
 internal static class CardSlots
 {
-    public const float CardScale = 0.58f;
+    private const float WindowScale = 1.2f;
+    private const float CardScale = 0.58f * WindowScale;
 
     private const float Gap = 14f;
     private const float TopMargin = 88f;
@@ -33,11 +34,13 @@ internal static class CardSlots
     private const double Linger = 0.25;
     private const float OpenSpeed = 7f;
 
-    // Match card_slot.gdshader.
-    private static readonly Vector2 WindowSize = new(206f, 320f);
-    private static readonly Vector2 WindowMargin = new(50f, 36f);
-    private static readonly Vector2 CardOffset = new(0f, 18f);
+    // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
+    private static readonly Vector2 WindowSize = new Vector2(206f, 320f) * WindowScale;
+    private const float CardOffset = 18f * WindowScale;
     private static readonly Rect2 TitleRect = new(-66f, -156f, 158f, 34f);
+
+    // Room for the shadow, the corner tile and the lean of the window.
+    private static readonly Vector2 WindowMargin = new(60f, 36f);
 
     private static readonly Color TitleColor = new("9fdfe2");
     private static readonly StringName CenterParameter = "center";
@@ -81,35 +84,46 @@ internal static class CardSlots
     public static Vector2 CenterOf(NCreature creature)
     {
         Rect2 body = creature.Hitbox.GetGlobalRect();
-        Vector2 half = WindowSize / 2f;
         float center = body.GetCenter().X;
         float width = creature.GetViewportRect().Size.X;
 
         float top = Mathf.Min(body.Position.Y, creature.IntentContainer.GlobalPosition.Y - IntentHeight);
-        if (creature.Entity.Side == CombatSide.Enemy && top - WindowSize.Y >= TopMargin)
+        Vector2 half = HalfSizeAt(creature, top);
+        if (creature.Entity.Side == CombatSide.Enemy && top - half.Y * 2f >= TopMargin)
         {
             return new Vector2(Mathf.Clamp(center, half.X + Gap, width - half.X - Gap), top - half.Y);
         }
+        half = HalfSizeAt(creature, creature.GlobalPosition.Y);
         return new Vector2(
             center > width / 2f ? body.Position.X - Gap - half.X : body.End.X + Gap + half.X,
             Mathf.Max(creature.GlobalPosition.Y - half.Y, TopMargin + half.Y));
     }
 
+    private static Vector2 HalfSizeAt(NCreature creature, float y) =>
+        WindowSize / 2f * TableView.Lying(1f, TableView.ToStage(creature, new Vector2(0f, y)).Y);
+
     /// <summary>Where the card lies in the window.</summary>
     public static Vector2 CardPositionOf(NCreature creature)
     {
         Vector2 center = CenterOf(creature);
-        return center + CardOffset + new Vector2(ShearOf(creature, center) * CardOffset.Y, 0f);
+        Vector2 stage = TableView.ToStage(creature, center);
+        float down = CardOffset * TableView.FlatnessAt(stage.Y);
+        return center + new Vector2(TableView.ShearAt(stage) * down, down);
     }
 
-    public static float ShearOf(NCreature creature) => ShearOf(creature, CenterOf(creature));
+    public static Vector2 CardScaleOf(NCreature creature) =>
+        TableView.Lying(CardScale, TableView.ToStage(creature, CenterOf(creature)).Y);
 
-    private static float ShearOf(NCreature creature, Vector2 center) =>
-        TableView.ShearAt(center.X - creature.GetViewportRect().Size.X / 2f);
+    public static float ShearOf(NCreature creature) =>
+        TableView.ShearAt(TableView.ToStage(creature, CenterOf(creature)));
 
     /// <summary>The slot, the creature and everything between them.</summary>
-    public static Rect2 AreaOf(NCreature creature) =>
-        new Rect2(CenterOf(creature) - WindowSize / 2f, WindowSize).Merge(creature.Hitbox.GetGlobalRect());
+    public static Rect2 AreaOf(NCreature creature)
+    {
+        Vector2 center = CenterOf(creature);
+        Vector2 half = HalfSizeAt(creature, center.Y);
+        return new Rect2(center - half, half * 2f).Merge(creature.Hitbox.GetGlobalRect());
+    }
 
     public static void StartDrag(CardDrag drag)
     {
@@ -151,7 +165,6 @@ internal static class CardSlots
         Label title = new()
         {
             Text = creature.Entity.Name,
-            Position = size / 2f + TitleRect.Position,
             Size = TitleRect.Size,
             VerticalAlignment = VerticalAlignment.Center,
             ClipText = true,
@@ -223,11 +236,13 @@ internal static class CardSlots
             return;
         }
         Vector2 center = CenterOf(slot.Creature);
+        Vector2 stage = TableView.ToStage(slot.Creature, center);
         slot.Panel.GlobalPosition = center - slot.Panel.Size / 2f * slot.Panel.Scale;
-        ((ShaderMaterial)slot.Panel.Material).SetShaderParameter(
-            CenterParameter, center - slot.Creature.GetViewportRect().Size / 2f);
-        float shear = ShearOf(slot.Creature, center);
-        CardTilt.Draw(slot.Title, shear, -TitleRect.Position.Y);
+        ((ShaderMaterial)slot.Panel.Material).SetShaderParameter(CenterParameter, stage);
+        slot.Title.Scale = TableView.Lying(WindowScale, stage.Y);
+        slot.Title.Position = slot.Panel.Size / 2f + TitleRect.Position * slot.Title.Scale;
+        float shear = TableView.ShearAt(stage);
+        TableView.Shear(slot.Title, shear, -TitleRect.Position.Y);
         CardTilt.Lean(slot.Card, shear);
     }
 }
@@ -311,7 +326,7 @@ internal sealed class CardDrag
         if (creature != _over)
         {
             _over = creature;
-            _holder.SetTargetScale(Vector2.One * (creature != null ? CardSlots.CardScale : HeldScale));
+            _holder.SetTargetScale(creature != null ? CardSlots.CardScaleOf(creature) : Vector2.One * HeldScale);
         }
         return true;
     }
@@ -440,7 +455,7 @@ internal static class PlayedCardPatches
         }
         CardSlots.Open(creature, card);
         // Added after the vanilla scale step of the same length, so this one wins.
-        tween?.Parallel().TweenProperty(card, "scale", Vector2.One * CardSlots.CardScale, 0.25)
+        tween?.Parallel().TweenProperty(card, "scale", CardSlots.CardScaleOf(creature), 0.25)
             .SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Cubic);
     }
 }

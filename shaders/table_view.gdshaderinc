@@ -1,18 +1,17 @@
-// The view of the table, shared by everything that stands on it. Matches TableView.
+// The view of the table, shared by everything on it. Matches TableView.
 //
 // Screen positions are stage pixels from the center of the screen. The table is a plane CAMERA units below the eye. At
 // the feet line of the creatures one unit is one pixel. Points on or above the table are (x, depth, height).
+//
+// CAMERA / FOCAL is how tall a square on the table looks at the feet line: 0 is seen from the side, 1 from above.
 
-const float HORIZON = -300.0;
-const float CAMERA = 500.0;
-const float FOCAL = 1400.0;
-
-// How much windows and cards that lean on the table converge towards the top, per pixel.
-const float CONVERGENCE = 0.0003;
+const float HORIZON = -2600.0;
+const float CAMERA = 2800.0;
+const float FOCAL = 4118.0;
 
 const vec3 STONE = vec3(0.075, 0.27, 0.31);
 const vec3 NIGHT = vec3(0.035, 0.085, 0.115);
-const vec3 INK = vec3(0.03, 0.05, 0.065);
+const vec3 INK = vec3(0.012, 0.02, 0.026);
 const vec3 BRONZE = vec3(0.66, 0.55, 0.36);
 const vec3 GLOW = vec3(0.72, 0.96, 0.98);
 
@@ -51,7 +50,8 @@ vec2 to_screen(vec3 spot) {
 	return vec2(spot.x, CAMERA - spot.z) * FOCAL / spot.y + vec2(0.0, HORIZON);
 }
 
-// Straightens a leaning window whose middle is at a screen position into its own flat pixels.
+// Straightens something flat that lies around a screen position into its own pixels.
 vec2 on_window(vec2 at, vec2 middle) {
-	return vec2(at.x / (1.0 + CONVERGENCE * (at.y - middle.y)) - middle.x, at.y - middle.y);
+	float row = middle.y - HORIZON;
+	return vec2(at.x * row / (at.y - HORIZON) - middle.x, (at.y - middle.y) * FOCAL / row);
 }

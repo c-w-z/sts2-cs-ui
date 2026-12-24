@@ -11,7 +11,6 @@ internal static class Skin
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
     public static readonly Shader CardSlot = LoadShader("card_slot");
-    public static readonly Shader CardTray = LoadShader("card_tray");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
     public static readonly Shader StoneBlock = LoadShader("stone_block");
@@ -26,6 +25,9 @@ internal static class Skin
     public static readonly Texture2D BlankCard = Blank(150, 211);
     public static readonly Texture2D BlankSquare = Blank(16, 16);
     public static readonly Texture2D BlankSlab = Blank(32, 16);
+
+    /// <summary>The black plate behind the health number.</summary>
+    public static readonly StyleBoxFlat Plate = MakePlate();
 
     /// <summary>White nine-patch with an ink border for Ancient cards, tinted through SelfModulate.</summary>
     public static readonly Texture2D TypePlate = MakeTypePlate();
@@ -54,6 +56,13 @@ internal static class Skin
             ?? throw new FileNotFoundException($"Embedded shader '{name}' is missing.");
         using StreamReader reader = new(stream);
         return reader.ReadToEnd();
+    }
+
+    private static StyleBoxFlat MakePlate()
+    {
+        StyleBoxFlat plate = new() { BgColor = new Color("04070a") };
+        plate.SetCornerRadiusAll(9);
+        return plate;
     }
 
     private static ImageTexture Blank(int width, int height)

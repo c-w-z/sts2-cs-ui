@@ -1,4 +1,5 @@
-using System.Runtime.CompilerServices;
+using System;
+using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -9,22 +10,25 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 namespace CsUi;
 
 /// <summary>
-/// Stands creatures on verb blocks. The health bar is set into the front of the block, and the block lights up instead
-/// of the vanilla corner brackets when the creature is targeted.
+/// Stands creatures on verb blocks. The rim of the disc under a block is the creature's health bar, and the block lights
+/// up instead of the vanilla corner brackets when the creature is targeted.
 /// </summary>
 [HarmonyPatch]
 internal static class CreatureBases
 {
-    private const float MinHalfWidth = 92f;
-    private const float MaxHalfWidth = 330f;
-    private const float Overhang = 12f;
-    private const float Height = 34f;
+    private const float MinRadius = 92f;
+    private const float MaxRadius = 168f;
+    private const float WidthToRadius = 0.42f;
+    private const float RadiusPadding = 26f;
 
-    // Space between the health bar and the ends of the front.
-    private const float BarInset = 12f;
+    // Discs of neighbors shrink until they are this far apart.
+    private const float Gap = 22f;
 
-    // What the vanilla health bar adds to the width it is given.
-    private const float VanillaBarOverhang = 24f;
+    // The feet stand a little in front of the middle of the block.
+    private const float FeetForward = 10f;
+
+    // The health plate needs some width even on small discs.
+    private const float MinHalfDisplay = 84f;
 
     // The resting height of the state display below the creature's feet.
     private const float DisplayY = 7f;
@@ -32,40 +36,65 @@ internal static class CreatureBases
     private static readonly NodePath LitProperty = "material:shader_parameter/lit";
     private static readonly Color EnemyColor = new("d5cba8");
 
-    private static readonly ConditionalWeakTable<NCreature, Base> Bases = new();
+    private static readonly List<Base> Bases = new();
+    private static bool _isDirty;
+    private static bool _isArranging;
 
-    /// <summary>The width that the vanilla state display is laid out for lies along the front of the block.</summary>
-    private sealed record Base(StoneBlock Block, Control Front);
+    private sealed class Base
+    {
+        public required NCreature Creature { get; init; }
+        public required StoneBlock Block { get; init; }
+        public required HealthRing Ring { get; init; }
+
+        /// <summary>What the vanilla state display is laid out for: a strip as wide as the disc.</summary>
+        public required Control Bounds { get; init; }
+
+        /// <summary>The front of the disc, in the creature's coordinates.</summary>
+        public float Front { get; set; }
+        public bool IsLeaving { get; set; }
+
+        public bool IsAlive => GodotObject.IsInstanceValid(Creature) && Creature.IsInsideTree()
+            && GodotObject.IsInstanceValid(Block.Node) && Block.Node.IsInsideTree();
+    }
 
     /// <summary>Only for rooms with a table. Pets stand next to their owner without a base, except for Osty.</summary>
     public static void Add(NCombatRoom room, NCreature creature)
     {
         Creature entity = creature.Entity;
-        if (Bases.TryGetValue(creature, out _) || TablePatch.TableOf(room) is not { } table
+        if (Find(creature) != null || TablePatch.TableOf(room) is not { } table
             || entity.Monster is { IsInteractable: false }
             || (entity.PetOwner != null && entity.Monster is not Osty))
         {
             return;
         }
 
-        StoneBlock block = new("CsUiBase", Height, ColorOf(creature));
+        StoneBlock block = new("CsUiBase", ColorOf(creature));
         block.Material.SetShaderParameter("occupied", 1f);
         block.Material.SetShaderParameter("lit", 0f);
         table.AddChild(block.Node);
-        Control front = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
-        creature.AddChild(front);
-        Bases.Add(creature, new Base(block, front));
+        Control bounds = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        creature.AddChild(bounds);
+        Base slab = new()
+        {
+            Creature = creature,
+            Block = block,
+            Ring = new HealthRing(creature.GetNode<NHealthBar>("%HealthBar/%HealthBar"), block.Material),
+            Bounds = bounds,
+        };
+        Bases.Add(slab);
 
         creature.GetNode<Control>("%SelectionReticle").Visible = false;
-        creature.ItemRectChanged += () => Refresh(creature);
+        creature.ItemRectChanged += MarkDirty;
         creature.TreeExiting += () =>
         {
+            Bases.Remove(slab);
+            _isDirty = true;
             if (GodotObject.IsInstanceValid(block.Node))
             {
                 block.Node.QueueFree();
             }
         };
-        Refresh(creature);
+        Arrange();
     }
 
     /// <summary>The color of a creature's verb: the pool color for players and their pets, bone for enemies.</summary>
@@ -77,13 +106,91 @@ internal static class CreatureBases
             : EnemyColor;
     }
 
-    private static void Refresh(NCreature creature)
+    /// <summary>Runs every frame of a fight.</summary>
+    public static void Update()
     {
-        if (TryGet(creature, out _))
+        if (_isDirty)
         {
-            creature.GetNode<NCreatureStateDisplay>("%HealthBar").SetCreatureBounds(creature.Hitbox);
+            Arrange();
+        }
+        foreach (Base slab in Bases)
+        {
+            if (!slab.IsAlive)
+            {
+                continue;
+            }
+            slab.Ring.Update();
+            NCreatureStateDisplay display = DisplayOf(slab.Creature);
+            TableView.ShearInPlace(display.GetNode<Control>("%PowerContainer"));
+            TableView.ShearInPlace(display.GetNode<Control>("%NameplateContainer"));
         }
     }
+
+    private static void MarkDirty() => _isDirty = true;
+
+    /// <summary>Puts every block under its creature's feet, with discs as large as their neighbors allow.</summary>
+    private static void Arrange()
+    {
+        _isDirty = false;
+        List<Base> standing = Bases.FindAll(slab => slab.IsAlive && !slab.IsLeaving);
+        Vector2[] feet = new Vector2[standing.Count];
+        float[] wanted = new float[standing.Count];
+        for (int i = 0; i < standing.Count; i++)
+        {
+            Control body = standing[i].Creature.Hitbox;
+            Transform2D toStage = ToStage(standing[i]);
+            feet[i] = toStage * new Vector2(body.Position.X + body.Size.X / 2f, 0f);
+            wanted[i] = Mathf.Clamp(body.Size.X * WidthToRadius + RadiusPadding, MinRadius, MaxRadius) * toStage.Scale.X;
+        }
+
+        _isArranging = true;
+        for (int i = 0; i < standing.Count; i++)
+        {
+            float radius = wanted[i];
+            for (int j = 0; j < standing.Count; j++)
+            {
+                if (j != i)
+                {
+                    Vector2 apart = feet[j] - feet[i];
+                    apart.Y /= TableView.FlatnessAt(feet[i].Y);
+                    radius = Mathf.Min(radius, (apart.Length() - Gap) * wanted[i] / (wanted[i] + wanted[j]));
+                }
+            }
+            Place(standing[i], feet[i] - new Vector2(0f, FeetForward), Mathf.Max(radius, MinRadius * 0.5f));
+        }
+        _isArranging = false;
+
+        // Nearer blocks cover farther ones.
+        standing.Sort((a, b) => a.Block.Node.Position.Y.CompareTo(b.Block.Node.Position.Y));
+        foreach (Base slab in standing)
+        {
+            slab.Block.Node.GetParent().MoveChild(slab.Block.Node, -1);
+        }
+    }
+
+    private static void Place(Base slab, Vector2 feet, float radius)
+    {
+        Rect2 disc = slab.Block.Place(feet, radius, -slab.Block.Node.GetParent<Control>().Size / 2f);
+        float half = Mathf.Max(radius * 0.72f, MinHalfDisplay);
+        Transform2D toCreature = ToStage(slab).AffineInverse();
+        slab.Front = (toCreature * new Vector2(feet.X, disc.End.Y)).Y;
+        slab.Bounds.Position = (toCreature * new Vector2(feet.X - half, disc.End.Y)) with { Y = 0f };
+        slab.Bounds.Size = new Vector2(half * 2f * toCreature.Scale.X, 1f);
+        DisplayOf(slab.Creature).SetCreatureBounds(slab.Creature.Hitbox);
+    }
+
+    /// <summary>From a creature's coordinates to stage pixels. The table moves and shakes with the creatures.</summary>
+    private static Transform2D ToStage(Base slab)
+    {
+        Control table = slab.Block.Node.GetParent<Control>();
+        Transform2D toTable = table.GetGlobalTransform().AffineInverse() * slab.Creature.GetGlobalTransform();
+        return toTable.Translated(-table.Size / 2f);
+    }
+
+    private static NCreatureStateDisplay DisplayOf(NCreature creature) =>
+        creature.GetNode<NCreatureStateDisplay>("%HealthBar");
+
+    private static Base? Find(NCreature creature) => Bases.Find(slab => slab.Creature == creature && slab.IsAlive);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.AddCreature))]
@@ -97,31 +204,37 @@ internal static class CreatureBases
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCombatRoom), "AdjustCreatureScaleForAspectRatio")]
-    private static void AfterAdjustCreatureScale(NCombatRoom __instance)
-    {
-        foreach (NCreature creature in __instance.CreatureNodes)
-        {
-            Refresh(creature);
-        }
-    }
+    private static void AfterAdjustCreatureScale() => MarkDirty();
 
     // Runs whenever the size of a creature changes.
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCreatureStateDisplay), nameof(NCreatureStateDisplay.SetCreatureBounds))]
     private static void BeforeSetCreatureBounds(NCreatureStateDisplay __instance, ref Control bounds)
     {
-        if (__instance.GetParent() is not NCreature creature || !TryGet(creature, out Base slab))
+        if (__instance.GetParent() is not NCreature creature || Find(creature) is not { } slab)
         {
             return;
         }
-        Rect2 front = Fit(creature, slab.Block);
-        slab.Front.Position = front.Position + new Vector2(BarInset + VanillaBarOverhang / 2f, 0f);
-        slab.Front.Size = new Vector2(front.Size.X - BarInset * 2f - VanillaBarOverhang, front.Size.Y);
-        bounds = slab.Front;
+        if (!_isArranging)
+        {
+            MarkDirty();
+        }
+        bounds = slab.Bounds;
 
-        SetRow(__instance, "%HealthBar", front.GetCenter().Y - HealthBarPatches.BarHeight / 2f);
-        SetRow(__instance, "%PowerContainer", front.End.Y + 5f);
-        SetRow(__instance, "%NameplateContainer", front.End.Y + 9f);
+        // The plate sits on the rim, in front of the block. Powers and the name follow below it.
+        SetRow(__instance, "%HealthBar", slab.Front - HealthRing.PlateHeight / 2f);
+        SetRow(__instance, "%PowerContainer", slab.Front + 26f);
+        SetRow(__instance, "%NameplateContainer", slab.Front + 32f);
+        float flatness = TableView.FlatnessAt(ToStage(slab).Origin.Y);
+        __instance.GetNode<Control>("%PowerContainer").Scale = new Vector2(1f, flatness);
+        __instance.GetNode<Control>("%NameplateContainer").Scale = new Vector2(1f, flatness);
+        slab.Ring.Flatten(flatness);
+    }
+
+    private static void SetRow(NCreatureStateDisplay display, NodePath path, float y)
+    {
+        Control part = display.GetNode<Control>(path);
+        part.Position = part.Position with { Y = y - DisplayY };
     }
 
     [HarmonyPostfix]
@@ -138,45 +251,132 @@ internal static class CreatureBases
         }
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NCreature), nameof(NCreature.StartDeathAnim))]
-    private static void AfterStartDeathAnim(NCreature __instance, bool shouldRemove)
-    {
-        if (shouldRemove && TryGet(__instance, out Base slab))
-        {
-            slab.Block.Node.CreateTween().TweenProperty(slab.Block.Node, "modulate:a", 0f, 0.6);
-        }
-    }
-
-    private static bool TryGet(NCreature creature, out Base slab) =>
-        Bases.TryGetValue(creature, out slab!) && GodotObject.IsInstanceValid(slab.Block.Node)
-            && slab.Block.Node.IsInsideTree() && creature.IsInsideTree();
-
     private static void Light(NCreature creature, float lit)
     {
-        if (TryGet(creature, out Base slab))
+        if (Find(creature) is { } slab)
         {
             slab.Block.Node.CreateTween().TweenProperty(slab.Block.Node, LitProperty, lit, 0.15);
         }
     }
 
-    private static void SetRow(NCreatureStateDisplay display, NodePath path, float y)
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCreature), nameof(NCreature.StartDeathAnim))]
+    private static void AfterStartDeathAnim(NCreature __instance, bool shouldRemove)
     {
-        Control part = display.GetNode<Control>(path);
-        part.Position = part.Position with { Y = y - DisplayY };
+        if (shouldRemove && Find(__instance) is { } slab)
+        {
+            slab.IsLeaving = true;
+            slab.Block.Node.CreateTween().TweenProperty(slab.Block.Node, "modulate:a", 0f, 0.6);
+        }
+    }
+}
+
+/// <summary>
+/// Shows a vanilla health bar as a ring. The vanilla strips stay in the tree, invisible, so that the previews of poison
+/// and doom and the trail of damage keep their logic, and the ring copies what they show.
+/// </summary>
+internal sealed class HealthRing
+{
+    /// <summary>The height of the number plate before the table flattens it.</summary>
+    public const float PlateHeight = 36f;
+
+    private const int NumberSize = 27;
+    private const float PlatePadding = 15f;
+
+    private static readonly StringName Health = "health";
+    private static readonly StringName HealthColor = "health_color";
+    private static readonly StringName Guarded = "guarded";
+
+    private readonly ShaderMaterial _material;
+    private readonly Control _strips;
+    private readonly Control _current;
+    private readonly Control _poison;
+    private readonly Control _doom;
+    private readonly Control _trail;
+    private readonly Control _blockOutline;
+    private readonly Control _blockBadge;
+    private readonly Label _number;
+    private readonly Panel _plate;
+
+    private Vector4 _shown = new(-1f, 0f, 0f, 0f);
+    private Color _shownColor;
+    private bool? _isGuarded;
+
+    public HealthRing(NHealthBar bar, ShaderMaterial material)
+    {
+        _material = material;
+        _strips = bar.GetNode<Control>("%HpForegroundContainer");
+        _current = bar.GetNode<Control>("%HpForeground");
+        _poison = bar.GetNode<Control>("%PoisonForeground");
+        _doom = bar.GetNode<Control>("%DoomForeground");
+        _trail = bar.GetNode<Control>("%HpMiddleground");
+        _blockOutline = bar.GetNode<Control>("%BlockOutline");
+        _blockBadge = bar.GetNode<Control>("%BlockContainer");
+        _number = bar.GetNode<Label>("%HpLabel");
+
+        Control container = bar.GetNode<Control>("%HpBarContainer");
+        container.Size = container.Size with { Y = PlateHeight };
+        container.GetNode<Control>("HpBackground").Visible = false;
+        _strips.Visible = false;
+        _blockOutline.SelfModulate = Colors.Transparent;
+        _blockBadge.Position = _blockBadge.Position with { Y = (PlateHeight - _blockBadge.Size.Y) / 2f };
+        // Vanilla overlaps the strips a little to hide the round ends of their texture.
+        ((NinePatchRect)_poison).PatchMarginLeft = 0;
+        ((NinePatchRect)_doom).PatchMarginRight = 0;
+
+        _number.AddThemeFontSizeOverride("font_size", NumberSize);
+        _plate = new Panel { ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore };
+        _plate.AddThemeStyleboxOverride("panel", Skin.Plate);
+        _number.AddChild(_plate);
     }
 
-    /// <summary>Puts the block under the creature's feet and returns its front in the creature's coordinates.</summary>
-    private static Rect2 Fit(NCreature creature, StoneBlock block)
+    public void Flatten(float flatness)
     {
-        Control table = block.Node.GetParent<Control>();
-        Vector2 middle = table.Size / 2f;
-        Transform2D toTable = table.GetGlobalTransform().AffineInverse() * creature.GetGlobalTransform();
-        Control body = creature.Hitbox;
-        Vector2 feet = toTable * new Vector2(body.Position.X + body.Size.X / 2f, 0f) - middle;
-        float halfWidth = Mathf.Clamp(body.Size.X / 2f + Overhang, MinHalfWidth, MaxHalfWidth) * toTable.Scale.X;
-        Rect2 front = block.Place(feet, halfWidth, -middle);
-        front.Position += middle;
-        return toTable.AffineInverse() * front;
+        foreach (Control part in new[] { _number, _blockBadge })
+        {
+            part.PivotOffset = part.Size / 2f;
+            part.Scale = new Vector2(1f, flatness);
+        }
     }
+
+    public void Update()
+    {
+        float width = Mathf.Max(_strips.Size.X, 1f);
+        bool isPoisoned = _poison.Visible;
+        // One of the strips is hidden when the poison or doom is lethal.
+        bool isAlive = _current.Visible || isPoisoned || _doom.Visible;
+        float current = !isAlive ? 0f : End(isPoisoned ? _poison : _current, width);
+        Vector4 shown = new(
+            current,
+            _current.Visible ? End(_current, width) : 0f,
+            _doom.Visible ? End(_doom, width) : 0f,
+            _trail.Visible ? End(_trail, width) : 0f);
+        if (!shown.IsEqualApprox(_shown))
+        {
+            _shown = shown;
+            _material.SetShaderParameter(Health, shown);
+        }
+        if (_current.SelfModulate != _shownColor)
+        {
+            _shownColor = _current.SelfModulate;
+            // Block has a ring of its own, so the health keeps its color.
+            _material.SetShaderParameter(
+                HealthColor, _shownColor == HealthBarPatches.Steel ? HealthBarPatches.Coral : _shownColor);
+        }
+        if (_blockOutline.Visible != _isGuarded)
+        {
+            _isGuarded = _blockOutline.Visible;
+            _material.SetShaderParameter(Guarded, _blockOutline.Visible ? 1f : 0f);
+        }
+
+        float text = _number.GetThemeFont("font")
+            .GetStringSize(_number.Text, HorizontalAlignment.Left, -1, _number.GetThemeFontSize("font_size")).X;
+        Vector2 plate = new(text + PlatePadding * 2f, PlateHeight);
+        _plate.Size = plate;
+        _plate.Position = (_number.Size - plate) / 2f;
+        TableView.ShearInPlace(_number);
+        TableView.ShearInPlace(_blockBadge);
+    }
+
+    private static float End(Control strip, float width) => Math.Clamp((width + strip.OffsetRight) / width, 0f, 1f);
 }

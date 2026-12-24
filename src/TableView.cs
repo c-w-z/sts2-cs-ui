@@ -5,99 +5,111 @@ using MegaCrit.Sts2.Core.Nodes.Cards;
 namespace CsUi;
 
 /// <summary>
-/// The perspective of the table. Matches table_view.gdshaderinc, which explains the units: stage positions are pixels
-/// from the center of the screen, depth and height are measured on the table.
+/// The one angle that everything on the table is seen at. Matches table_view.gdshaderinc, which explains the units:
+/// stage positions are pixels from the center of the screen, depth and height are measured on the table.
 /// </summary>
 internal static class TableView
 {
-    public const float Focal = 1400f;
+    public const float Focal = 4118f;
 
-    private const float Horizon = -300f;
-    private const float Camera = 500f;
-    private const float Convergence = 0.0003f;
+    private const float Horizon = -2600f;
+    private const float Camera = 2800f;
 
     public static float DepthAt(float y, float height) => Focal * (Camera - height) / (y - Horizon);
 
     public static float RowAt(float depth, float height) => Horizon + Focal * (Camera - height) / depth;
 
-    /// <summary>How far something that leans on the table shears sideways per pixel of its height.</summary>
-    public static float ShearAt(float x) => x * Convergence;
+    /// <summary>How tall something that lies on the table looks compared to its width, at a stage row.</summary>
+    public static float FlatnessAt(float y) => (y - Horizon) / Focal;
+
+    /// <summary>The scale of something that lies on the table at a stage row.</summary>
+    public static Vector2 Lying(float scale, float y) => new(scale, scale * FlatnessAt(y));
+
+    /// <summary>How far the sides of something on the table lean per pixel of height on the screen.</summary>
+    public static float ShearAt(Vector2 at) => at.X / (at.Y - Horizon);
+
+    /// <summary>A position in the viewport of a node, in stage pixels.</summary>
+    public static Vector2 ToStage(CanvasItem node, Vector2 position) => position - node.GetViewportRect().Size / 2f;
+
+    /// <summary>
+    /// Shears a control around the row that is <paramref name="pivot"/> below its top, by an amount in screen pixels.
+    /// Only the drawing changes, and only until Godot next updates the control's transform.
+    /// </summary>
+    public static void Shear(Control control, float shear, float pivot)
+    {
+        Vector2 scale = control.GetGlobalTransform().Scale;
+        float local = shear * scale.Y / Mathf.Max(scale.X, 0.001f);
+        RenderingServer.CanvasItemSetTransform(
+            control.GetCanvasItem(),
+            control.GetTransform() * new Transform2D(Vector2.Right, new Vector2(local, 1f), new Vector2(-local * pivot, 0f)));
+    }
+
+    /// <summary>Shears a control that lies on the table around its middle, by the amount that fits its place.</summary>
+    public static void ShearInPlace(Control control)
+    {
+        Vector2 middle = control.GetGlobalTransform() * (control.Size / 2f);
+        Shear(control, ShearAt(ToStage(control, middle)), control.Size.Y / 2f);
+    }
 }
 
-/// <summary>A stone block on the table: the base of a creature or the energy counter.</summary>
+/// <summary>A stone block on a disc on the table: the base of a creature or the energy counter.</summary>
 internal sealed class StoneBlock
 {
-    // Wide creatures get a wide block instead of one that reaches into the hand.
-    private const float MaxHalfDepth = 112f;
-    private const float Ring = 1.45f;
-    private const float Margin = 24f;
+    /// <summary>The corners of the foot touch the rim of the disc.</summary>
+    private const float DiscToFoot = 1.45f;
+    private const float HeightToFoot = 0.2f;
 
-    // Blocks far from the middle would show mostly their side, so they turn towards the player a little.
-    private const float Lean = 0.35f;
+    // Room for the rings, the beads and the glow around the disc.
+    private const float Margin = 40f;
 
     private static readonly StringName Origin = "origin";
     private static readonly StringName Size = "size";
     private static readonly StringName Footprint = "footprint";
-
-    private readonly float _height;
+    private static readonly StringName Height = "height";
 
     public ColorRect Node { get; }
     public ShaderMaterial Material { get; }
 
-    public StoneBlock(string name, float height, Color color)
+    public StoneBlock(string name, Color color)
     {
-        _height = height;
         Material = new ShaderMaterial { Shader = Skin.StoneBlock };
-        Material.SetShaderParameter("height", height);
         Material.SetShaderParameter("flat_color", color);
         Node = new ColorRect { Name = name, Material = Material, MouseFilter = Control.MouseFilterEnum.Ignore };
     }
 
     /// <summary>
-    /// Places the block so that the middle of its top is at a stage position. Returns the front of the block, which is
-    /// the one face that perspective leaves rectangular. The parent's origin is at <paramref name="parent"/> on the stage.
+    /// Places the block so that the middle of its top is at a stage position. Returns the area of the disc on the stage.
+    /// The parent's origin is at <paramref name="parent"/> on the stage.
     /// </summary>
-    public Rect2 Place(Vector2 top, float halfWidth, Vector2 parent)
+    public Rect2 Place(Vector2 top, float radius, Vector2 parent)
     {
-        float depth = TableView.DepthAt(top.Y, _height);
+        float foot = radius / DiscToFoot;
+        float height = foot * HeightToFoot;
+        float depth = TableView.DepthAt(top.Y, height);
         float unit = depth / TableView.Focal;
-        float x = top.X * Lean * unit;
-        Vector2 turn = new(top.X * (1f - Lean), 0f);
-        float halfX = halfWidth * unit;
-        float halfDepth = Mathf.Min(halfX, MaxHalfDepth);
+        float x = top.X * unit;
+        radius *= unit;
 
-        float near = TableView.Focal / (depth - halfDepth * Ring);
-        float reach = halfX * Ring;
-        float upper = Mathf.Min(
-            TableView.RowAt(depth + halfDepth * Ring, 0f),
-            TableView.RowAt(depth + halfDepth, _height));
-        Rect2 area = new Rect2(
-            new Vector2(Mathf.Min((x - reach) * near, (x - reach) * unit), upper),
-            Vector2.Zero)
-            .Expand(new Vector2((x - reach) * near, upper))
-            .Expand(new Vector2((x + reach) * near, TableView.RowAt(depth - halfDepth * Ring, 0f)))
-            .Expand(new Vector2((x - reach) / unit, upper))
-            .Expand(new Vector2((x + reach) / unit, upper))
-            .Grow(Margin);
+        float middle = TableView.RowAt(depth, 0f);
+        float far = TableView.RowAt(depth + radius, 0f);
+        float near = TableView.RowAt(depth - radius, 0f);
+        float reach = radius / unit;
+        Rect2 disc = new(top.X - reach, far, reach * 2f, near - far);
+        Rect2 area = disc.Expand(new Vector2(top.X, middle - radius)).Grow(Margin);
 
-        Node.Position = area.Position + turn - parent;
+        Node.Position = area.Position - parent;
         Node.Size = area.Size;
         Material.SetShaderParameter(Origin, area.Position);
         Material.SetShaderParameter(Size, area.Size);
-        Material.SetShaderParameter(Footprint, new Vector4(x, depth, halfX, halfDepth));
-
-        float front = TableView.Focal / (depth - halfDepth);
-        return new Rect2(
-            (x - halfX) * front + turn.X,
-            TableView.RowAt(depth - halfDepth, _height),
-            halfX * 2f * front,
-            _height * front);
+        Material.SetShaderParameter(Footprint, new Vector4(x, depth, foot * unit, radius));
+        Material.SetShaderParameter(Height, height);
+        return disc;
     }
 }
 
 /// <summary>
-/// Shears cards that lean on the table. Only the drawing changes: positions, hitboxes and the vanilla tweens stay as
-/// they are. Cards stand upright again in the first frame that nobody asks for a shear.
+/// Shears cards that lie on the table. Positions, hitboxes and the vanilla tweens stay as they are. Cards straighten
+/// in the first frame that nobody asks for a shear.
 /// </summary>
 internal static class CardTilt
 {
@@ -111,14 +123,8 @@ internal static class CardTilt
             return;
         }
         Wanted.Add(card);
-        Draw(card.Body, shear);
+        TableView.Shear(card.Body, shear, 0f);
     }
-
-    /// <summary>Shears around the row that is <paramref name="pivot"/> pixels below the top of the control.</summary>
-    public static void Draw(Control control, float shear, float pivot = 0f) =>
-        RenderingServer.CanvasItemSetTransform(
-            control.GetCanvasItem(),
-            control.GetTransform() * new Transform2D(Vector2.Right, new Vector2(shear, 1f), new Vector2(-shear * pivot, 0f)));
 
     public static void EndFrame()
     {
@@ -126,7 +132,7 @@ internal static class CardTilt
         {
             if (!Wanted.Contains(card) && GodotObject.IsInstanceValid(card))
             {
-                Draw(card.Body, 0f);
+                TableView.Shear(card.Body, 0f, 0f);
             }
         }
         Tilted.Clear();

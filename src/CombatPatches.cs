@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
 
@@ -17,7 +18,7 @@ internal static class TablePatch
     // Larger than the 1920x1080 stage so ultrawide windows and screen shake never show an edge.
     private static readonly Vector2 TableSize = new(3200f, 1600f);
 
-    // Makes room for the front of the blocks and the powers between the creatures and the hand.
+    // Makes room for the discs and the powers between the creatures and the hand.
     private static readonly Vector2 Raise = new(0f, -52f);
 
     public static Control? TableOf(NCombatRoom room) =>
@@ -55,12 +56,21 @@ internal static class TablePatch
 [HarmonyPatch(typeof(NEnergyCounter))]
 internal static class EnergyPatches
 {
-    private const float HalfWidth = 86f;
-    private const float Height = 22f;
+    private const float Radius = 112f;
     private const int MaxOrbs = 16;
     private static readonly StringName Orbs = "orbs";
     private static readonly StringName LitOrbs = "lit_orbs";
     private static readonly ConditionalWeakTable<NEnergyCounter, StoneBlock> Blocks = new();
+    private static MegaLabel? _number;
+
+    /// <summary>Runs every frame of a fight.</summary>
+    public static void Update()
+    {
+        if (GodotObject.IsInstanceValid(_number) && _number!.IsInsideTree())
+        {
+            TableView.ShearInPlace(_number);
+        }
+    }
 
     // Runs before the vanilla body, which ends with a RefreshLabel() that sets the ring.
     [HarmonyPrefix]
@@ -71,7 +81,7 @@ internal static class EnergyPatches
         layers.Visible = false;
         __instance.GetNode<Control>("%RotationLayers").Visible = false;
 
-        StoneBlock block = new("CsUiEnergy", Height, Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
+        StoneBlock block = new("CsUiEnergy", Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
         __instance.AddChild(block.Node);
         __instance.MoveChild(block.Node, layers.GetIndex());
         Blocks.Add(__instance, block);
@@ -79,15 +89,19 @@ internal static class EnergyPatches
 
     [HarmonyPostfix]
     [HarmonyPatch("RefreshLabel")]
-    private static void AfterRefreshLabel(NEnergyCounter __instance, Player ____player)
+    private static void AfterRefreshLabel(NEnergyCounter __instance, Player ____player, MegaLabel ____label)
     {
         if (!Blocks.TryGetValue(__instance, out StoneBlock? block))
         {
             return;
         }
         // The counter slides in from outside the screen, so its container tells where it belongs.
-        Vector2 corner = __instance.GetParent<Control>().GlobalPosition - __instance.GetViewportRect().Size / 2f;
-        block.Place(corner + __instance.Size / 2f, HalfWidth, corner);
+        Vector2 corner = TableView.ToStage(__instance, __instance.GetParent<Control>().GlobalPosition);
+        Vector2 middle = corner + __instance.Size / 2f;
+        block.Place(middle, Radius, corner);
+        _number = ____label;
+        _number.PivotOffset = _number.Size / 2f;
+        _number.Scale = TableView.Lying(1f, middle.Y);
 
         PlayerCombatState state = ____player.PlayerCombatState!;
         // Energy can exceed the maximum, so the ring grows with it.
@@ -100,7 +114,7 @@ internal static class EnergyPatches
 [HarmonyPatch(typeof(NStarCounter), nameof(NStarCounter._Ready))]
 internal static class StarCounterPatch
 {
-    private static readonly Vector2 Shift = new(0f, -128f);
+    private static readonly Vector2 Shift = new(0f, -156f);
 
     private static void Prefix(NStarCounter __instance) => __instance.Position += Shift;
 }
