@@ -86,11 +86,11 @@ internal static class AncientPage
         text.AddThemeConstantOverride("margin_top", 14);
         text.AddThemeConstantOverride("margin_bottom", 16);
 
-        // The tile lies on the edge of the strip.
+        // The tile lies on the edge of the strip. A z index would lift it above other screens.
+        strip.ShowBehindParent = true;
         __instance.AddThemeConstantOverride("separation", -(int)TileOverlap);
         ____iconNode.CustomMinimumSize = Vector2.One * TileSize;
         ____iconNode.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        ____iconNode.ZIndex = 1;
         TextureRect icon = ____iconNode.GetNode<TextureRect>("Icon");
         Color color = Skin.Flat(isAncient ? ____ancient.DialogueColor : ____character.DialogueColor);
         ColorRect tile = Aspects.MakeTile(TileSize);

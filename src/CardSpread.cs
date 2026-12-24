@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
@@ -40,10 +41,18 @@ internal static class CardSpread
     private static readonly Vector2 HalfCard = new(150f, 211f);
     private const float SideMargin = 14f;
 
-    // Keeps the first row clear of the bar with the sort buttons. In pixels of the flat grid.
-    private const float RowsDown = 54f;
+    // How much lower than in vanilla the rows are, in pixels of the flat grid. Outside of fights and the map the relics
+    // and the sort buttons cover the far side of the table.
+    private const float RowsDown = -80f;
+    private const float RowsDownBelowRelics = 200f;
+    private const float RelicsRow = -390f;
+
+    // The top of the sort buttons.
+    private const float SortTop = 14f;
+    private const float SortTopBelowRelics = 160f;
 
     private static readonly float EdgeDepth = TableView.DepthAt(EdgeRow, 0f);
+    private static readonly float RelicsDepth = TableView.DepthAt(RelicsRow, 0f);
 
     /// <summary>The grid that vanilla works with reaches from the near side of the screen to the edge of the table.</summary>
     private static readonly float GridHeight = (EdgeDepth - NearDepth) / Unit;
@@ -73,6 +82,11 @@ internal static class CardSpread
 
         /// <summary>Buttons and labels, which do not lie on the table.</summary>
         public required CanvasItem[] Controls { get; init; }
+
+        public float RowsDown => IsSliding ? CardSpread.RowsDown : RowsDownBelowRelics;
+
+        /// <summary>Cards farther away than this are out of sight.</summary>
+        public float FarDepth => IsSliding ? EdgeDepth : RelicsDepth;
 
         public Dictionary<NGridCardHolder, Vector2> Flat { get; } = new();
         public NGridCardHolder? Held { get; set; }
@@ -128,6 +142,22 @@ internal static class CardSpread
             TablePan.ShowCards();
             Fade(_current);
         }
+    }
+
+    /// <summary>
+    /// Vanilla scrolls the sort buttons with the cards. Here they stay above the table. Call this before the _Ready of the
+    /// screen.
+    /// </summary>
+    public static void PinSortButtons(Control screen)
+    {
+        Control buttons = screen.GetNode<Control>("CardGrid/ScrollContainer/SortingOptions");
+        buttons.Reparent(screen, keepGlobalTransform: false);
+        float height = buttons.OffsetBottom - buttons.OffsetTop;
+        buttons.OffsetTop = FarSide.IsOnTable ? SortTop : SortTopBelowRelics;
+        buttons.OffsetBottom = buttons.OffsetTop + height;
+        buttons.OffsetLeft = buttons.OffsetRight = 0f;
+        buttons.MouseFilter = Control.MouseFilterEnum.Ignore;
+        buttons.GetNode<CanvasItem>("SortingBg").Visible = false;
     }
 
     /// <summary>Runs every frame of a run, after the table has moved.</summary>
@@ -216,10 +246,14 @@ internal static class CardSpread
 
     private static void Place(Spread spread, NGridCardHolder holder)
     {
+        if (!spread.Flat.TryGetValue(holder, out Vector2 flat))
+        {
+            return;
+        }
         Vector2 half = holder.GetViewportRect().Size / 2f;
         Vector2 origin = spread.Scroll.GlobalPosition;
-        Vector2 flat = origin + spread.Flat.GetValueOrDefault(holder, holder.Position);
-        float depth = NearDepth + (GridHeight - flat.Y - RowsDown) * Unit;
+        flat += origin;
+        float depth = NearDepth + (GridHeight - flat.Y - spread.RowsDown) * Unit;
         float pixels = TableView.Focal / depth;
         float x = (flat.X - half.X) * Unit + (spread.IsSliding ? TablePan.Station - TableView.Pan : 0f);
         Vector2 stage = new(x * pixels, TableView.RowAt(depth, 0f));
@@ -241,7 +275,7 @@ internal static class CardSpread
         holder.Position = stage + half - origin;
         holder.Scale = lying;
         // Cards that slide over the edge of the table fall out of sight.
-        float outside = depth + HalfCard.Y * NCardHolder.smallScale.Y * Unit - EdgeDepth;
+        float outside = depth + HalfCard.Y * NCardHolder.smallScale.Y * Unit - spread.FarDepth;
         float inside = Mathf.Clamp(1f - outside / FadeDepth, 0f, 1f);
         holder.Modulate = new Color(1f, 1f, 1f, inside);
         CardTilt.Lean(holder.CardNode, TableView.ShearAt(stage), isSmall: true);
@@ -279,14 +313,19 @@ internal static class CardSpread
                 break;
             }
         }
-        foreach (List<NGridCardHolder> row in Rows(__instance))
+        Remember(spread);
+        LayAll(spread);
+    }
+
+    private static void Remember(Spread spread)
+    {
+        foreach (List<NGridCardHolder> row in Rows(spread.Grid))
         {
             foreach (NGridCardHolder holder in row)
             {
                 spread.Flat[holder] = holder.Position;
             }
         }
-        LayAll(spread);
     }
 
     [HarmonyPrefix]
@@ -298,6 +337,33 @@ internal static class CardSpread
             Forget(__instance);
             spread.Flat.Clear();
             spread.Held = null;
+        }
+    }
+
+    // The pointer can already be over a new card, which is then picked up before the grid's next frame.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCardGrid), "InitGrid", [])]
+    private static void AfterInit(NCardGrid __instance)
+    {
+        if (Find(__instance) is { } spread)
+        {
+            Remember(spread);
+        }
+    }
+
+    // Vanilla puts a grid that is shorter than the screen in the middle.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCardGrid), "ScrollLimitTop", MethodType.Getter)]
+    private static void AfterLimitTop(NCardGrid __instance, ref float __result) =>
+        __result = Find(__instance) == null ? __result : 0f;
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCardGrid), "ScrollLimitBottom", MethodType.Getter)]
+    private static void AfterLimitBottom(NCardGrid __instance, ref float __result)
+    {
+        if (Find(__instance) is { } spread)
+        {
+            __result = Mathf.Min(spread.Grid.Size.Y - spread.Scroll.Size.Y - Mathf.Max(spread.RowsDown, 0f), 0f);
         }
     }
 
@@ -363,6 +429,28 @@ internal static class CardSpread
             HoverTween(holder)?.Kill();
             spread.Held = spread.Held == holder ? null : spread.Held;
             Place(spread, holder);
+        }
+    }
+
+    /// <summary>The hitbox of a card that is picked up stays on the table, but its tips belong next to the card.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForCardHolder))]
+    private static void BeforeTips(NCardHolder holder)
+    {
+        if (SpreadOf(holder)?.Held == holder)
+        {
+            holder.Hitbox.Scale = Vector2.One;
+            holder.Hitbox.Position = -HalfCard;
+        }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForCardHolder))]
+    private static void AfterTips(NCardHolder holder)
+    {
+        if (SpreadOf(holder) is { } spread && spread.Held == holder)
+        {
+            Place(spread, (NGridCardHolder)holder);
         }
     }
 

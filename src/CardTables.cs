@@ -185,10 +185,9 @@ internal static class CardTables
         PrintLabels(__instance);
     }
 
-    // Vanilla paints the bar behind the sort buttons in the color of the character.
-    [HarmonyPostfix]
+    [HarmonyPrefix]
     [HarmonyPatch(typeof(NDeckViewScreen), nameof(NDeckViewScreen._Ready))]
-    private static void AfterDeck(Control ____bg) => ____bg.Material = VerbWindow.MakeTitleStrip();
+    private static void BeforeDeck(NDeckViewScreen __instance) => CardSpread.PinSortButtons(__instance);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardPileScreen), nameof(NCardPileScreen._Ready))]

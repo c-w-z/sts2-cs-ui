@@ -11,8 +11,9 @@ using MegaCrit.Sts2.Core.Nodes.TopBar;
 namespace CsUi;
 
 /// <summary>
-/// The table is wider than the screen. The player drags it sideways by any free part of it, and it moves on its own
-/// when cards are spread out on its right half. Everything on it moves by the distance that fits its row.
+/// The table is wider than the screen. It slides sideways to the cards that are spread out on its right half, and back.
+/// A sideways flick on any free part of it does the same as the deck and the back button. Everything on the table moves
+/// by the distance that fits its row.
 /// </summary>
 [HarmonyPatch]
 internal static class TablePan
@@ -25,13 +26,10 @@ internal static class TablePan
     private const float HandRow = 442f;
     private const float ToolRow = 474f;
 
-    // A press becomes a drag after this many pixels, so that scrolling the map does not shake the table.
-    private const float DragStart = 24f;
+    // A flick is this long, and clearly more sideways than the strokes that scroll the map or the cards.
+    private const float FlickLength = 50f;
+    private const float FlickSlope = 1.7f;
 
-    // The deck comes out when the free half is dragged this far onto the screen.
-    private const float OpenAt = 700f;
-    private const float HomeAt = 150f;
-    private const float LeaveAt = Station * 0.8f;
     private const float Speed = 9f;
 
     private static readonly Action<NTopBarDeckButton> PressDeck = AccessTools.MethodDelegate<Action<NTopBarDeckButton>>(
@@ -40,10 +38,7 @@ internal static class TablePan
         AccessTools.FieldRefAccess<NMapScreen, Tween?>("_tween");
 
     private static float _target;
-    private static float? _pressedAt;
-    private static float _draggedTo;
-    private static bool _isDragging;
-    private static bool _isPullingCards;
+    private static Vector2? _pressedAt;
     private static bool _wasMapOpen;
     private static float _mapPan;
     private static NCombatRoom? _room;
@@ -53,17 +48,11 @@ internal static class TablePan
     public static float HandShift { get; private set; }
 
     /// <summary>Moves the table to the cards on its right half.</summary>
-    public static void ShowCards()
-    {
-        if (!_isDragging)
-        {
-            _target = Station;
-        }
-    }
+    public static void ShowCards() => _target = Station;
 
     public static void GoHome() => _target = 0f;
 
-    /// <summary>Lets the player drag the table by a control that covers it.</summary>
+    /// <summary>Lets the player flick the table by a control that covers it.</summary>
     public static void Listen(Control surface) => surface.GuiInput += OnInput;
 
     private static void OnInput(InputEvent input)
@@ -71,69 +60,35 @@ internal static class TablePan
         switch (input)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
-                if (button.Pressed)
-                {
-                    _pressedAt = CanDrag() ? button.GlobalPosition.X : null;
-                    _draggedTo = button.GlobalPosition.X;
-                }
-                else
-                {
-                    Release();
-                }
+                _pressedAt = button.Pressed && CanFlick() ? button.GlobalPosition : null;
                 break;
             case InputEventMouseMotion motion when _pressedAt is { } from:
-                _isDragging |= Mathf.Abs(motion.GlobalPosition.X - from) > DragStart;
-                if (_isDragging)
+                Vector2 way = motion.GlobalPosition - from;
+                if (Mathf.Abs(way.X) > FlickLength && Mathf.Abs(way.X) > Mathf.Abs(way.Y) * FlickSlope)
                 {
-                    float row = motion.GlobalPosition.Y - ((SceneTree)Engine.GetMainLoop()).Root.GetVisibleRect().Size.Y / 2f;
-                    Drag((motion.GlobalPosition.X - _draggedTo) * TableView.UnitAt(row));
+                    _pressedAt = null;
+                    Flick(isToCards: way.X < 0f);
                 }
-                _draggedTo = motion.GlobalPosition.X;
                 break;
         }
     }
 
-    private static bool CanDrag() =>
+    private static bool CanFlick() =>
         FarSide.IsOnTable
         && !NTargetManager.Instance.IsInSelection
         && NPlayerHand.Instance is not ({ InCardPlay: true } or { IsInCardSelection: true })
         && NMapScreen.Instance?.Drawings.GetLocalDrawingMode() is null or DrawingMode.None;
 
-    private static void Drag(float distance)
+    private static void Flick(bool isToCards)
     {
-        _target = Mathf.Clamp(_target - distance, 0f, CardSpread.IsOpen ? Station : OpenAt);
-        TableView.Pan = _target;
-        if (_target >= OpenAt && !CardSpread.IsOpen && NCapstoneContainer.Instance is { InUse: false } container)
+        NCapstoneContainer container = NCapstoneContainer.Instance!;
+        if (!isToCards && CardSpread.IsOpen)
         {
-            _isPullingCards = true;
+            container.Close();
+        }
+        else if (isToCards && !container.InUse)
+        {
             PressDeck(container.GetParent<NGlobalUi>().TopBar.Deck);
-        }
-    }
-
-    private static void Release()
-    {
-        _pressedAt = null;
-        if (!_isDragging)
-        {
-            return;
-        }
-        _isDragging = false;
-        bool isPullingCards = _isPullingCards;
-        _isPullingCards = false;
-        if (CardSpread.IsOpen)
-        {
-            if (_target < (isPullingCards ? OpenAt : LeaveAt))
-            {
-                NCapstoneContainer.Instance!.Close();
-            }
-            else
-            {
-                _target = Station;
-            }
-        }
-        else if (_target < HomeAt)
-        {
-            _target = 0f;
         }
     }
 
@@ -144,7 +99,6 @@ internal static class TablePan
         if (isMapOpen != _wasMapOpen || !FarSide.IsOnTable)
         {
             _wasMapOpen = isMapOpen;
-            _isDragging = false;
             _pressedAt = null;
             _target = CardSpread.IsOpen ? _target : 0f;
         }
