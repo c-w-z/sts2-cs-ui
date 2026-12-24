@@ -10,13 +10,15 @@
 
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
-| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader` |
+| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader`；需要淡入时用 `map_room.gdshader`，前者不理会 `modulate` |
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
 | 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
-| Verb 方块 | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
+| Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
+| Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
+| 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色 | `Backdrop.MakePanel`、`card_slot.gdshader` |
 | 夹子 | 把图标别在纸上的钢制回形针 | `Paper.MakeClip` |
 | 黑色小牌 | 写数字的圆角黑牌 | `Skin.Plate` |
