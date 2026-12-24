@@ -53,8 +53,8 @@
 - 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
 - 桌子可以左右移动（`TablePan`）。放在桌上的东西按所在的行加上 `TableView.PanAt(row)`；角落里的控件不动
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`，线条粗细略有不匀（`map_emblem.gdshader`）
-- 地图在远端桌沿是弯折下去的（`SHEET_BEND`）：内容跟着压缩，纸面转暗，超出 `SHEET_TOP` 的部分直接裁掉，不要淡出
-- 不要用 `ZIndex` 决定同一页里的遮挡，它会盖到其他页面上面；用节点顺序或 `ShowBehindParent`
+- 地图在远端桌沿是弯折下去的（`SHEET_BEND`）：内容跟着压缩，纸面转暗，超出 `SHEET_TOP` 的部分直接裁掉，不要淡出；印在地图上的小图案用 `bend_shift` 跟着弯
+- 不要用 `ZIndex` 决定同一页里的遮挡，它会盖到其他页面上面；用节点顺序或 `ShowBehindParent`。拿起来的小卡用 1 和 2，词条纸和弹窗是 3
 - 正对玩家的页面不垫桌子，背景要和内容在同一个平面、一起移动。时间线用星图（`star_chart.gdshader`），参考 `boh3.jpg`、`boh9.jpg`
 - 立着的东西（正在阅读的纸、窗口里的列表、拿起的卡牌）正对玩家，不倾斜
 - 一个东西要么平放要么立着，不做中间形状的过渡，那样看起来像变形

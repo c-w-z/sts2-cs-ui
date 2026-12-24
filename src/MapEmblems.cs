@@ -155,6 +155,17 @@ internal static class MapEmblems
         return material;
     }
 
+    /// <summary>Lets places bend with the sheet at the far edge of the table. Vanilla's pictures of bosses cannot.</summary>
+    public static void SetView(NMapPoint point, Vector2 view)
+    {
+        Ring.SetShaderParameter("view", view);
+        if (point is not NBossMapPoint && Emblems.TryGetValue(point, out Emblem? emblem))
+        {
+            emblem.Disc.SetShaderParameter("view", view);
+            emblem.Ink?.SetShaderParameter("view", view);
+        }
+    }
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapPoint), nameof(NMapPoint.RefreshVisualsInstantly))]
     private static void AfterRefresh(NMapPoint __instance) => Refresh(__instance);

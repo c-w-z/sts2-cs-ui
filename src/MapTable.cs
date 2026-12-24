@@ -96,9 +96,14 @@ internal static class MapTable
         if (__instance.IsVisibleInTree()
             && (____mapContainer.Position != _laidAt || view != _laidView || TableView.Pan != _laidPan))
         {
+            bool isNewView = view != _laidView;
             (_laidAt, _laidView, _laidPan) = (____mapContainer.Position, view, TableView.Pan);
             foreach (NMapPoint point in Flat.Keys)
             {
+                if (isNewView)
+                {
+                    MapEmblems.SetView(point, view);
+                }
                 Lay(point);
             }
             CutOff(____points);
@@ -111,8 +116,8 @@ internal static class MapTable
         Vector2 origin = point.GetParent<Control>().GlobalPosition;
         Vector2 flat = origin + position + point.PivotOffset;
         float depth = DepthOf(flat.Y, _laidView);
-        // Large emblems are not bent. Most of what is visible of them is still on the table.
-        Vector2 middle = point is NNormalMapPoint ? ToScreen(flat, _laidView) : ToScreen(flat.X, depth, 0f, _laidView);
+        // As if the sheet did not bend. The shaders of the emblems move what is on the bend.
+        Vector2 middle = ToScreen(flat.X, depth, 0f, _laidView);
         float size = Unit * TableView.Focal / depth * (point is NNormalMapPoint ? PlaceScale : 1f);
         point.Position = middle - origin - point.PivotOffset;
         point.Scale = scale * TableView.Lying(size, middle.Y - _laidView.Y / 2f);

@@ -12,6 +12,8 @@ uniform float seed = 0.0;
 // 0: out of reach, 1: can be reached now, 2: visited.
 uniform int state = 0;
 uniform float lamp = 0.0;
+// The size of the screen, for places that bend with the sheet of the map.
+uniform vec2 view = vec2(0.0);
 
 const vec3 PAPER = vec3(0.985, 0.965, 0.9);
 const vec3 BLUE_INK = vec3(0.095, 0.15, 0.29);
@@ -26,9 +28,16 @@ float noise(vec2 p) {
 		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+varying vec2 spot;
+
+void vertex() {
+	spot = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * size;
+	p.y += view.x > 0.0 ? bend_shift(spot, view) * dFdy(p.y) / dFdy(spot.y) : 0.0;
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
 	// One for the disc's radius.
 	vec2 n = p / radius;

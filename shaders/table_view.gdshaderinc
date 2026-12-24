@@ -112,3 +112,14 @@ vec2 screen_to_sheet(vec2 at, vec2 view) {
 	}
 	return vec2((place.x + csui_pan) / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
 }
+
+// For small pictures that lie on the sheet as if it was flat. Returns how far above a screen position the part of the
+// picture is that the bend moves there.
+float bend_shift(vec2 at, vec2 view) {
+	float row = at.y - view.y * 0.5;
+	if (row >= SHEET_EDGE) {
+		return 0.0;
+	}
+	float depth = SHEET_NEAR + (view.y - screen_to_sheet(at, view).y) * SHEET_UNIT;
+	return HORIZON + CAMERA * FOCAL / depth - row;
+}
