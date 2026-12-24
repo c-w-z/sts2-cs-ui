@@ -1,6 +1,6 @@
 # 开发计划
 
-风格见 [STYLE.md](STYLE.md)。状态：`完成`、`进行中`、`暂停`、`待做`。
+风格见 [STYLE.md](STYLE.md)。状态：`完成`、`进行中`、`待做`。
 
 ## 共用部分
 
@@ -54,24 +54,12 @@
 | MainMenu | 完成 | `screens/main_menu*`、`screens/singleplayer_submenu`、`screens/multiplayer*`、`screens/pause_menu`、`pause_menu`、`screens/profiles`、`screens/patch_notes_screen` | 主菜单、`submenu_button_short`、暂停菜单 |
 | Settings | 完成 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `NTickbox`、下拉框、滑块、滚动条、翻页器、弹窗 |
 | CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
-| CompendiumCards | 暂停 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
-| CompendiumRecords | 暂停 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
+| CompendiumCards | 完成 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
+| CompendiumRecords | 完成 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
 | MapArt | 完成 | `screens/map` 的底图 | `MapChart` |
 | Endings | 完成 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
 | Extras | 完成 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、`ftue` 教程 | 教程纸片 |
 | Multiplayer | 完成 | 只在多人联机出现的界面：玩家状态列表、超时和等待的遮罩、表情轮盘；Blitz 选人页 | 玩家名牌 |
-
-### 接续暂停的区域
-
-未完成的文件在 `%TEMP%/sts2-cs-ui-work/paused/<区域>`，只取下面列出的文件，其余是主仓库已有文件的旧副本。
-派工时让 subagent 先把这些文件复制到自己的副本，再读 `kit/BRIEF.md`；测试脚本在 `kit/runs/<区域>/Area.cs`。
-
-| 区域 | 已有文件 | 剩余 |
-| --- | --- | --- |
-| CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
-| CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
-
-CompendiumCards 和 CompendiumRecords 等房间都搬上桌之后再接续，届时决定要不要放在桌上。
 
 ## 之后
 
