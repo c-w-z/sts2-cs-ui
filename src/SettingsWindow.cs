@@ -1,0 +1,299 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.addons.mega_text;
+using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
+
+namespace CsUi;
+
+/// <summary>
+/// The settings as a window of a verb: the tabs are the pills of the clock in its head, and in every row a line leads
+/// from the name of the setting to its value.
+/// </summary>
+[HarmonyPatch]
+internal static class SettingsWindow
+{
+    public static readonly Color Title = new("9fdfe2");
+    public static readonly Color Text = new("8fbcc4");
+
+    // What the vanilla layout of tabs, rows and scrollbar needs, measured from the middle of the screen.
+    private const float HalfWidth = 712f;
+    private const float Top = 58f;
+    private const float Bottom = 1046f;
+    private const float Head = 116f;
+    private const float ScreenHeight = 1080f;
+
+    private static readonly Shader Window = Skin.LoadShader("desk_window");
+    private static readonly Color Leader = new("a88c5c", 0.55f);
+    private static readonly Color Separator = new("5f9aa3", 0.12f);
+    private static readonly Color Chosen = new("7fcfcf");
+
+    private const float LeaderGap = 22f;
+    private const float ScrollbarInset = 28f;
+    private static readonly Color OtherInput = new(1f, 1f, 1f, 0.4f);
+    private static readonly Vector2 PromptHalfSize = new(430f, 74f);
+
+    /// <summary>A window behind a list. The head has room for a title or for buttons.</summary>
+    public static ColorRect MakeWindow(float head, Color tile, int glyph)
+    {
+        ShaderMaterial material = new() { Shader = Window };
+        material.SetShaderParameter("head", head);
+        material.SetShaderParameter("tile_color", new Vector3(tile.R, tile.G, tile.B));
+        material.SetShaderParameter("glyph", glyph);
+        return new ColorRect { Name = "CsUiWindow", Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
+    }
+
+    /// <summary>Plain light text on a window.</summary>
+    public static void PrintLight(RichTextLabel text, Color color)
+    {
+        text.AddThemeColorOverride("default_color", color);
+        text.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        text.AddThemeConstantOverride("outline_size", 0);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NSettingsScreen), nameof(NSettingsScreen._Ready))]
+    private static void BeforeScreen(NSettingsScreen __instance)
+    {
+        ColorRect window = MakeWindow(Head, new Color("e2cb1c"), glyph: 0);
+        __instance.AddChild(window);
+        __instance.MoveChild(window, 0);
+        window.AnchorLeft = 0.5f;
+        window.AnchorRight = 0.5f;
+        window.AnchorBottom = 1f;
+        window.OffsetLeft = -HalfWidth;
+        window.OffsetRight = HalfWidth;
+        window.OffsetTop = Top;
+        window.OffsetBottom = Bottom - ScreenHeight;
+
+        foreach (Node panel in __instance.GetNode("ScrollContainer/Mask/Clipper").GetChildren())
+        {
+            if (panel is not NInputSettingsPanel && panel.GetNodeOrNull<Control>("VBoxContainer") is { } rows)
+            {
+                PrintRows(rows);
+            }
+        }
+
+        Control scrollbar = __instance.GetNode<Control>("ScrollContainer/Scrollbar");
+        scrollbar.OffsetTop += ScrollbarInset;
+        scrollbar.OffsetBottom -= ScrollbarInset;
+
+        Control toast = __instance.GetNode<Control>("%Toast");
+        toast.SelfModulate = Colors.Transparent;
+        ColorRect sheet = Paper.Make();
+        toast.AddChild(sheet);
+        toast.MoveChild(sheet, 0);
+        sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        RichTextLabel message = toast.GetNode<RichTextLabel>("Label");
+        Paper.PrintText(message);
+    }
+
+    // The rows end where the window ends, with a short fade.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NSettingsGradientMask), "OnResized")]
+    private static void AfterMask(NSettingsGradientMask __instance, GradientTexture2D ____texture)
+    {
+        float edge = (ScreenHeight - Bottom + 6f) / __instance.Size.Y;
+        // The points sort themselves, so the upper one has to move first.
+        ____texture.Gradient.SetOffset(1, edge + 20f / __instance.Size.Y);
+        ____texture.Gradient.SetOffset(0, edge);
+    }
+
+    private static void PrintRows(Control rows)
+    {
+        foreach (Node child in rows.GetChildren())
+        {
+            switch (child)
+            {
+                case ColorRect divider:
+                    divider.Color = Separator;
+                    break;
+                case Control row when row.IsClass("MarginContainer") && FindName(row) is { } name:
+                    PrintLight(name, Title);
+                    row.Draw += () => DrawLeader(row, name);
+                    name.Finished += row.QueueRedraw;
+                    name.ItemRectChanged += row.QueueRedraw;
+                    break;
+            }
+        }
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NSettingsSlider), "ConnectSignals")]
+    private static void BeforeSlider(NSettingsSlider __instance) => PaperWidgets.PrintValue(__instance.GetNode<Label>("SliderValue"));
+
+    private static RichTextLabel? FindName(Control row)
+    {
+        foreach (Node child in row.GetChildren())
+        {
+            if (child is RichTextLabel name)
+            {
+                return name;
+            }
+        }
+        return null;
+    }
+
+    private static void DrawLeader(Control row, RichTextLabel name)
+    {
+        // Vanilla mirrors the rows for languages that read from right to left.
+        if (row.IsLayoutRtl() || row.GetChildCount() < 2 || row.GetChild(row.GetChildCount() - 1) is not Control value)
+        {
+            return;
+        }
+        float from = name.Position.X + name.GetContentWidth() + LeaderGap;
+        float to = value.Position.X - LeaderGap;
+        if (value is NSettingsTickbox)
+        {
+            to = value.Position.X + value.Size.X / 2f - 32f - LeaderGap;
+        }
+        else if (value is NSettingsSlider && value.GetNodeOrNull<Control>("SliderValue") is { } number)
+        {
+            to = value.Position.X + number.Position.X - LeaderGap / 2f;
+        }
+        if (to - from < LeaderGap)
+        {
+            return;
+        }
+        float y = Mathf.Round(row.Size.Y / 2f);
+        row.DrawLine(new Vector2(from, y), new Vector2(to, y), Leader, 1.5f);
+        row.DrawSetTransform(new Vector2(to, y), Mathf.Pi / 4f);
+        row.DrawRect(new Rect2(-3f, -3f, 6f, 6f), Leader with { A = 1f });
+        row.DrawSetTransform(Vector2.Zero);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NInputSettingsPanel), nameof(NInputSettingsPanel._Ready))]
+    private static void BeforeInput(NInputSettingsPanel __instance)
+    {
+        PrintRows(__instance.GetNode<Control>("VBoxContainer"));
+        PrintLight(__instance.GetNode<RichTextLabel>("%SteamInputPrompt"), Text);
+        foreach (Node header in __instance.GetNode("VBoxContainer/Header").GetChildren())
+        {
+            Paper.PrintTitle((Label)header, Title);
+        }
+        foreach (string divider in new[] { "PaddedDivider", "PaddedDivider2" })
+        {
+            __instance.GetNode<ColorRect>($"VBoxContainer/{divider}/ShowCountDivider").Color = Separator;
+        }
+
+        Control prompt = __instance.GetNode<Control>("%ListeningPrompt");
+        prompt.CustomMinimumSize = Vector2.Zero;
+        prompt.OffsetLeft = -PromptHalfSize.X;
+        prompt.OffsetRight = PromptHalfSize.X;
+        prompt.OffsetTop = -PromptHalfSize.Y;
+        prompt.OffsetBottom = PromptHalfSize.Y;
+        ColorRect sheet = prompt.GetNode<ColorRect>("ColorRect");
+        sheet.Color = Colors.White;
+        sheet.Material = Paper.Make().Material;
+        RichTextLabel listening = prompt.GetNode<RichTextLabel>("%ListeningLabel");
+        Paper.PrintText(listening);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NInputSettingsEntry), nameof(NInputSettingsEntry._Ready))]
+    private static void BeforeEntry(NInputSettingsEntry __instance)
+    {
+        PrintPlain(__instance.GetNode<Label>("%InputLabel"), Title);
+        PrintPlain(__instance.GetNode<Label>("%MKbBindingInputLabel"), Aspects.NumberColor);
+        PrintPlain(__instance.GetNode<Label>("%KbModeBindingInputLabel"), Aspects.NumberColor);
+        PrintPlain(__instance.GetNode<Label>("%MissingControllerBindingLabel"), Aspects.NumberColor);
+    }
+
+    // Keys stand in brackets, like the ones on the pills of the clock. Vanilla paints the ones of the input that is not in
+    // use dark red.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NInputSettingsEntry), "UpdateInput")]
+    private static void AfterUpdateInput(
+        NInputSettingsEntry __instance, MegaLabel ____mKbBindingLabel, MegaLabel ____keyboardOnlyModeBindingLabel, TextureRect ____controllerBindingIcon)
+    {
+        if (!__instance.IsVisibleInTree())
+        {
+            return;
+        }
+        PrintKey(____mKbBindingLabel);
+        PrintKey(____keyboardOnlyModeBindingLabel);
+        Fade(____controllerBindingIcon);
+    }
+
+    private static void PrintKey(MegaLabel key)
+    {
+        if (key.Text != "-")
+        {
+            key.Text = $"[{key.Text}]";
+        }
+        Fade(key);
+    }
+
+    private static void Fade(CanvasItem item)
+    {
+        if (item.Modulate.R > item.Modulate.G * 1.5f)
+        {
+            item.Modulate = OtherInput;
+        }
+    }
+
+    private static void PrintPlain(Label label, Color color)
+    {
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        label.AddThemeConstantOverride("outline_size", 0);
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab._Ready))]
+    private static void BeforeTab(NSettingsTab __instance)
+    {
+        Rect2 pill = new(10f, 14f, __instance.CustomMinimumSize.X - 20f, 60f);
+        TextureRect image = __instance.GetNode<TextureRect>("TabImage");
+        PaperButton.Print(image, pill);
+        ((ShaderMaterial)image.Material).SetShaderParameter(PaperWidgets.V, 1f);
+        TextureRect outline = __instance.GetNode<TextureRect>("Outline");
+        PaperButton.PrintGlow(outline, pill);
+        outline.Modulate = Colors.White;
+        Label label = __instance.GetNode<Label>("Label");
+        PaperButton.PrintLabel(label, pill.GrowIndividual(-16f, 0f, -16f, 0f));
+        // Vanilla halves the alpha of the tabs that are not selected, which is too pale for ink.
+        label.SelfModulate = new Color(1f, 1f, 1f, 1.7f);
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab.Select))]
+    private static void AfterSelect(TextureRect ____image) => ____image.SelfModulate = Chosen;
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab.Deselect))]
+    private static void AfterDeselect(TextureRect ____image) => ____image.SelfModulate = Colors.White;
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NSettingsButton), "ConnectSignals")]
+    private static void BeforeButton(NSettingsButton __instance)
+    {
+        if (__instance.GetNodeOrNull<TextureRect>("Image") is not { } image)
+        {
+            return;
+        }
+        Rect2 pill = new Rect2(Vector2.Zero, __instance.CustomMinimumSize).GrowIndividual(-16f, -6f, -16f, -6f);
+        PaperButton.Print(image, pill);
+        if ((__instance.GetNodeOrNull<Label>("Label") ?? __instance.GetNodeOrNull<Label>("ResetLabel")) is { } label)
+        {
+            PaperButton.PrintLabel(label, pill.GrowIndividual(-18f, 0f, -18f, 0f));
+        }
+    }
+
+    // Vanilla only scales these buttons.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NSettingsButton), "OnFocus")]
+    private static void AfterButtonFocus(NSettingsButton __instance) => SetPillLight(__instance, 1.3f);
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NSettingsButton), "OnUnfocus")]
+    private static void AfterButtonUnfocus(NSettingsButton __instance) => SetPillLight(__instance, 1f);
+
+    private static void SetPillLight(NSettingsButton button, float light)
+    {
+        if (button.GetNodeOrNull<TextureRect>("Image")?.Material is ShaderMaterial pill)
+        {
+            pill.SetShaderParameter(PaperWidgets.V, light);
+        }
+    }
+}

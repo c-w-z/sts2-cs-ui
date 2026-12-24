@@ -20,6 +20,8 @@
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
+| 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
+| 列表后面的窗口 | 深色窗口，标题栏放标签页 | `SettingsWindow.MakeWindow` |
 | 图标按钮 | 纸质药丸上的墨色箭头、眼睛等 | `paper_glyph.gdshader`（`PaperGlyph`） |
 | 夹子 | 把图标别在纸上的钢制回形针 | `Paper.MakeClip` |
 | 黑色小牌 | 写数字的圆角黑牌 | `Skin.Plate` |
@@ -59,6 +61,7 @@
 - 用 Harmony patch。需要在原版 `_Ready` 之前换好的东西用 Prefix，其余用 Postfix。私有字段用 `____name` 注入
 - 每个页面一个 `src/<Page>.cs`，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载
 - 所有图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体。不加入图片素材
+- 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
 - `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
 - 注释只写代码看不出来的原因，不写改动历史
