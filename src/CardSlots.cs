@@ -21,10 +21,10 @@ namespace CsUi;
 /// </summary>
 internal static class CardSlots
 {
-    public const float CardScale = 0.62f;
+    public const float CardScale = 0.58f;
 
-    private const float Gap = 6f;
-    private const float TopMargin = 90f;
+    private const float Gap = 14f;
+    private const float TopMargin = 88f;
 
     // How far intent icons reach above their container.
     private const float IntentHeight = 44f;
@@ -33,17 +33,23 @@ internal static class CardSlots
     private const double Linger = 0.25;
     private const float OpenSpeed = 7f;
 
-    // Includes the margin the shader needs for the glow.
-    private static readonly Vector2 PanelSize = new(236f, 328f);
+    // Match card_slot.gdshader.
+    private static readonly Vector2 WindowSize = new(206f, 320f);
+    private static readonly Vector2 WindowMargin = new(50f, 36f);
+    private static readonly Vector2 CardOffset = new(0f, 18f);
+    private static readonly Rect2 TitleRect = new(-66f, -156f, 158f, 34f);
+
+    private static readonly Color TitleColor = new("9fdfe2");
+    private static readonly StringName CenterParameter = "center";
 
     private static readonly List<Slot> Slots = new();
     private static CardDrag? _drag;
-    private static SceneTree? _tree;
 
     private sealed class Slot
     {
         public required NCreature Creature { get; init; }
         public required ColorRect Panel { get; init; }
+        public required Label Title { get; init; }
         public NCard? Card { get; set; }
         public double TimeLeft { get; set; }
         public float Openness { get; set; }
@@ -75,29 +81,40 @@ internal static class CardSlots
     public static Vector2 CenterOf(NCreature creature)
     {
         Rect2 body = creature.Hitbox.GetGlobalRect();
-        Vector2 half = PanelSize / 2f;
+        Vector2 half = WindowSize / 2f;
         float center = body.GetCenter().X;
         float width = creature.GetViewportRect().Size.X;
 
         float top = Mathf.Min(body.Position.Y, creature.IntentContainer.GlobalPosition.Y - IntentHeight);
-        if (creature.Entity.Side == CombatSide.Enemy && top - PanelSize.Y >= TopMargin)
+        if (creature.Entity.Side == CombatSide.Enemy && top - WindowSize.Y >= TopMargin)
         {
-            return new Vector2(Mathf.Clamp(center, half.X, width - half.X), top - half.Y);
+            return new Vector2(Mathf.Clamp(center, half.X + Gap, width - half.X - Gap), top - half.Y);
         }
         return new Vector2(
             center > width / 2f ? body.Position.X - Gap - half.X : body.End.X + Gap + half.X,
             Mathf.Max(creature.GlobalPosition.Y - half.Y, TopMargin + half.Y));
     }
 
+    /// <summary>Where the card lies in the window.</summary>
+    public static Vector2 CardPositionOf(NCreature creature)
+    {
+        Vector2 center = CenterOf(creature);
+        return center + CardOffset + new Vector2(ShearOf(creature, center) * CardOffset.Y, 0f);
+    }
+
+    public static float ShearOf(NCreature creature) => ShearOf(creature, CenterOf(creature));
+
+    private static float ShearOf(NCreature creature, Vector2 center) =>
+        TableView.ShearAt(center.X - creature.GetViewportRect().Size.X / 2f);
+
     /// <summary>The slot, the creature and everything between them.</summary>
     public static Rect2 AreaOf(NCreature creature) =>
-        new Rect2(CenterOf(creature) - PanelSize / 2f, PanelSize).Merge(creature.Hitbox.GetGlobalRect());
+        new Rect2(CenterOf(creature) - WindowSize / 2f, WindowSize).Merge(creature.Hitbox.GetGlobalRect());
 
     public static void StartDrag(CardDrag drag)
     {
         _drag?.End();
         _drag = drag;
-        StartUpdates(drag.Play);
     }
 
     public static CardDrag? Drag => _drag;
@@ -108,35 +125,57 @@ internal static class CardSlots
         Slot? slot = Slots.Find(s => s.Creature == creature);
         if (slot == null)
         {
-            ColorRect panel = new()
-            {
-                Material = Skin.CardSlot,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                Size = PanelSize,
-                PivotOffset = PanelSize / 2f,
-                Modulate = Colors.Transparent,
-            };
-            Control layer = NCombatRoom.Instance!.CombatVfxContainer;
-            layer.AddChild(panel);
-            layer.MoveChild(panel, 0);
-            slot = new Slot { Creature = creature, Panel = panel };
+            slot = Create(creature);
             Slots.Add(slot);
         }
         slot.Card = card ?? slot.Card;
         slot.TimeLeft = Linger;
-        StartUpdates(creature);
     }
 
-    private static void StartUpdates(Node node)
+    private static Slot Create(NCreature creature)
     {
-        if (_tree == null)
+        Vector2 size = WindowSize + WindowMargin * 2f;
+        ShaderMaterial material = new() { Shader = Skin.CardSlot };
+        material.SetShaderParameter("size", size);
+        material.SetShaderParameter("flat_color", CreatureBases.ColorOf(creature));
+        ColorRect panel = new()
         {
-            _tree = node.GetTree();
-            _tree.ProcessFrame += Update;
-        }
+            Name = "CsUiSlot",
+            Material = material,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Size = size,
+            PivotOffset = size / 2f,
+            Modulate = Colors.Transparent,
+        };
+
+        Label title = new()
+        {
+            Text = creature.Entity.Name,
+            Position = size / 2f + TitleRect.Position,
+            Size = TitleRect.Size,
+            VerticalAlignment = VerticalAlignment.Center,
+            ClipText = true,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
+        };
+        title.AddThemeFontOverride("font", creature.GetNode<Label>("%HealthBar/%NameplateLabel").GetThemeFont("font"));
+        title.AddThemeFontSizeOverride("font_size", 21);
+        title.AddThemeColorOverride("font_color", TitleColor);
+        panel.AddChild(title);
+
+        Control layer = NCombatRoom.Instance!.CombatVfxContainer;
+        layer.AddChild(panel);
+        layer.MoveChild(panel, 0);
+        return new Slot { Creature = creature, Panel = panel, Title = title };
     }
 
-    private static void Update()
+    /// <summary>Forgets everything when the combat UI goes away.</summary>
+    public static void Clear()
+    {
+        _drag = null;
+        Slots.Clear();
+    }
+
+    public static void Update(float delta)
     {
         if (_drag != null && !_drag.Update())
         {
@@ -144,7 +183,6 @@ internal static class CardSlots
             _drag = null;
         }
 
-        double delta = _tree!.Root.GetProcessDeltaTime();
         Node? played = NCombatRoom.Instance?.Ui.PlayContainer;
         for (int i = Slots.Count - 1; i >= 0; i--)
         {
@@ -163,28 +201,34 @@ internal static class CardSlots
                 slot.Card = null;
                 slot.TimeLeft -= delta;
             }
-            slot.Openness = Mathf.MoveToward(slot.Openness, slot.TimeLeft > 0 ? 1f : 0f, (float)delta * OpenSpeed);
+            slot.Openness = Mathf.MoveToward(slot.Openness, slot.TimeLeft > 0 ? 1f : 0f, delta * OpenSpeed);
             if (slot.Openness <= 0f && slot.TimeLeft <= 0)
             {
                 slot.Panel.QueueFree();
                 Slots.RemoveAt(i);
                 continue;
             }
-            float eased = 1f - Mathf.Pow(1f - slot.Openness, 3f);
-            slot.Panel.Modulate = new Color(1f, 1f, 1f, eased);
-            slot.Panel.Scale = Vector2.One * Mathf.Lerp(0.8f, 1f, eased);
-            // A creature that dies leaves its slot where it was.
-            if (GodotObject.IsInstanceValid(slot.Creature) && slot.Creature.IsInsideTree())
-            {
-                slot.Panel.GlobalPosition = CenterOf(slot.Creature) - PanelSize / 2f * slot.Panel.Scale;
-            }
+            Draw(slot);
         }
+    }
 
-        if (_drag == null && Slots.Count == 0)
+    private static void Draw(Slot slot)
+    {
+        float eased = 1f - Mathf.Pow(1f - slot.Openness, 3f);
+        slot.Panel.Modulate = new Color(1f, 1f, 1f, eased);
+        slot.Panel.Scale = Vector2.One * Mathf.Lerp(0.8f, 1f, eased);
+        // A creature that dies leaves its slot where it was.
+        if (!GodotObject.IsInstanceValid(slot.Creature) || !slot.Creature.IsInsideTree())
         {
-            _tree.ProcessFrame -= Update;
-            _tree = null;
+            return;
         }
+        Vector2 center = CenterOf(slot.Creature);
+        slot.Panel.GlobalPosition = center - slot.Panel.Size / 2f * slot.Panel.Scale;
+        ((ShaderMaterial)slot.Panel.Material).SetShaderParameter(
+            CenterParameter, center - slot.Creature.GetViewportRect().Size / 2f);
+        float shear = ShearOf(slot.Creature, center);
+        CardTilt.Draw(slot.Title, shear, -TitleRect.Position.Y);
+        CardTilt.Lean(slot.Card, shear);
     }
 }
 
@@ -256,8 +300,9 @@ internal sealed class CardDrag
         if (creature != null)
         {
             CardSlots.Open(creature);
+            CardTilt.Lean(_holder.CardNode, CardSlots.ShearOf(creature));
         }
-        Vector2 position = creature != null ? CardSlots.CenterOf(creature) : pointer;
+        Vector2 position = creature != null ? CardSlots.CardPositionOf(creature) : pointer;
         if (position != _position)
         {
             _position = position;
@@ -369,7 +414,7 @@ internal static class PlayedCardPatches
     {
         if (pileType == PileType.Play && CardSlots.CreatureForPlayed(node) is { } creature)
         {
-            __result = CardSlots.CenterOf(creature) - node!.Size * 0.5f;
+            __result = CardSlots.CardPositionOf(creature) - node!.Size * 0.5f;
         }
     }
 

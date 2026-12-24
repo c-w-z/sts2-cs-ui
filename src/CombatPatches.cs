@@ -1,7 +1,8 @@
+using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 
@@ -16,7 +17,11 @@ internal static class TablePatch
     // Larger than the 1920x1080 stage so ultrawide windows and screen shake never show an edge.
     private static readonly Vector2 TableSize = new(3200f, 1600f);
 
-    public static bool HasTable(NCombatRoom room) => room.GetNode("%BgContainer").HasNode(NodeName);
+    // Makes room for the front of the blocks and the powers between the creatures and the hand.
+    private static readonly Vector2 Raise = new(0f, -52f);
+
+    public static Control? TableOf(NCombatRoom room) =>
+        room.GetNode("%BgContainer").GetNodeOrNull<Control>(NodeName);
 
     private static void Postfix(NCombatRoom __instance)
     {
@@ -36,6 +41,9 @@ internal static class TablePatch
             Position = -TableSize / 2f,
             Size = TableSize,
         });
+        __instance.SceneContainer.Position += Raise;
+        // Screen shake returns to the position it saw when it was given its target.
+        NGame.Instance!.SetScreenShakeTarget(__instance.SceneContainer);
         foreach (NCreature creature in __instance.CreatureNodes)
         {
             CreatureBases.Add(__instance, creature);
@@ -43,15 +51,16 @@ internal static class TablePatch
     }
 }
 
-/// <summary>Replaces the layered energy orb with a verb block ringed by one orb per point of energy.</summary>
+/// <summary>Replaces the layered energy orb with a verb block on the table, ringed by one bead per point of energy.</summary>
 [HarmonyPatch(typeof(NEnergyCounter))]
 internal static class EnergyPatches
 {
-    private const string NodeName = "CsUiVerb";
-    private const float VerbSize = 208f;
+    private const float HalfWidth = 86f;
+    private const float Height = 22f;
     private const int MaxOrbs = 16;
     private static readonly StringName Orbs = "orbs";
     private static readonly StringName LitOrbs = "lit_orbs";
+    private static readonly ConditionalWeakTable<NEnergyCounter, StoneBlock> Blocks = new();
 
     // Runs before the vanilla body, which ends with a RefreshLabel() that sets the ring.
     [HarmonyPrefix]
@@ -62,30 +71,38 @@ internal static class EnergyPatches
         layers.Visible = false;
         __instance.GetNode<Control>("%RotationLayers").Visible = false;
 
-        ShaderMaterial material = new() { Shader = Skin.EnergyVerb };
-        material.SetShaderParameter("flat_color", Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
-        ColorRect verb = new()
-        {
-            Name = NodeName,
-            Material = material,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * VerbSize,
-            Position = (__instance.Size - Vector2.One * VerbSize) / 2f,
-        };
-        __instance.AddChild(verb);
-        __instance.MoveChild(verb, layers.GetIndex());
+        StoneBlock block = new("CsUiEnergy", Height, Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
+        __instance.AddChild(block.Node);
+        __instance.MoveChild(block.Node, layers.GetIndex());
+        Blocks.Add(__instance, block);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch("RefreshLabel")]
     private static void AfterRefreshLabel(NEnergyCounter __instance, Player ____player)
     {
+        if (!Blocks.TryGetValue(__instance, out StoneBlock? block))
+        {
+            return;
+        }
+        // The counter slides in from outside the screen, so its container tells where it belongs.
+        Vector2 corner = __instance.GetParent<Control>().GlobalPosition - __instance.GetViewportRect().Size / 2f;
+        block.Place(corner + __instance.Size / 2f, HalfWidth, corner);
+
         PlayerCombatState state = ____player.PlayerCombatState!;
-        ShaderMaterial material = (ShaderMaterial)__instance.GetNode<ColorRect>(NodeName).Material;
         // Energy can exceed the maximum, so the ring grows with it.
-        material.SetShaderParameter(Orbs, Mathf.Clamp(Mathf.Max(state.Energy, state.MaxEnergy), 1, MaxOrbs));
-        material.SetShaderParameter(LitOrbs, Mathf.Min(state.Energy, MaxOrbs));
+        block.Material.SetShaderParameter(Orbs, Mathf.Clamp(Mathf.Max(state.Energy, state.MaxEnergy), 1, MaxOrbs));
+        block.Material.SetShaderParameter(LitOrbs, Mathf.Min(state.Energy, MaxOrbs));
     }
+}
+
+/// <summary>Moves the star counter off the energy block, to the space above it.</summary>
+[HarmonyPatch(typeof(NStarCounter), nameof(NStarCounter._Ready))]
+internal static class StarCounterPatch
+{
+    private static readonly Vector2 Shift = new(0f, -128f);
+
+    private static void Prefix(NStarCounter __instance) => __instance.Position += Shift;
 }
 
 /// <summary>Redraws the End Turn button. The vanilla tweens keep driving hover ("v"), glow and disabled states.</summary>
@@ -120,17 +137,5 @@ internal static class EndTurnPatch
             rect.Material = glow;
             rect.Modulate = GlowColor;
         }
-    }
-}
-
-/// <summary>Lifts the hand a little: paper cards carry their title lower than vanilla cards do.</summary>
-[HarmonyPatch(typeof(HandPosHelper), nameof(HandPosHelper.GetPosition))]
-internal static class HandPatch
-{
-    private const float Lift = 50f;
-
-    private static void Postfix(ref Vector2 __result)
-    {
-        __result.Y -= Lift;
     }
 }

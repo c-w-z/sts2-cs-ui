@@ -1,41 +1,51 @@
 shader_type canvas_item;
 
-// A verb window with one empty card slot. Matches PanelSize and CardScale in CardSlots.
-const vec2 SIZE = vec2(236.0, 328.0);
-const vec2 PANEL = vec2(104.0, 150.0);
-const vec2 SLOT = vec2(88.0, 134.5);
+#include "table_view.gdshaderinc"
 
-const vec3 NIGHT = vec3(0.035, 0.085, 0.115);
-const vec3 INK = vec3(0.008, 0.014, 0.02);
-const vec3 BRONZE = vec3(0.66, 0.55, 0.36);
-const vec3 GLOW = vec3(0.72, 0.96, 0.98);
+// The window of a verb: a dark panel that leans on the table, with a title line and one card slot.
+// Matches CardSlots.
+uniform vec2 size = vec2(320.0, 400.0);
+// The middle of the window, in stage pixels.
+uniform vec2 center;
+uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 
-float box(vec2 p, vec2 half_size, float radius) {
-	vec2 q = abs(p) - half_size + radius;
-	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-}
-
-void over(inout vec4 base, vec3 color, float alpha) {
-	base.a = alpha + base.a * (1.0 - alpha);
-	base.rgb = mix(base.rgb, color, alpha / max(base.a, 0.001));
-}
+const vec2 PANEL = vec2(103.0, 160.0);
+const vec2 SLOT = vec2(83.0, 126.5);
+const vec2 SLOT_CENTER = vec2(0.0, 18.0);
+const vec2 ICON_CENTER = vec2(-94.0, -148.0);
+const float ICON = 21.0;
 
 void fragment() {
 	vec4 modulate_color = COLOR;
-	vec2 p = (UV - 0.5) * SIZE;
+	vec2 p = (UV - 0.5) * size + center;
 	float aa = max(fwidth(p.x), 0.001);
+	vec2 w = on_window(p, center);
 	vec4 result = vec4(0.0);
 
-	float panel = box(p, PANEL, 8.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-4.0, 13.0, box(p - vec2(0.0, 3.0), PANEL, 10.0))));
-	over(result, mix(NIGHT * 1.35, NIGHT * 0.7, UV.y), 0.95 * (1.0 - smoothstep(-aa, aa, panel)));
-	over(result, BRONZE, 0.45 * (1.0 - smoothstep(0.8 - aa, 0.8 + aa, abs(panel + 3.0))));
+	// The shadow falls on the table a little further down.
+	vec2 s = on_window(p - vec2(8.0, 16.0), center);
+	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 12.0, box(s, PANEL, 8.0))));
 
-	// The slot is a black hole in the window with a lit edge.
-	float slot = box(p, SLOT, 7.0);
-	over(result, GLOW, 0.4 * exp(-max(slot, 0.0) * 0.28) * (1.0 - smoothstep(-aa, aa, panel)));
-	over(result, INK, 1.0 - smoothstep(-aa, aa, slot));
-	over(result, GLOW, 1.0 - smoothstep(1.3 - aa, 1.3 + aa, abs(slot)));
+	float panel = box(w, PANEL, 7.0);
+	over(result, mix(NIGHT * 1.9, NIGHT * 0.9, w.y / PANEL.y * 0.5 + 0.5), 0.95 * fill(panel, aa));
+	over(result, vec3(0.0), 0.4 * fill(panel, aa) * (1.0 - smoothstep(-PANEL.y + 37.0, -PANEL.y + 39.0, w.y)));
+	over(result, GLOW, 0.22 * line(panel + 1.0, 0.9, aa));
+	float title = line(w.y + PANEL.y - 38.0, 0.9, aa) * step(-62.0, w.x) * step(w.x, PANEL.x - 12.0);
+	over(result, GLOW * vec3(0.75, 0.9, 0.92), 0.8 * title);
+
+	// The slot is a black hole with a lit edge.
+	float slot = box(w - SLOT_CENTER, SLOT, 7.0);
+	over(result, GLOW, 0.35 * exp(-max(slot, 0.0) * 0.3) * fill(panel, aa));
+	over(result, vec3(0.004, 0.008, 0.012), fill(slot, aa));
+	over(result, GLOW, line(slot, 1.3, aa));
+
+	// The verb's tile hangs over the corner.
+	vec2 i = w - ICON_CENTER;
+	float icon = max(abs(i.x), abs(i.y));
+	float sector = (fract(atan(i.y, i.x) / TAU * 16.0) - 0.5) * TAU / 16.0;
+	float ray = step(13.0, icon) * fill(abs(sector * length(i)) - 1.1 * clamp((icon - 13.0) / 4.0, 0.0, 1.0), aa);
+	vec3 tile = mix(flat_color.rgb, INK, max(ray, 1.0 - fill(icon - ICON + 3.5, aa)));
+	over(result, tile, fill(icon - ICON, aa));
 
 	COLOR = result * modulate_color;
 }

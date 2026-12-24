@@ -10,13 +10,14 @@ internal static class Skin
 
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
-    public static readonly Shader CreatureBase = LoadShader("creature_base");
-    public static readonly Shader EnergyVerb = LoadShader("energy_verb");
+    public static readonly Shader CardSlot = LoadShader("card_slot");
+    public static readonly Shader CardTray = LoadShader("card_tray");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
+    public static readonly Shader StoneBlock = LoadShader("stone_block");
     public static readonly Shader Table = LoadShader("table");
 
-    public static readonly ShaderMaterial CardSlot = new() { Shader = LoadShader("card_slot") };
+    public static readonly ShaderMaterial BlockBadge = new() { Shader = LoadShader("block_badge") };
     public static readonly ShaderMaterial CardShadow = new() { Shader = LoadShader("card_shadow") };
     public static readonly ShaderMaterial CostPill = new() { Shader = LoadShader("cost_pill") };
     public static readonly ShaderMaterial InkText = new() { Shader = LoadShader("ink_text") };
@@ -29,6 +30,13 @@ internal static class Skin
     /// <summary>White nine-patch with an ink border for Ancient cards, tinted through SelfModulate.</summary>
     public static readonly Texture2D TypePlate = MakeTypePlate();
 
+    /// <summary>Nine-patches of the health bar: the groove in the stone, what fits in it, a color strip and the block outline.</summary>
+    public const int BarPatchMargin = 4;
+    public static readonly Texture2D BarGroove = MakeBar(new Color("0a1519"), new Color("132a30"), 3);
+    public static readonly Texture2D BarMask = MakeBar(Colors.White, Colors.White, 0);
+    public static readonly Texture2D BarStrip = MakeStrip();
+    public static readonly Texture2D BarOutline = MakeBar(Colors.White, Colors.Transparent, 2);
+
     /// <summary>Turns a character or pool color into one of the flat, saturated print colors.</summary>
     public static Color Flat(Color color)
     {
@@ -36,12 +44,16 @@ internal static class Skin
         return saturation < 0.25f ? new Color("a8a48f") : Color.FromHsv(hue, Mathf.Min(saturation, 0.78f), 0.93f);
     }
 
-    private static Shader LoadShader(string name)
+    // Shaders live in the DLL, where Godot cannot resolve their include.
+    private static Shader LoadShader(string name) =>
+        new() { Code = LoadText(name).Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view")) };
+
+    private static string LoadText(string name)
     {
         using Stream stream = typeof(Skin).Assembly.GetManifestResourceStream(name)
             ?? throw new FileNotFoundException($"Embedded shader '{name}' is missing.");
         using StreamReader reader = new(stream);
-        return new Shader { Code = reader.ReadToEnd() };
+        return reader.ReadToEnd();
     }
 
     private static ImageTexture Blank(int width, int height)
@@ -58,6 +70,25 @@ internal static class Skin
         using Image image = Image.CreateEmpty(width, height, false, Image.Format.Rgba8);
         image.FillRect(new Rect2I(0, 5, width, height - 10), Ink);
         image.FillRect(new Rect2I(3, 8, width - 6, height - 16), Colors.White);
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private static ImageTexture MakeBar(Color border, Color fill, int width)
+    {
+        const int size = 16;
+        using Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        image.Fill(border);
+        image.FillRect(new Rect2I(width, width, size - width * 2, size - width * 2), fill);
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    // A flat print with a darker lower edge.
+    private static ImageTexture MakeStrip()
+    {
+        const int size = 16;
+        using Image image = Image.CreateEmpty(size, size, false, Image.Format.Rgb8);
+        image.Fill(Colors.White);
+        image.FillRect(new Rect2I(0, size - 7, size, 7), new Color(0.78f, 0.78f, 0.8f));
         return ImageTexture.CreateFromImage(image);
     }
 }

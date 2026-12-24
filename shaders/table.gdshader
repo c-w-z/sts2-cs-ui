@@ -1,25 +1,17 @@
 shader_type canvas_item;
 
+#include "table_view.gdshaderinc"
+
 uniform vec2 size = vec2(3200.0, 1600.0);
 
-// Creatures are drawn from the side with their feet at FEET, so the table is seen from just above their heads.
-// All in stage pixels from the center of the screen.
-const float HORIZON = -300.0;
+// Creatures are drawn from the side, so the table is seen from just above their heads.
 const float FAR_EDGE = 14.0;
-const float FEET = 200.0;
-const float FOCAL = 1400.0;
 const float HALF_WIDTH = 1290.0;
 
 const vec3 ROOM = vec3(0.03, 0.09, 0.1);
 const vec3 CLOTH = vec3(0.105, 0.27, 0.27);
 const vec3 SMOKE = vec3(0.22, 0.44, 0.43);
 const vec3 MOTE = vec3(0.6, 0.85, 0.84);
-const vec3 BRONZE = vec3(0.66, 0.55, 0.36);
-
-float hash(vec2 p) {
-	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
-	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
-}
 
 float noise(vec2 p) {
 	vec2 i = floor(p);
@@ -32,16 +24,6 @@ float noise(vec2 p) {
 
 float cloud(vec2 p) {
 	return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 3.0) * 0.15;
-}
-
-float line(float d, float half_width, float aa) {
-	return 1.0 - smoothstep(half_width - aa, half_width + aa, abs(d));
-}
-
-// The point of the table seen at a screen position. At the feet line, one unit is one pixel across.
-vec2 on_table(vec2 p) {
-	float drop = max(p.y - HORIZON, 1.0);
-	return vec2(p.x, -FOCAL) * (FEET - HORIZON) / drop + vec2(0.0, FOCAL);
 }
 
 // A star chart inlaid in the cloth: rings, spokes and small stations.
@@ -76,8 +58,9 @@ void fragment() {
 	// Stage pixels from the center of the screen: x is -960..960, y is -540..540.
 	vec2 p = (UV - 0.5) * size;
 	float aa = max(fwidth(p.x), 0.001);
-	vec2 q = on_table(p);
-	float far = on_table(vec2(0.0, FAR_EDGE)).y;
+	// Seen from the middle of the feet line, with y towards the player.
+	vec2 q = on_plane(p, 0.0) * vec2(1.0, -1.0) + vec2(0.0, FOCAL);
+	float far = FOCAL - on_plane(vec2(0.0, FAR_EDGE), 0.0).y;
 
 	// Distance to the table's edge along its surface. Negative means inside.
 	float side = abs(q.x) - HALF_WIDTH;
