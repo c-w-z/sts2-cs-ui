@@ -21,11 +21,13 @@ namespace CsUi;
 /// </summary>
 internal static class CardSlots
 {
-    private const float WindowScale = 1.1f;
+    private const float WindowScale = 1f;
     private const float CardScale = 0.58f * WindowScale;
 
     private const float Gap = 14f;
-    private const float TopMargin = 88f;
+
+    // Windows stay below the relics.
+    private const float TopMargin = 196f;
 
     // How far intent icons reach above their container.
     private const float IntentHeight = 44f;

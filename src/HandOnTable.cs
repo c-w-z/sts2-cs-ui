@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
@@ -53,11 +54,16 @@ internal static class HandOnTable
 [HarmonyPatch(typeof(HandPosHelper))]
 internal static class HandPatches
 {
+    private const float CardWidth = 270f;
     private const float CardScale = 0.5f;
     private const float Spacing = 152f;
 
-    // Large hands move closer together to stay between the energy block and the End Turn button.
-    private const float MaxWidth = 1120f;
+    // The largest hands shrink a little to fit between the energy block and the End Turn button without overlapping.
+    private const float MaxWidth = 1300f;
+    private const float MinGap = 8f;
+
+    // How far cards make room for the one that is picked up between them.
+    private const float FocusShift = 72f;
 
     // The middle of the cards, up from the bottom of the screen.
     private const float RowY = -98f;
@@ -67,8 +73,39 @@ internal static class HandPatches
     [HarmonyPatch(nameof(HandPosHelper.GetPosition))]
     private static void AfterGetPosition(int handSize, int cardIndex, ref Vector2 __result)
     {
-        float spacing = handSize < 2 ? 0f : Mathf.Min(Spacing, MaxWidth / (handSize - 1));
-        __result = new Vector2((cardIndex - (handSize - 1) / 2f) * spacing, RowY);
+        __result = new Vector2((cardIndex - (handSize - 1) / 2f) * SpacingOf(handSize), RowY);
+    }
+
+    private static float ScaleOf(int handSize) =>
+        Mathf.Min(CardScale, (MaxWidth - (handSize - 1) * MinGap) / (handSize * CardWidth));
+
+    private static float SpacingOf(int handSize) =>
+        handSize < 2 ? 0f : Mathf.Min(Spacing, (MaxWidth - CardWidth * ScaleOf(handSize)) / (handSize - 1));
+
+    /// <summary>Vanilla squeezes the neighbors of the hovered card together. Here each side moves as one.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NPlayerHand), "RefreshLayout")]
+    private static void AfterRefreshLayout(NPlayerHand __instance)
+    {
+        IReadOnlyList<NHandCardHolder> holders = __instance.ActiveHolders;
+        if (__instance.FocusedHolder is not { } focused)
+        {
+            return;
+        }
+        float width = (holders.Count - 1) * SpacingOf(holders.Count) + CardWidth * ScaleOf(holders.Count);
+        float shift = Mathf.Clamp((MaxWidth - width) / 2f, 0f, FocusShift);
+        Vector2 aside = new(-shift, 0f);
+        for (int i = 0; i < holders.Count; i++)
+        {
+            if (holders[i] == focused)
+            {
+                aside = -aside;
+            }
+            else
+            {
+                holders[i].SetTargetPosition(HandPosHelper.GetPosition(holders.Count, i) + aside);
+            }
+        }
     }
 
     [HarmonyPostfix]
@@ -77,6 +114,6 @@ internal static class HandPatches
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(HandPosHelper.GetScale))]
-    private static void AfterGetScale(ref Vector2 __result) =>
-        __result = TableView.Lying(CardScale, StageHalfHeight + RowY);
+    private static void AfterGetScale(int handSize, ref Vector2 __result) =>
+        __result = TableView.Lying(ScaleOf(handSize), StageHalfHeight + RowY);
 }

@@ -55,8 +55,8 @@ internal static class TableView
 /// <summary>A stone block on a disc on the table: the base of a creature or the energy counter.</summary>
 internal sealed class StoneBlock
 {
-    /// <summary>The corners of the foot touch the rim of the disc.</summary>
-    private const float DiscToFoot = 1.45f;
+    /// <summary>The corners of the foot almost touch the rim of the disc.</summary>
+    private const float DiscToFoot = 1.52f;
     private const float HeightToFoot = 0.2f;
 
     // Room for the rings, the beads and the glow around the disc.

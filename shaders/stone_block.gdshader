@@ -89,10 +89,6 @@ void fragment() {
 		over(result, GUARD, guarded * line(r - radius - 8.0, 1.9, r_aa));
 	}
 
-	// The block's shadow.
-	float shade = box(ground - vec2(5.0, -7.0), vec2(foot), 4.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-4.0, 16.0, shade)));
-
 	// Corners on the screen, clockwise from the far left one: the foot, then the shoulder.
 	float top_half = foot * SHOULDER;
 	vec2 f0 = to_screen(vec3(center + vec2(-foot, foot), 0.0));

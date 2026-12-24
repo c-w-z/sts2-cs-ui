@@ -22,7 +22,7 @@ internal static class CameraPatches
 
     // The row of the creatures' feet: in the coordinates of the vanilla scene and in stage pixels.
     private const float VanillaFeet = 200f;
-    private const float Feet = 92f;
+    private const float Feet = 112f;
 
     private static readonly Action<NCombatRoom> AdjustCreatures = AccessTools.MethodDelegate<Action<NCombatRoom>>(
         AccessTools.Method(typeof(NCombatRoom), "AdjustCreatureScaleForAspectRatio"));
@@ -75,6 +75,9 @@ internal static class TablePatch
 
     public static Control? TableOf(NCombatRoom room) =>
         Tables.TryGetValue(room, out Control? table) && GodotObject.IsInstanceValid(table) ? table : null;
+
+    /// <summary>Whether there is free table behind the creatures.</summary>
+    public static bool HasFarSide(NCombatRoom room) => TableOf(room) != null && !room.Background.HasNode("%KaiserCrab");
 
     /// <summary>The table fills the screen at any camera scale. It only moves when the screen shakes.</summary>
     public static void Center(NCombatRoom room)
