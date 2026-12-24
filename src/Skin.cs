@@ -10,11 +10,13 @@ internal static class Skin
 
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
+    public static readonly Shader CreatureBase = LoadShader("creature_base");
     public static readonly Shader EnergyVerb = LoadShader("energy_verb");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
     public static readonly Shader Table = LoadShader("table");
 
+    public static readonly ShaderMaterial CardSlot = new() { Shader = LoadShader("card_slot") };
     public static readonly ShaderMaterial CardShadow = new() { Shader = LoadShader("card_shadow") };
     public static readonly ShaderMaterial CostPill = new() { Shader = LoadShader("cost_pill") };
     public static readonly ShaderMaterial InkText = new() { Shader = LoadShader("ink_text") };

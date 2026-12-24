@@ -16,6 +16,8 @@ internal static class TablePatch
     // Larger than the 1920x1080 stage so ultrawide windows and screen shake never show an edge.
     private static readonly Vector2 TableSize = new(3200f, 1600f);
 
+    public static bool HasTable(NCombatRoom room) => room.GetNode("%BgContainer").HasNode(NodeName);
+
     private static void Postfix(NCombatRoom __instance)
     {
         Control container = __instance.GetNode<Control>("%BgContainer");
@@ -26,7 +28,7 @@ internal static class TablePatch
         }
         ShaderMaterial material = new() { Shader = Skin.Table };
         material.SetShaderParameter("size", TableSize);
-        container.AddChildSafely(new ColorRect
+        container.AddChild(new ColorRect
         {
             Name = NodeName,
             Material = material,
@@ -34,6 +36,10 @@ internal static class TablePatch
             Position = -TableSize / 2f,
             Size = TableSize,
         });
+        foreach (NCreature creature in __instance.CreatureNodes)
+        {
+            CreatureBases.Add(__instance, creature);
+        }
     }
 }
 
