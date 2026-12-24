@@ -3,241 +3,166 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
-using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
 
 /// <summary>
-/// The choices at the campfire are verbs: a drawing of the option is on the tile, its name is on a black plate at the
-/// rim, and the rim closes while the option is carried out. Options of other mods show a print of their picture.
+/// The choices of the rest site are verbs that lie on the table. The vanilla buttons stay, without their pictures.
 /// </summary>
 [HarmonyPatch(typeof(NRestSiteButton))]
 internal static class RestVerbs
 {
-    // Vanilla scales everything around this point.
-    private static readonly Vector2 Middle = new(125f, 82f);
-    private const float StoneWidth = 158f;
+    private static readonly ConditionalWeakTable<NRestSiteButton, RestVerb> Verbs = new();
 
-    // Fills the tile of verb_front.gdshader.
-    private const float PictureWidth = StoneWidth * 0.62f;
-    private const float GlyphWidth = StoneWidth * 0.5f;
-
-    private const float PlateTop = 172f;
-    private const float PlateHeight = 42f;
-    private const float PlatePadding = 18f;
-    private const float RingTime = 0.45f;
-
-    private static readonly Color DisabledName = new("6f8686");
-    private static readonly Shader Print = Skin.LoadShader("option_print");
-    private static readonly ConditionalWeakTable<NRestSiteButton, Verb> Verbs = new();
-
-    private static Glyph? PictureOf(string option) => option switch
-    {
-        "HEAL" => LicensedArt.Dream,
-        "SMITH" => LicensedArt.Forge,
-        "MEND" => OwnGlyphs.Health,
-        "KINDLE" => LicensedArt.Lantern,
-        _ => null,
-    };
-
-    private static (VerbGlyph.Kind Glyph, Color Color)? LooksOf(string option) => option switch
-    {
-        "DIG" => (VerbGlyph.Kind.Spade, new Color("d9a441")),
-        "LIFT" => (VerbGlyph.Kind.Dumbbell, new Color("f0843a")),
-        "COOK" => (VerbGlyph.Kind.Pot, new Color("e2cb1c")),
-        "HATCH" => (VerbGlyph.Kind.Egg, new Color("18c1d0")),
-        "CLONE" => (VerbGlyph.Kind.TwoCards, new Color("a452f2")),
-        "EVOLVE" => (VerbGlyph.Kind.Feather, new Color("5a9cf0")),
-        "RESTORE" => (VerbGlyph.Kind.Bone, new Color("a8a48f")),
-        _ => null,
-    };
-
-    private sealed class Verb
-    {
-        public required ColorRect Block { get; init; }
-        public required Panel Plate { get; init; }
-        public bool IsBusy { get; set; }
-        public Tween? Ring { get; set; }
-    }
+    public static RestVerb? VerbOf(NRestSiteButton button) => Verbs.TryGetValue(button, out RestVerb? verb) ? verb : null;
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NRestSiteButton._Ready))]
-    private static void BeforeReady(NRestSiteButton __instance)
-    {
-        Control visuals = __instance.GetNode<Control>("%Visuals");
-        visuals.GetNode<CanvasItem>("%Outline").Visible = false;
-        ColorRect block = VerbFront.Make(Middle, StoneWidth, MainColor.Neutral);
-        visuals.AddChild(block);
-        visuals.MoveChild(block, 0);
-
-        TextureRect picture = __instance.GetNode<TextureRect>("%Icon");
-        picture.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
-        picture.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        picture.StretchMode = TextureRect.StretchModeEnum.Scale;
-        picture.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-
-        MegaLabel name = __instance.GetNode<MegaLabel>("%Label");
-        Paper.PrintTitle(name, Aspects.NumberColor);
-        name.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        name.Size = new Vector2(Middle.X * 2f, PlateHeight);
-        name.Position = new Vector2(0f, PlateTop);
-        name.VerticalAlignment = VerticalAlignment.Center;
-        Panel plate = new() { ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore };
-        plate.AddThemeStyleboxOverride("panel", Skin.Plate);
-        name.AddChild(plate);
-        Verbs.Add(__instance, new Verb { Block = block, Plate = plate });
-    }
+    private static void BeforeReady(NRestSiteButton __instance) => Verbs.Add(__instance, new RestVerb(__instance));
 
     [HarmonyPostfix]
     [HarmonyPatch("Reload")]
-    private static void AfterReload(
-        NRestSiteButton __instance, RestSiteOption? ____option, TextureRect ____icon, MegaLabel ____label)
+    private static void AfterReload(NRestSiteButton __instance, RestSiteOption? ____option)
     {
-        if (____option == null || !Verbs.TryGetValue(__instance, out Verb? verb) || ____label == null)
+        if (____option != null)
         {
-            return;
+            VerbOf(__instance)?.Print(____option);
         }
-        (VerbGlyph.Kind Glyph, Color Color)? looks = LooksOf(____option.OptionId);
-        Glyph? picture = PictureOf(____option.OptionId);
-        Color color = looks?.Color ?? picture?.Color ?? MainColor.Of(____icon.Texture);
-        if (picture != null)
-        {
-            ____icon.Texture = Skin.BlankSquare;
-            ____icon.Material = picture.MakeInk();
-        }
-        else if (looks != null)
-        {
-            ____icon.Texture = Skin.BlankSquare;
-            ____icon.Material = VerbGlyph.Make(looks.Value.Glyph);
-        }
-        else
-        {
-            ShaderMaterial print = new() { Shader = Print };
-            print.SetShaderParameter("flat_color", color);
-            ____icon.Material = print;
-        }
-        bool isPale = (picture != null || looks != null) && !____option.IsEnabled;
-        ____icon.SelfModulate = new Color(1f, 1f, 1f, isPale ? 0.35f : 1f);
-        ____icon.Size = Vector2.One * (looks != null ? GlyphWidth : PictureWidth);
-        ____icon.Position = Middle - ____icon.Size / 2f;
-        VerbFront.SetColor(verb.Block, color);
-        VerbFront.SetSpent(verb.Block, !____option.IsEnabled);
-        ____label.AddThemeColorOverride("font_color", ____option.IsEnabled ? Aspects.NumberColor : DisabledName);
-        float width = ____label.GetThemeFont("font")
-            .GetStringSize(____label.Text, HorizontalAlignment.Left, -1, ____label.GetThemeFontSize("font_size")).X;
-        verb.Plate.Size = new Vector2(width + PlatePadding * 2f, PlateHeight);
-        verb.Plate.Position = new Vector2((____label.Size.X - verb.Plate.Size.X) / 2f, 0f);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch("OnFocus")]
-    private static void AfterFocus(NRestSiteButton __instance) => SetLit(__instance, true);
+    private static void AfterFocus(NRestSiteButton __instance, Tween? ____currentTween)
+    {
+        // Vanilla grows the picture and moves the name.
+        ____currentTween?.Kill();
+        VerbOf(__instance)?.SetLit(true);
+    }
 
     [HarmonyPostfix]
     [HarmonyPatch("OnUnfocus")]
-    private static void AfterUnfocus(NRestSiteButton __instance) => SetLit(__instance, false);
-
-    private static void SetLit(NRestSiteButton button, bool isLit)
+    private static void AfterUnfocus(NRestSiteButton __instance, Tween? ____currentTween)
     {
-        if (Verbs.TryGetValue(button, out Verb? verb))
-        {
-            VerbFront.SetLit(verb.Block, isLit);
-        }
+        ____currentTween?.Kill();
+        VerbOf(__instance)?.SetLit(false);
     }
+
+    [HarmonyPostfix]
+    [HarmonyPatch("OnPress")]
+    private static void AfterPress(Tween? ____currentTween) => ____currentTween?.Kill();
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NRestSiteButton.RefreshTextState))]
-    private static void AfterRefresh(NRestSiteButton __instance, bool ____executingOption)
+    private static void AfterRefresh(NRestSiteButton __instance, bool ____executingOption) =>
+        VerbOf(__instance)?.SetBusy(____executingOption);
+}
+
+/// <summary>One option of the rest site as a stone block on the table. Its ring closes while the option is carried out.</summary>
+internal sealed class RestVerb
+{
+    // How wide the tile of the block looks, in radii of its disc.
+    private const float TilePart = 0.83f;
+
+    private const float NameGap = 4f;
+    private const float NameHeight = 36f;
+    private const int LargestName = 26;
+    private const int SmallestName = 14;
+    private const float RingTime = 0.45f;
+    private const float FaintLight = 0.3f;
+
+    private static readonly Color Spent = new("3b4a4d");
+    private static readonly Color NameColor = new("9fdfe2");
+    private static readonly Color SpentName = new("7f9a9c");
+    private static readonly StringName FlatColor = "flat_color";
+    private static readonly StringName Health = "health";
+    private static readonly StringName Lit = "lit";
+    private static readonly NodePath Ring = "shader_parameter/health";
+
+    private readonly NRestSiteButton _button;
+    private readonly StoneBlock _block = new("CsUiVerb", MainColor.Neutral);
+    // Unlike a control, this keeps a shear.
+    private readonly Node2D _top = new() { Name = "CsUiTop" };
+    private readonly TextureRect _picture = RestPrint.MakePicture();
+    private readonly MegaLabel _name;
+    private RestPrint? _print;
+    private float _tile;
+    private bool _isSpent;
+    private bool _isBusy;
+    private Tween? _ring;
+
+    public RestVerb(NRestSiteButton button)
     {
-        if (!Verbs.TryGetValue(__instance, out Verb? verb))
+        _button = button;
+        button.GetNode<CanvasItem>("%Visuals").Visible = false;
+        button.CustomMinimumSize = Vector2.Zero;
+        _block.Material.SetShaderParameter(Health, Vector4.Zero);
+        _block.Material.SetShaderParameter("health_color", new Color("b8f5fa"));
+        button.AddChild(_block.Node);
+        button.MoveChild(_block.Node, 0);
+        button.AddChild(_top);
+        button.MoveChild(_top, 1);
+        _top.AddChild(_picture);
+
+        _name = button.GetNode<MegaLabel>("%Label");
+        Paper.PrintTitle(_name, NameColor);
+        _name.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        _name.VerticalAlignment = VerticalAlignment.Center;
+        _name.MaxFontSize = LargestName;
+        _name.MinFontSize = SmallestName;
+    }
+
+    public void Print(RestSiteOption option)
+    {
+        _isSpent = !option.IsEnabled;
+        RestPrint print = RestPrint.Of(option);
+        _print = print;
+        print.On(_picture, _tile, _isSpent);
+        _block.Material.SetShaderParameter(FlatColor, _isSpent ? Spent : print.Color);
+        _name.AddThemeColorOverride("font_color", _isSpent ? SpentName : NameColor);
+    }
+
+    /// <summary>
+    /// Lays the verb down with the middle of its top at a place on the stage. The origin of the parent is at
+    /// <paramref name="parent"/> on the stage.
+    /// </summary>
+    public void Place(Vector2 stage, float radius, float nameWidth, Vector2 parent)
+    {
+        Rect2 disc = _block.Place(stage, radius, Vector2.Zero);
+        _block.Node.Position -= disc.Position;
+        _button.Position = disc.Position - parent;
+        _button.Size = disc.Size + new Vector2(0f, NameGap + NameHeight);
+
+        Vector2 scale = TableView.Lying(1f, stage.Y);
+        _top.Transform = new Transform2D(
+            new Vector2(scale.X, 0f), new Vector2(TableView.ShearAt(stage) * scale.Y, scale.Y), stage - disc.Position);
+        if (_tile != radius * TilePart)
+        {
+            _tile = radius * TilePart;
+            _print?.On(_picture, _tile, _isSpent);
+        }
+
+        Vector2 nameSize = new(nameWidth, NameHeight);
+        if (_name.Size != nameSize)
+        {
+            _name.Size = nameSize;
+            _name.SetTextAutoSize(_name.Text);
+        }
+        _name.Position = new Vector2((disc.Size.X - nameWidth) / 2f, disc.Size.Y + NameGap);
+    }
+
+    public void SetLit(bool isLit) =>
+        _block.Material.SetShaderParameter(Lit, isLit ? (_isSpent ? FaintLight : 1f) : 0f);
+
+    public void SetBusy(bool isBusy)
+    {
+        if (_isBusy == isBusy)
         {
             return;
         }
-        if (verb.IsBusy != ____executingOption)
-        {
-            verb.IsBusy = ____executingOption;
-            verb.Ring?.Kill();
-            verb.Ring = verb.Block.CreateTween();
-            verb.Ring.TweenProperty(verb.Block.Material, VerbFront.Ring, ____executingOption ? 1f : 0f, RingTime);
-        }
-    }
-}
-
-/// <summary>The description of the hovered option lies below the verbs on a sheet that is as large as its text.</summary>
-[HarmonyPatch(typeof(NRestSiteRoom))]
-internal static class RestSitePaper
-{
-    private const float HeaderTop = -442f;
-    private const float HeaderHeight = 64f;
-    private const float ChoicesTop = -322f;
-    private const float DescriptionTop = -62f;
-    // Many options move closer together, to stay on the screen.
-    private const float Separation = 60f;
-    private const float MaxWidth = 1640f;
-
-    private static readonly Vector2 Padding = new(34f, 20f);
-    private const float MinWidth = 300f;
-
-    private static readonly Color TitleColor = new("9fdfe2");
-    private static readonly Color RoomTint = new(0.74f, 0.88f, 0.96f);
-
-    [HarmonyPrefix]
-    [HarmonyPatch(nameof(NRestSiteRoom._Ready))]
-    private static void BeforeReady(NRestSiteRoom __instance)
-    {
-        Label header = __instance.GetNode<Label>("%Header");
-        Paper.PrintTitle(header, TitleColor);
-        header.AddThemeColorOverride("font_outline_color", Skin.Ink);
-        header.AddThemeConstantOverride("outline_size", 12);
-        Move(header, HeaderTop, HeaderHeight);
-        Control choices = __instance.GetNode<Control>("%ChoicesContainer");
-        Move(choices, ChoicesTop, choices.OffsetBottom - choices.OffsetTop);
-
-        RichTextLabel description = __instance.GetNode<RichTextLabel>("%Description");
-        Move(description, DescriptionTop, description.OffsetBottom - description.OffsetTop);
-        Paper.PrintText(description);
-        ColorRect sheet = Paper.Make();
-        sheet.ShowBehindParent = true;
-        description.AddChild(sheet);
-        sheet.AddChild(Paper.MakeClip(new Vector2(20f, -14f)));
-    }
-
-    private static void Move(Control control, float top, float height)
-    {
-        control.OffsetTop = top;
-        control.OffsetBottom = top + height;
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NRestSiteRoom._Ready))]
-    private static void AfterReady(NRestSiteRoom __instance)
-    {
-        // Vanilla puts the painting of the act below the characters.
-        __instance.GetNode("BgContainer").GetChild<CanvasItem>(0).Modulate = RoomTint;
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("UpdateRestSiteOptions")]
-    private static void AfterUpdateOptions(NRestSiteRoom __instance, Control ____choicesContainer)
-    {
-        int count = __instance.Options.Count;
-        if (count > 1 && ____choicesContainer.GetChildCount() > 0)
-        {
-            float width = ____choicesContainer.GetChild<Control>(-1).CustomMinimumSize.X;
-            float separation = Mathf.Min(Separation, (MaxWidth - width * count) / (count - 1));
-            ____choicesContainer.AddThemeConstantOverride("separation", (int)separation);
-        }
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NRestSiteRoom.SetText))]
-    private static void AfterSetText(NRestSiteRoom __instance)
-    {
-        RichTextLabel description = __instance.GetNode<RichTextLabel>("%Description");
-        ColorRect sheet = description.GetNode<ColorRect>(Paper.NodeName);
-        float width = Mathf.Max(MinWidth, description.GetContentWidth() + Padding.X * 2f);
-        sheet.Size = new Vector2(width, description.GetContentHeight() + Padding.Y * 2f);
-        sheet.Position = new Vector2((description.Size.X - width) / 2f, -Padding.Y);
+        _isBusy = isBusy;
+        _ring?.Kill();
+        _ring = _block.Node.CreateTween();
+        _ring.TweenProperty(_block.Material, Ring, isBusy ? new Vector4(1f, 1f, 0f, 1f) : Vector4.Zero, RingTime);
     }
 }

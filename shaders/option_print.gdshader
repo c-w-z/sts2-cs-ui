@@ -6,9 +6,8 @@ shader_type canvas_item;
 // bare paper. The picture has a painted frame, which stays outside.
 uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
 
-// Set by vanilla: 0.0 when the option can not be chosen, and brighter while it is hovered.
+// 0.0 when the option can not be chosen.
 uniform float s = 1.0;
-uniform float v = 1.0;
 
 const float FRAME = 0.09;
 const vec3 PAPER = vec3(0.985, 0.965, 0.9);
@@ -29,6 +28,6 @@ void fragment() {
 	float bare = light - 0.45 * strength;
 	tone = mix(tone, PAPER, smoothstep(0.5 - aa, 0.5 + aa, bare));
 	vec3 grey = mix(INK, STONE, 0.5) + 0.35 * dot(tone, vec3(0.299, 0.587, 0.114));
-	tone = mix(grey, tone * mix(1.0, v, 0.4), s);
+	tone = mix(grey, tone, s);
 	COLOR = vec4(tone, 1.0) * modulate_color;
 }
