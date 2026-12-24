@@ -19,7 +19,8 @@
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
-| 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色 | `Backdrop.MakePanel`、`card_slot.gdshader` |
+| 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
+| 图标按钮 | 纸质药丸上的墨色箭头、眼睛等 | `paper_glyph.gdshader`（`PaperGlyph`） |
 | 夹子 | 把图标别在纸上的钢制回形针 | `Paper.MakeClip` |
 | 黑色小牌 | 写数字的圆角黑牌 | `Skin.Plate` |
 
