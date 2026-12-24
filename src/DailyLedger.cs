@@ -212,7 +212,8 @@ internal static class DailyLedger
         {
             if (parent is NDailyRunLeaderboard)
             {
-                return parent.GetParent() is NDailyRunScreen;
+                return parent.GetParent() is NDailyRunScreen ||
+                    parent.GetParent()?.GetParent() is MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen.NGameOverScreen;
             }
         }
         return false;
