@@ -27,7 +27,9 @@ internal sealed class SmallCard
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
     private const int NameSize = 22;
-    private const float LiftSpeed = 9f;
+    // Cards stand up at once and lie down gradually, like the cards in the hand.
+    private const float LieDownSpeed = 8f;
+    private const float UprightLimit = 0.002f;
     private const float MoveSpeed = 16f;
 
     private static readonly Color NameColor = new("1c1a16");
@@ -111,9 +113,14 @@ internal sealed class SmallCard
     {
         Place = at;
         Vector2 stage = TableView.ToStage(_holder, at);
-        _lift = Mathf.MoveToward(_lift, IsHeld ? 1f : 0f, delta * LiftSpeed);
-        MoveTo(at, TableView.Lying(scale, stage.Y).Lerp(Vector2.One * LiftedScale, _lift), TableView.ShearAt(stage) * (1f - _lift), delta);
-        _holder.ZIndex = _lift > 0f ? 1 : 0;
+        _lift = IsHeld ? 1f : Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * LieDownSpeed));
+        _lift = _lift < UprightLimit ? 0f : _lift;
+        MoveTo(
+            at,
+            TableView.Lying(scale, stage.Y).Lerp(Vector2.One * LiftedScale, _lift),
+            IsHeld ? 0f : TableView.ShearAt(stage),
+            delta);
+        _holder.ZIndex = IsHeld ? 1 : 0;
     }
 
     public void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)

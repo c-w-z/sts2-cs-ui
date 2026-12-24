@@ -7,7 +7,6 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Entities.Potions;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -79,6 +78,11 @@ internal static class PotionCards
             {
                 Fill(holder, place);
             }
+            if (place.Potion != null)
+            {
+                // Vanilla anchors the bottle to the middle of its slot, so it moves whenever the slot becomes a card.
+                place.Potion.Position = SmallCard.PrintMiddle - place.Potion.Size / 2f;
+            }
             if (CardSlots.Drag is PotionDrag drag && drag.Holder == holder)
             {
                 continue;
@@ -120,9 +124,8 @@ internal static class PotionCards
             place.Card.PrintEmpty();
             return;
         }
-        Color color = PrintColor(potion.Model.Rarity);
+        Color color = MainColor.Of(potion.Model.LargeImage);
         place.Card.Print(potion.Model.Title.GetFormattedText(), color, SmallCard.Pattern.Bands);
-        potion.Position = SmallCard.PrintMiddle - potion.Size / 2f;
         potion.Image.Material = SmallCard.IconPrint(color);
         potion.Outline.Modulate = Skin.Ink;
     }
@@ -177,7 +180,7 @@ internal static class PotionCards
         }
         if (_pressed.Potion != null && CanUse(_pressed.Potion.Model) && !NTargetManager.Instance.IsInSelection)
         {
-            CardSlots.StartDrag(PotionDrag.Start(_pressed));
+            PotionDrag.Start(_pressed);
         }
         _pressed = null;
     }
@@ -193,26 +196,22 @@ internal static class PotionCards
             && potion.Owner.CanUseOrRemovePotions && !RunManager.Instance.IsPotionUseLocked
             && NPotionPopup.CanEnableUseButton(potion.Usage, isMyTurn, potion.PassesCustomUsabilityCheck);
     }
-
-    private static Color PrintColor(PotionRarity rarity) => rarity switch
-    {
-        PotionRarity.Common => new Color("3aa58d"),
-        PotionRarity.Uncommon => new Color("3c82d8"),
-        PotionRarity.Rare => new Color("d2478f"),
-        _ => new Color("8a78d6"),
-    };
 }
 
-/// <summary>A potion that is dragged off the far side of the table.</summary>
+/// <summary>
+/// A potion on its way from the far side of the table to a target. It is dragged there, or follows the pointer after the
+/// player chose to throw it in the vanilla menu.
+/// </summary>
 internal sealed class PotionDrag : TableDrag
 {
     // Potions fill the slot of a window like a card.
-    private const float SlotScale = 1.7f;
+    private const float SlotScale = 1.36f;
 
     // How far below the cards on the far side a potion has to be let go to be used.
     private const float UseMargin = 30f;
 
     private readonly PotionModel _potion;
+    private bool _wasPressed;
     private bool _isCancelled;
 
     public NPotionHolder Holder { get; }
@@ -224,24 +223,37 @@ internal sealed class PotionDrag : TableDrag
     {
         Holder = holder;
         _potion = holder.Potion!.Model;
+        _wasPressed = Input.IsMouseButtonPressed(MouseButton.Left);
         // Vanilla would open its menu when the button is let go over the potion.
         holder.MouseFilter = Control.MouseFilterEnum.Ignore;
         holder.ZIndex = 1;
         NHoverTipSet.Remove(holder);
+        // The menu belongs to the potion and would fly along while it fades.
+        foreach (NPotionPopup menu in holder.GetChildren().OfType<NPotionPopup>())
+        {
+            menu.Visible = false;
+        }
     }
 
-    public static PotionDrag Start(NPotionHolder holder)
+    public static void Start(NPotionHolder holder)
     {
         PotionModel potion = holder.Potion!.Model;
-        bool isTargeting = potion.TargetType == TargetType.AnyEnemy || potion.CanThrowAtAlly();
-        if (isTargeting)
+        if (potion.TargetType == TargetType.AnyEnemy || potion.CanThrowAtAlly())
         {
             IsStarting = true;
+            // Begins to wait for a target, which calls FollowPointer.
             TaskHelper.RunSafely(Use(holder, potion));
             IsStarting = false;
         }
-        return new PotionDrag(holder, isTargeting);
+        else
+        {
+            CardSlots.StartDrag(new PotionDrag(holder, isTargeting: false));
+        }
     }
+
+    /// <summary>Takes the place of the vanilla arrow.</summary>
+    public static void FollowPointer(NPotionHolder holder) =>
+        CardSlots.StartDrag(new PotionDrag(holder, isTargeting: true));
 
     /// <summary>What the button in the vanilla menu does.</summary>
     private static async Task Use(NPotionHolder holder, PotionModel potion)
@@ -276,10 +288,11 @@ internal sealed class PotionDrag : TableDrag
         if (IsTargeting)
         {
             // Letting go over the far side puts the potion back. Elsewhere it keeps following the pointer, like a card.
-            if (!isPressed && Hovered == null && !IsOverTable)
+            if (_wasPressed && !isPressed && Hovered == null && !IsOverTable)
             {
                 NTargetManager.Instance.CancelTargeting();
             }
+            _wasPressed = isPressed;
             return true;
         }
         if (Input.IsMouseButtonPressed(MouseButton.Right))
@@ -302,9 +315,11 @@ internal sealed class PotionDrag : TableDrag
         SmallCard card = PotionCards.CardOf(Holder);
         if (creature != null)
         {
-            Vector2 at = CardSlots.CardPositionOf(creature);
-            Vector2 stage = TableView.ToStage(creature, at);
-            card.MoveTo(at, TableView.Lying(SlotScale, stage.Y), TableView.ShearAt(stage), delta);
+            card.MoveTo(
+                CardSlots.CardPositionOf(creature),
+                CardSlots.LyingInWindow(creature, SlotScale),
+                CardSlots.ShearOf(creature),
+                delta);
         }
         else
         {
@@ -333,6 +348,18 @@ internal static class PotionPatches
         if (PotionDrag.IsStarting)
         {
             startingMode = TargetMode.ReleaseMouseToTarget;
+        }
+    }
+
+    // Runs when the vanilla method begins to wait for a target, or is done because the potion needs none.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NPotionHolder), nameof(NPotionHolder.UsePotion))]
+    private static void AfterUsePotion(NPotionHolder __instance)
+    {
+        if (PotionCards.IsOnTable(__instance) && NTargetManager.Instance.IsInSelection
+            && NControllerManager.Instance is not { IsUsingDirectionalNavigation: true })
+        {
+            PotionDrag.FollowPointer(__instance);
         }
     }
 

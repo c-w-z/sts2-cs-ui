@@ -1,7 +1,6 @@
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Relics;
@@ -69,7 +68,7 @@ internal static class RelicCards
     private static Relic Make(NRelicInventoryHolder holder)
     {
         RelicModel model = holder.Relic.Model;
-        Color color = PrintColor(model.Rarity);
+        Color color = MainColor.Of(model.BigIcon);
         SmallCard card = new(holder, holder.GetNode<Label>("%AmountLabel").GetThemeFont("font"));
         card.Print(model.Title.GetFormattedText(), color, SmallCard.Pattern.Rings);
         holder.Focused += _ => card.IsHeld = true;
@@ -101,17 +100,6 @@ internal static class RelicCards
         relic.Model.UpdateTexture(relic.Icon);
         relic.Outline.SelfModulate = outline;
     }
-
-    private static Color PrintColor(RelicRarity rarity) => rarity switch
-    {
-        RelicRarity.Common => new Color("6f93a6"),
-        RelicRarity.Uncommon => new Color("1fa9c9"),
-        RelicRarity.Rare => new Color("d9ab14"),
-        RelicRarity.Shop => new Color("dd7a2e"),
-        RelicRarity.Event => new Color("2fae74"),
-        RelicRarity.Ancient => new Color("9a48e8"),
-        _ => new Color("938d74"),
-    };
 }
 
 /// <summary>Moves the tips of a relic below the card that is held up.</summary>

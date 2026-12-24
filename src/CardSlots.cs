@@ -19,7 +19,10 @@ namespace CsUi;
 /// </summary>
 internal static class CardSlots
 {
-    private const float CardScale = 0.58f;
+    // Windows are raised from the table towards the player, so that their text is easy to read.
+    private const float Lean = 0.35f;
+    private const float WindowScale = 0.8f;
+    private const float CardScale = 0.58f * WindowScale;
     private const float Gap = 14f;
 
     // The highest that windows open where there are no cards on the far side of the table.
@@ -33,12 +36,12 @@ internal static class CardSlots
     private const float OpenSpeed = 7f;
 
     // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
-    private static readonly Vector2 WindowSize = new(520f, 360f);
-    private static readonly Vector2 SlotCenter = new(158f, 12f);
-    private static readonly Rect2 TitleRect = new(-210f, -178f, 440f, 34f);
-    private static readonly Rect2 TextRect = new(-232f, -112f, 270f, 238f);
-    private const int TitleSize = 25;
-    private const int TextSize = 25;
+    private static readonly Vector2 WindowSize = new Vector2(520f, 330f) * WindowScale;
+    private static readonly Vector2 SlotCenter = new Vector2(158f, 17f) * WindowScale;
+    private static readonly Rect2 TitleRect = new(-210f, -163f, 440f, 34f);
+    private static readonly Rect2 TextRect = new(-232f, -104f, 270f, 238f);
+    private const int TitleSize = 26;
+    private const int TextSize = 28;
 
     // Room for the shadow, the corner tile and the lean of the window.
     private static readonly Vector2 WindowMargin = new(80f, 40f);
@@ -98,22 +101,28 @@ internal static class CardSlots
     }
 
     private static Vector2 HalfSizeAt(NCreature creature, float y) =>
-        WindowSize / 2f * TableView.Lying(1f, TableView.ToStage(creature, new Vector2(0f, y)).Y);
+        WindowSize / 2f * new Vector2(1f, FlatnessAt(TableView.ToStage(creature, new Vector2(0f, y)).Y));
+
+    private static float FlatnessAt(float row) => Mathf.Lerp(1f, TableView.FlatnessAt(row), Lean);
+
+    private static float ShearAt(Vector2 stage) => TableView.ShearAt(stage) * Lean;
 
     /// <summary>Where the card lies in the window.</summary>
     public static Vector2 CardPositionOf(NCreature creature)
     {
         Vector2 center = CenterOf(creature);
         Vector2 stage = TableView.ToStage(creature, center);
-        float down = SlotCenter.Y * TableView.FlatnessAt(stage.Y);
-        return center + new Vector2(TableView.Towards(stage.X + SlotCenter.X, stage.Y, stage.Y + down) - stage.X, down);
+        float down = SlotCenter.Y * FlatnessAt(stage.Y);
+        return center + new Vector2(SlotCenter.X + ShearAt(stage + new Vector2(SlotCenter.X, 0f)) * down, down);
     }
 
-    public static Vector2 CardScaleOf(NCreature creature) =>
-        TableView.Lying(CardScale, TableView.ToStage(creature, CenterOf(creature)).Y);
+    public static Vector2 CardScaleOf(NCreature creature) => LyingInWindow(creature, CardScale);
 
-    public static float ShearOf(NCreature creature) =>
-        TableView.ShearAt(TableView.ToStage(creature, CardPositionOf(creature)));
+    /// <summary>The scale of something flat in the window of a creature.</summary>
+    public static Vector2 LyingInWindow(NCreature creature, float scale) =>
+        new(scale, scale * FlatnessAt(TableView.ToStage(creature, CenterOf(creature)).Y));
+
+    public static float ShearOf(NCreature creature) => ShearAt(TableView.ToStage(creature, CardPositionOf(creature)));
 
     /// <summary>The slot, the creature and everything between them.</summary>
     public static Rect2 AreaOf(NCreature creature)
@@ -262,10 +271,10 @@ internal static class CardSlots
 
     private static void LayOnWindow(Slot slot, Control part, Rect2 rect, Vector2 window)
     {
-        part.Scale = TableView.Lying(1f, window.Y);
+        part.Scale = new Vector2(1f, FlatnessAt(window.Y)) * WindowScale;
         part.Position = slot.Panel.Size / 2f + rect.Position * part.Scale;
         // Every part leans like the line through its own middle.
-        float x = window.X + rect.GetCenter().X;
-        TableView.Shear(part, TableView.ShearAt(new Vector2(x, window.Y)), -rect.Position.Y);
+        float x = window.X + rect.GetCenter().X * WindowScale;
+        TableView.Shear(part, ShearAt(new Vector2(x, window.Y)), -rect.Position.Y);
     }
 }

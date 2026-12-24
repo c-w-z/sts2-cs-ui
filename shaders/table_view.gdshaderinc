@@ -49,9 +49,3 @@ vec2 on_plane(vec2 at, float above) {
 vec2 to_screen(vec3 spot) {
 	return vec2(spot.x, CAMERA - spot.z) * FOCAL / spot.y + vec2(0.0, HORIZON);
 }
-
-// Straightens something flat that lies around a screen position into its own pixels.
-vec2 on_window(vec2 at, vec2 middle) {
-	float row = middle.y - HORIZON;
-	return vec2(at.x * row / (at.y - HORIZON) - middle.x, (at.y - middle.y) * FOCAL / row);
-}
