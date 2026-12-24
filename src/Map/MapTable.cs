@@ -132,28 +132,20 @@ internal static class MapTable
         RenderingServer.CanvasItemSetClip(item, true);
     }
 
-    /// <summary>The marker of the player stands on the table, so only its foot follows the sheet.</summary>
-    public static void StandUp(NMapMarker marker)
-    {
-        Transform2D flat = marker.GetTransform();
-        Vector2 origin = marker.GetParent<Control>().GlobalPosition;
-        Vector2 foot = origin + flat * new Vector2(marker.Size.X / 2f, marker.Size.Y);
-        flat.Origin += ToScreen(foot, _laidView) - foot;
-        RenderingServer.CanvasItemSetTransform(marker.GetCanvasItem(), flat);
-        RenderingServer.CanvasItemSetVisible(marker.GetCanvasItem(), DepthOf(foot.Y, _laidView) < TableView.FarEdgeDepth);
-    }
-
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
     private static void AfterReady(NMapScreen __instance, NMapMarker ____marker, Control ____points)
     {
         ____points.Draw += () => CutOff(____points);
         TablePan.Listen(__instance);
+        MapPawn pawn = new(____marker);
         void Update()
         {
             if (____marker.IsVisibleInTree())
             {
-                StandUp(____marker);
+                Vector2 flat = ____marker.GlobalPosition + ____marker.PivotOffset * ____marker.Scale;
+                float depth = DepthOf(flat.Y, _laidView);
+                pawn.Lay(ToScreen(flat.X, depth, 0f, _laidView), Unit * TableView.Focal / depth, _laidView);
             }
         }
         RenderingServer.FramePreDraw += Update;
