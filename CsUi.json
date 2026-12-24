@@ -1,0 +1,11 @@
+{
+  "id": "CsUi",
+  "name": "Sixth History UI",
+  "author": "icya",
+  "description": "Cultist Simulator-inspired combat UI: tabletop, card frames, energy and End Turn. Unofficial fan work, not affiliated with Weather Factory Ltd.\n\n密教模拟器风格的战斗界面：桌面、牌框、能量与结束回合按钮。非官方同人作品，与 Weather Factory Ltd 无关。",
+  "version": "0.1.0",
+  "min_game_version": "0.115.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": false
+}

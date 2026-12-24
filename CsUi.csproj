@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>CsUi</AssemblyName>
+    <RootNamespace>CsUi</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Sts2Path Condition="'$(Sts2Path)' == ''">D:\SteamLibrary\steamapps\common\Slay the Spire 2</Sts2Path>
+    <Sts2Data>$(Sts2Path)\data_sts2_windows_x86_64</Sts2Data>
+    <ModOutput>$(Sts2Path)\mods\CsUi</ModOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="sts2" HintPath="$(Sts2Data)\sts2.dll" Private="false" />
+    <Reference Include="GodotSharp" HintPath="$(Sts2Data)\GodotSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(Sts2Data)\0Harmony.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="shaders\*.gdshader" LogicalName="%(Filename)" />
+  </ItemGroup>
+
+  <!-- dotnet build -t:Install -->
+  <Target Name="Install" DependsOnTargets="Build">
+    <Copy SourceFiles="$(TargetPath);CsUi.json" DestinationFolder="$(ModOutput)" />
+  </Target>
+
+</Project>
