@@ -6,6 +6,9 @@ namespace CsUi;
 /// <summary>Shared palette, shaders and blank textures. Everything is drawn by shaders on blank textures.</summary>
 internal static class Skin
 {
+    // Shaders that name a global parameter need it before they are compiled.
+    private static readonly StringName Pan = AddGlobal("csui_pan");
+
     public static readonly Color Ink = new("080d11");
 
     public static readonly Shader Aspect = LoadShader("aspect");
@@ -47,6 +50,20 @@ internal static class Skin
     public static readonly Texture2D BarMask = MakeBar(Colors.White, Colors.White, 0);
     public static readonly Texture2D BarStrip = MakeStrip();
     public static readonly Texture2D BarOutline = MakeBar(Colors.White, Colors.Transparent, 2);
+
+    // Makes the fields above ready before any member is used.
+    static Skin()
+    {
+    }
+
+    private static StringName AddGlobal(StringName name)
+    {
+        RenderingServer.GlobalShaderParameterAdd(name, RenderingServer.GlobalShaderParameterType.Float, 0f);
+        return name;
+    }
+
+    /// <summary>Tells all shaders how far the table is moved to the left, in its units.</summary>
+    public static void SetPan(float pan) => RenderingServer.GlobalShaderParameterSet(Pan, pan);
 
     /// <summary>Turns a character or pool color into one of the flat, saturated print colors.</summary>
     public static Color Flat(Color color)

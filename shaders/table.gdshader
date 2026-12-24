@@ -13,6 +13,12 @@ uniform float gain = 1.0;
 // The sides of the table show in the upper corners of a 16:9 screen.
 const float HALF_WIDTH = 1020.0;
 
+// Tables with a second half have their right side here.
+uniform float right_side = 1020.0;
+
+// The middle of the second half, which has a chart of its own. Matches TablePan.
+const float STATION = 2150.0;
+
 // The middle of the visible part of the table, on its surface.
 const vec2 MIDDLE = vec2(0.0, -230.0);
 
@@ -72,16 +78,18 @@ void fragment() {
 	float far = FOCAL - on_plane(vec2(0.0, far_edge), 0.0).y;
 
 	// Distance to the table's edge along its surface. Negative means inside.
-	float side = abs(q.x) - HALF_WIDTH;
+	vec2 lamp = q - MIDDLE;
+	q.x += csui_pan;
+	float side = max(-HALF_WIDTH - q.x, q.x - right_side);
 	float edge = max(side, far - q.y);
 	float edge_aa = max(fwidth(edge), 0.001);
 
 	vec3 cloth = CLOTH * (0.9 + 0.14 * noise(q * vec2(0.6, 0.3)));
 	cloth = mix(cloth, SMOKE, 0.5 * smoothstep(0.5, 0.85, cloud(q * 0.0035)));
 	cloth *= 1.0 - 0.22 * smoothstep(0.55, 0.8, cloud(q * 0.006 + 40.0));
-	cloth = mix(cloth, BRONZE, 0.45 * chart(q - MIDDLE));
-	// A lamp hangs over the middle of the table.
-	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length((q - MIDDLE) / vec2(1250.0, 1000.0)));
+	cloth = mix(cloth, BRONZE, 0.45 * chart(q - MIDDLE - vec2(q.x > STATION * 0.5 ? STATION : 0.0, 0.0)));
+	// A lamp hangs over what the player looks at.
+	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length(lamp / vec2(1250.0, 1000.0)));
 	cloth *= light;
 
 	// Raised rim, then an engraved line further in.

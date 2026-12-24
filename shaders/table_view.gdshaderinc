@@ -56,6 +56,13 @@ float strokes(vec2 n, bool many, float aa) {
 	return fill(across - mix(0.036, 0.014, clamp(inward / reach, 0.0, 1.0)), aa) * fill(inward - reach, aa);
 }
 
+// The ink of a glyph that is stored as a distance field over the colored part of a tile, which reaches from -1 to 1.
+float glyph_ink(sampler2D shape, vec2 n) {
+	float d = texture(shape, n * 0.5 + 0.5).r - 0.5;
+	float aa = max(fwidth(d), 0.001) * 0.75;
+	return smoothstep(-aa, aa, d) * step(max(abs(n.x), abs(n.y)), 1.0);
+}
+
 // The point (x, depth) seen at a screen position on the plane that lies this far above the table.
 vec2 on_plane(vec2 at, float above) {
 	float depth = FOCAL * (CAMERA - above) / max(at.y - HORIZON, 1.0);
@@ -68,16 +75,19 @@ vec2 to_screen(vec3 spot) {
 
 // The sheet of the long map lies flat on the table. Vanilla scrolls it on a screen of the size view, and these functions
 // move positions between that screen and the real one. Matches MapTable.
+// The table is moved to the left by csui_pan units.
+global uniform float csui_pan;
+
 const float SHEET_UNIT = 0.85;
 const float SHEET_NEAR = 5713.0;
 const float SHEET_EDGE = -448.0;
 
 vec2 sheet_to_screen(vec2 at, vec2 view) {
-	vec3 place = vec3((at.x - view.x * 0.5) * SHEET_UNIT, SHEET_NEAR + (view.y - at.y) * SHEET_UNIT, 0.0);
+	vec3 place = vec3((at.x - view.x * 0.5) * SHEET_UNIT - csui_pan, SHEET_NEAR + (view.y - at.y) * SHEET_UNIT, 0.0);
 	return to_screen(place) + view * 0.5;
 }
 
 vec2 screen_to_sheet(vec2 at, vec2 view) {
 	vec2 place = on_plane(at - view * 0.5, 0.0);
-	return vec2(place.x / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
+	return vec2((place.x + csui_pan) / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
 }

@@ -97,11 +97,11 @@ internal static class TablePatch
         }
         ShaderMaterial material = new() { Shader = Skin.Table };
         material.SetShaderParameter("size", TableSize);
+        material.SetShaderParameter("right_side", Backdrop.WideTable);
         ColorRect table = new()
         {
             Name = NodeName,
             Material = material,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
             Size = TableSize,
         };
         if (__instance.Background.GetNodeOrNull("%KaiserCrab") is { } crab)
@@ -117,6 +117,8 @@ internal static class TablePatch
             __instance.GetNode("%BgContainer").AddChild(table);
         }
         Tables.AddOrUpdate(__instance, table);
+        TablePan.Listen(table);
+        TablePan.Listen(__instance.BackCombatVfxContainer);
         Center(__instance);
         foreach (NCreature creature in __instance.CreatureNodes)
         {
@@ -137,6 +139,7 @@ internal static class EnergyPatches
     private static readonly StringName Orbs = "orbs";
     private static readonly StringName LitOrbs = "lit_orbs";
     private static readonly ConditionalWeakTable<NEnergyCounter, StoneBlock> Blocks = new();
+    private static NEnergyCounter? _counter;
     private static MegaLabel? _number;
 
     /// <summary>Runs every frame of a fight.</summary>
@@ -146,6 +149,22 @@ internal static class EnergyPatches
         {
             TableView.ShearInPlace(_number);
         }
+    }
+
+    /// <summary>Fits the block to its place, which moves with the table.</summary>
+    public static void Lay()
+    {
+        if (!GodotObject.IsInstanceValid(_counter) || !_counter!.IsInsideTree()
+            || !Blocks.TryGetValue(_counter, out StoneBlock? block))
+        {
+            return;
+        }
+        // The counter slides in from outside the screen, so its container tells where it belongs.
+        Vector2 corner = TableView.ToStage(_counter, _counter.GetParent<Control>().GlobalPosition);
+        Vector2 middle = corner + _counter.Size / 2f;
+        block.Place(middle, Radius, corner);
+        _number!.PivotOffset = _number.Size / 2f;
+        _number.Scale = TableView.Lying(1f, middle.Y);
     }
 
     // Runs before the vanilla body, which ends with a RefreshLabel() that sets the ring.
@@ -175,13 +194,8 @@ internal static class EnergyPatches
         {
             return;
         }
-        // The counter slides in from outside the screen, so its container tells where it belongs.
-        Vector2 corner = TableView.ToStage(__instance, __instance.GetParent<Control>().GlobalPosition);
-        Vector2 middle = corner + __instance.Size / 2f;
-        block.Place(middle, Radius, corner);
-        _number = ____label;
-        _number.PivotOffset = _number.Size / 2f;
-        _number.Scale = TableView.Lying(1f, middle.Y);
+        (_counter, _number) = (__instance, ____label);
+        Lay();
 
         PlayerCombatState state = ____player.PlayerCombatState!;
         // Energy can exceed the maximum, so the ring grows with it.

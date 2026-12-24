@@ -64,8 +64,11 @@ internal static class FarSide
 
     private static void Update(NGlobalUi ui, GoldCard gold, TableThings things, float delta)
     {
-        bool isMapOpen = ui.MapScreen.IsOpen && ActiveScreenContext.Instance.IsCurrent(ui.MapScreen);
+        TablePan.Update(ui, delta);
+        CardSpread.Update();
+        bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
         bool isOnTable = isMapOpen
+            || CardSpread.IsShown
             || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room) && ActiveScreenContext.Instance.IsCurrent(room));
         if (isOnTable)
         {

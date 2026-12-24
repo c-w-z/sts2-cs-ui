@@ -15,6 +15,28 @@ internal static class TableView
     private const float Horizon = -4000f;
     private const float Camera = 4200f;
 
+    private static float _pan;
+
+    /// <summary>How far the table is moved to the left, in its units.</summary>
+    public static float Pan
+    {
+        get => _pan;
+        set
+        {
+            if (_pan != value)
+            {
+                _pan = value;
+                Skin.SetPan(value);
+            }
+        }
+    }
+
+    /// <summary>How far something on the table is moved sideways on the screen, at a stage row.</summary>
+    public static float PanAt(float row) => -_pan / UnitAt(row);
+
+    /// <summary>One pixel on the screen in units of the table, at a stage row.</summary>
+    public static float UnitAt(float row) => DepthAt(row, 0f) / Focal;
+
     public static float DepthAt(float y, float height) => Focal * (Camera - height) / (y - Horizon);
 
     public static float RowAt(float depth, float height) => Horizon + Focal * (Camera - height) / depth;

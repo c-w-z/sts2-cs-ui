@@ -56,7 +56,33 @@ internal static class PileBlocks
     }
 
     /// <summary>Where the cards of a pile come from and go to. Null where there is no block for it.</summary>
-    public static Vector2? MiddleOf(PileType type) => Piles.Find(pile => pile.Type == type)?.Middle;
+    public static Vector2? MiddleOf(PileType type) => Piles.Find(pile => pile.Type == type) is { } pile
+        ? pile.Middle + new Vector2(TablePan.HandShift, 0f)
+        : null;
+
+    /// <summary>Fits the blocks to their places, which move with the table.</summary>
+    public static void Lay()
+    {
+        foreach (Pile pile in Piles)
+        {
+            if (pile.Button.IsInsideTree())
+            {
+                Lay(pile);
+            }
+        }
+    }
+
+    private static void Lay(Pile pile)
+    {
+        NCombatCardPile button = pile.Button;
+        Vector2 stage = pile.Middle + new Vector2(TablePan.HandShift, 0f) - button.GetViewportRect().Size / 2f;
+        Rect2 disc = pile.Block.Place(stage, Radius, stage - button.Size / 2f);
+        Vector2 lying = TableView.Lying(1f, stage.Y);
+        pile.Glyph.Position = (button.Size - pile.Glyph.Size) / 2f;
+        pile.Glyph.Scale = lying;
+        pile.Count.Position = new Vector2(button.Size.X / 2f, disc.End.Y - stage.Y + button.Size.Y / 2f) - PlateSize / 2f;
+        pile.Count.Scale = lying;
+    }
 
     /// <summary>Runs every frame of a fight.</summary>
     public static void Update()
@@ -187,14 +213,7 @@ internal static class PileBlocks
         pile.Middle = new Vector2(isLeft ? corner.X : view.X - corner.X, view.Y - corner.Y);
         show = pile.Middle - button.Size / 2f;
         hide = show + new Vector2(isLeft ? -HiddenBy.X : HiddenBy.X, HiddenBy.Y);
-
-        Vector2 stage = pile.Middle - view / 2f;
-        Rect2 disc = pile.Block.Place(stage, Radius, stage - button.Size / 2f);
-        Vector2 lying = TableView.Lying(1f, stage.Y);
-        pile.Glyph.Position = (button.Size - pile.Glyph.Size) / 2f;
-        pile.Glyph.Scale = lying;
-        pile.Count.Position = new Vector2(button.Size.X / 2f, disc.End.Y - stage.Y + button.Size.Y / 2f) - PlateSize / 2f;
-        pile.Count.Scale = lying;
+        Lay(pile);
     }
 
     [HarmonyPostfix]

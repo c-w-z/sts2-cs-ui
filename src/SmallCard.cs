@@ -47,6 +47,7 @@ internal sealed class SmallCard
     private float _lift;
     private bool _hasBorder;
     private Vector2? _at;
+    private Vector2 _slide;
 
     public bool IsHeld { get; set; }
 
@@ -54,7 +55,7 @@ internal sealed class SmallCard
     public Vector2 Place { get; private set; }
 
     /// <summary>The place below the card, in line with its left side, while it is held up.</summary>
-    public Vector2 BelowHeld => HeldPlace + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
+    public Vector2 BelowHeld => HeldPlace + _slide + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
 
     private Vector2 HeldPlace => Place with { Y = Mathf.Max(Place.Y, HeldTop + Size.Y * LiftedScale / 2f) };
 
@@ -157,29 +158,32 @@ internal sealed class SmallCard
         _name.SetTextAutoSize("");
     }
 
-    /// <summary>Lays the card at a place on the screen, or holds it up there.</summary>
+    /// <summary>Lays the card at a place on the table where it rests, or holds it up there. The place is on the screen.</summary>
     public void Lie(Vector2 at, float scale, float delta)
     {
         Place = at;
+        _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), 0f);
         if (IsHeld)
         {
             _at = _lift < 1f ? HeldPlace : _at;
             _lift = 1f;
             _holder.ZIndex = 2;
-            Carry(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
+            SetBorder(true);
+            MoveTo(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
             return;
         }
         SetBorder(false);
         _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
         _lift = _lift < LandedLimit ? 0f : _lift;
         _holder.ZIndex = _lift > 0f ? 1 : 0;
-        Vector2 stage = TableView.ToStage(_holder, at);
+        Vector2 stage = TableView.ToStage(_holder, at + _slide);
         MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }
 
     /// <summary>Moves a card that is picked up.</summary>
     public void Carry(Vector2 at, Vector2 scale, float shear, float delta)
     {
+        _slide = Vector2.Zero;
         SetBorder(true);
         MoveTo(at, scale, shear, delta);
     }
@@ -201,7 +205,7 @@ internal sealed class SmallCard
         _holder.PivotOffset = Size / 2f;
         _holder.Scale = scale;
         Transform2D parent = _holder.GetParent<CanvasItem>().GetGlobalTransform();
-        _holder.Position = parent.AffineInverse() * _at.Value - Size / 2f;
+        _holder.Position = parent.AffineInverse() * (_at.Value + _slide) - Size / 2f;
         TableView.Shear(_holder, shear, Size.Y / 2f);
         if (isRedrawn)
         {

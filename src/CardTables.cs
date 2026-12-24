@@ -181,7 +181,7 @@ internal static class CardTables
     [HarmonyPatch(typeof(NCardsViewScreen), "ConnectSignals")]
     private static void AfterView(NCardsViewScreen __instance)
     {
-        LayTable(__instance);
+        CardSpread.Lay(__instance);
         PrintLabels(__instance);
     }
 
@@ -195,7 +195,7 @@ internal static class CardTables
     private static void AfterPile(NCardPileScreen __instance)
     {
         __instance.GetNode<CanvasItem>("Background").SelfModulate = Colors.Transparent;
-        LayTable(__instance);
+        CardSpread.Lay(__instance);
         PrintLabels(__instance);
     }
 

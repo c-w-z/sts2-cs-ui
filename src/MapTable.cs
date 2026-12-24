@@ -38,6 +38,7 @@ internal static class MapTable
 
     private static Vector2 _laidAt;
     private static Vector2 _laidView;
+    private static float _laidPan;
 
     private static float DepthOf(float y, Vector2 view) => NearDepth + (view.Y - y) * Unit;
 
@@ -45,7 +46,7 @@ internal static class MapTable
     public static Vector2 ToScreen(Vector2 flat, Vector2 view)
     {
         float depth = DepthOf(flat.Y, view);
-        return new Vector2((flat.X - view.X / 2f) * Unit * TableView.Focal / depth, 0f)
+        return new Vector2(((flat.X - view.X / 2f) * Unit - TableView.Pan) * TableView.Focal / depth, 0f)
             + new Vector2(view.X / 2f, TableView.RowAt(depth, 0f) + view.Y / 2f);
     }
 
@@ -53,7 +54,7 @@ internal static class MapTable
     {
         float depth = TableView.DepthAt(screen.Y - view.Y / 2f, 0f);
         return new Vector2(
-            (screen.X - view.X / 2f) * depth / TableView.Focal / Unit + view.X / 2f,
+            ((screen.X - view.X / 2f) * depth / TableView.Focal + TableView.Pan) / Unit + view.X / 2f,
             view.Y - (depth - NearDepth) / Unit);
     }
 
@@ -74,9 +75,10 @@ internal static class MapTable
     private static void AfterProcess(NMapScreen __instance, Control ____mapContainer)
     {
         Vector2 view = __instance.GetViewportRect().Size;
-        if (__instance.IsVisibleInTree() && (____mapContainer.Position != _laidAt || view != _laidView))
+        if (__instance.IsVisibleInTree()
+            && (____mapContainer.Position != _laidAt || view != _laidView || TableView.Pan != _laidPan))
         {
-            (_laidAt, _laidView) = (____mapContainer.Position, view);
+            (_laidAt, _laidView, _laidPan) = (____mapContainer.Position, view, TableView.Pan);
             foreach (NMapPoint point in Flat.Keys)
             {
                 Lay(point);
@@ -115,6 +117,7 @@ internal static class MapTable
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
     private static void AfterReady(NMapScreen __instance, NMapMarker ____marker)
     {
+        TablePan.Listen(__instance);
         void Update()
         {
             if (____marker.IsVisibleInTree())

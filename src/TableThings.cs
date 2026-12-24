@@ -26,6 +26,7 @@ internal sealed class TableThings
     private readonly PlayerToken _token;
     private readonly List<CanvasItem> _hidden = new();
     private bool _isOnTable;
+    private float _pan;
 
     public TableThings(NGlobalUi ui)
     {
@@ -77,6 +78,12 @@ internal sealed class TableThings
     {
         _token.IsShown = isMapOpen;
         _token.Update();
+        if (_pan != TableView.Pan)
+        {
+            _pan = TableView.Pan;
+            _deck.Place();
+            _map.Place();
+        }
     }
 
     private void Place()
@@ -169,13 +176,14 @@ internal sealed class TableThing
         float unit = depth / TableView.Focal;
         float far = TableView.RowAt(depth + _extent.Y, _height);
         float near = TableView.RowAt(depth - _extent.Y, 0f);
-        Rect2 body = new(_place.X - _extent.X / unit, far, _extent.X * 2f / unit, near - far);
+        float x = _place.X * unit - TableView.Pan;
+        Rect2 body = new((x - _extent.X) / unit, far, _extent.X * 2f / unit, near - far);
         Rect2 area = body.Grow(Margin);
         _button.Position = body.Position + view / 2f - _button.GetParent<Control>().GlobalPosition;
         _button.Size = body.Size;
         _material.SetShaderParameter("origin", area.Position);
         _material.SetShaderParameter("size", area.Size);
-        _material.SetShaderParameter("footprint", new Vector4(_place.X * unit, depth, _extent.X, _extent.Y));
+        _material.SetShaderParameter("footprint", new Vector4(x, depth, _extent.X, _extent.Y));
         _material.SetShaderParameter("height", _height);
         _thing.Size = area.Size;
         _thing.Position = area.Position + view / 2f - _button.GlobalPosition - _holder.Position;
@@ -202,6 +210,7 @@ internal sealed class PlayerToken
     private readonly TextureRect _picture;
     private readonly Label _number;
     private Vector2 _view;
+    private float _pan;
     private Player? _player;
     private float _health = -1f;
 
@@ -266,9 +275,10 @@ internal sealed class PlayerToken
             _block.Material.SetShaderParameter("health_color", HealthBarPatches.Coral);
         }
         Vector2 view = _holder.GetViewportRect().Size;
-        if (view != _view)
+        if (view != _view || _pan != TableView.Pan)
         {
             _view = view;
+            _pan = TableView.Pan;
             Place();
         }
         float health = _player.Creature.CurrentHp / Mathf.Max(_player.Creature.MaxHp, 1f);
@@ -287,8 +297,9 @@ internal sealed class PlayerToken
     private void Place()
     {
         Vector2 middle = _view / 2f;
-        Rect2 disc = _block.Place(Top, Radius, Top - new Vector2(Radius, Radius));
-        _holder.Position = middle + Top - new Vector2(Radius, Radius);
+        Vector2 top = Top + new Vector2(TableView.PanAt(Top.Y), 0f);
+        Rect2 disc = _block.Place(top, Radius, top - new Vector2(Radius, Radius));
+        _holder.Position = middle + top - new Vector2(Radius, Radius);
         _holder.Size = new Vector2(Radius * 2f, disc.End.Y - Top.Y + Radius);
         _picture.Scale = TableView.Lying(1f, Top.Y);
         _picture.Position = new Vector2(Radius, Radius) - _picture.Size * _picture.Scale / 2f;

@@ -126,7 +126,8 @@ internal static class CreatureBases
         }
     }
 
-    private static void MarkDirty() => _isDirty = true;
+    /// <summary>Call this after moving creatures.</summary>
+    public static void MarkDirty() => _isDirty = true;
 
     /// <summary>Puts every block under its creature's feet, with discs as large as their neighbors allow.</summary>
     private static void Arrange()
