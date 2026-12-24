@@ -19,8 +19,6 @@ internal static class MapTable
 {
     // One vanilla pixel in units of the table.
     private const float Unit = 0.85f;
-    private const float NearDepth = 5713f;
-    private const float EdgeRow = -448f;
 
     // Vanilla scrolls until the end of the map is in the middle of the screen. Here the end comes to rest at the far edge.
     private const float VanillaLimit = 1800f;
@@ -41,25 +39,24 @@ internal static class MapTable
     private const float Reach = 10000f;
 
     private static readonly Dictionary<NMapPoint, (Vector2 Position, Vector2 Scale)> Flat = new();
-    private static readonly float EdgeDepth = TableView.DepthAt(EdgeRow, 0f);
 
     private static Vector2 _laidAt;
     private static Vector2 _laidView;
     private static float _laidPan;
 
-    private static float DepthOf(float y, Vector2 view) => NearDepth + (view.Y - y) * Unit;
+    private static float DepthOf(float y, Vector2 view) => TableView.NearDepth + (view.Y - y) * Unit;
 
     /// <summary>From a position on the flat map to the one on the table, both on the screen.</summary>
     public static Vector2 ToScreen(Vector2 flat, Vector2 view)
     {
         float depth = DepthOf(flat.Y, view);
-        float past = depth - EdgeDepth;
+        float past = depth - TableView.FarEdgeDepth;
         if (past <= 0f)
         {
             return ToScreen(flat.X, depth, 0f, view);
         }
         float turn = Mathf.Min(past / Bend, LastTurn);
-        Vector2 bent = ToScreen(flat.X, EdgeDepth + Bend * Mathf.Sin(turn), Bend * (Mathf.Cos(turn) - 1f), view);
+        Vector2 bent = ToScreen(flat.X, TableView.FarEdgeDepth + Bend * Mathf.Sin(turn), Bend * (Mathf.Cos(turn) - 1f), view);
         return bent - new Vector2(0f, Mathf.Max(past - LastTurn * Bend, 0f) * 0.5f);
     }
 
@@ -70,10 +67,10 @@ internal static class MapTable
     /// <summary>Pointers behind the edge of the table count as being on it.</summary>
     public static Vector2 ToFlat(Vector2 screen, Vector2 view)
     {
-        float depth = TableView.DepthAt(Mathf.Max(screen.Y - view.Y / 2f, EdgeRow), 0f);
+        float depth = TableView.DepthAt(Mathf.Max(screen.Y - view.Y / 2f, TableView.FarEdge), 0f);
         return new Vector2(
             ((screen.X - view.X / 2f) * depth / TableView.Focal + TableView.Pan) / Unit + view.X / 2f,
-            view.Y - (depth - NearDepth) / Unit);
+            view.Y - (depth - TableView.NearDepth) / Unit);
     }
 
     [HarmonyPostfix]
@@ -143,7 +140,7 @@ internal static class MapTable
         Vector2 foot = origin + flat * new Vector2(marker.Size.X / 2f, marker.Size.Y);
         flat.Origin += ToScreen(foot, _laidView) - foot;
         RenderingServer.CanvasItemSetTransform(marker.GetCanvasItem(), flat);
-        RenderingServer.CanvasItemSetVisible(marker.GetCanvasItem(), DepthOf(foot.Y, _laidView) < EdgeDepth);
+        RenderingServer.CanvasItemSetVisible(marker.GetCanvasItem(), DepthOf(foot.Y, _laidView) < TableView.FarEdgeDepth);
     }
 
     [HarmonyPostfix]
@@ -236,43 +233,4 @@ internal static class MapTable
             }
         }
     }
-}
-
-/// <summary>Drawings lie on the sheet. The pen draws where the pointer touches it.</summary>
-[HarmonyPatch]
-internal static class MapInk
-{
-    private static readonly Shader Ink = Skin.LoadShader("map_drawing");
-
-    [HarmonyPatch]
-    private static class Pen
-    {
-        private static IEnumerable<MethodBase> TargetMethods() =>
-        [
-            AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.BeginLineLocal)),
-            AccessTools.Method(typeof(NMapDrawings), nameof(NMapDrawings.UpdateCurrentLinePositionLocal)),
-        ];
-
-        private static void Prefix(NMapDrawings __instance, ref Vector2 position)
-        {
-            Transform2D sheet = __instance.GetGlobalTransform();
-            position = sheet.AffineInverse() * MapTable.ToFlat(sheet * position, __instance.GetViewportRect().Size);
-        }
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMapDrawings), nameof(NMapDrawings._Ready))]
-    private static void AfterReady(NMapDrawings __instance) => __instance.ChildEnteredTree += player =>
-    {
-        TextureRect drawing = player.GetNode<TextureRect>("DrawViewportTextureRect");
-        ShaderMaterial material = new() { Shader = Ink };
-        drawing.Material = material;
-        void Fit()
-        {
-            material.SetShaderParameter("size", drawing.Size);
-            material.SetShaderParameter("view", drawing.GetViewportRect().Size);
-        }
-        drawing.Resized += Fit;
-        drawing.Ready += Fit;
-    };
 }

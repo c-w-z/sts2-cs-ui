@@ -187,7 +187,7 @@ internal static class CardTables
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NDeckViewScreen), nameof(NDeckViewScreen._Ready))]
-    private static void BeforeDeck(NDeckViewScreen __instance) => CardSpread.PinSortButtons(__instance);
+    private static void BeforeDeck(NDeckViewScreen __instance) => SortPills.PinAboveTable(__instance);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardPileScreen), nameof(NCardPileScreen._Ready))]

@@ -51,7 +51,7 @@ dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 ```
 
 图形由 `shaders/` 里的 shader 绘制，少数图标是 `art/` 里的授权素材，编译时都嵌入 DLL，不需要 PCK。
-桌上所有东西共用一个视角，参数在 `shaders/table_view.gdshaderinc` 和 `src/TableView.cs` 里各有一份，修改时要保持一致。
+桌上所有东西共用一个视角，参数在 `shaders/table_view.gdshaderinc` 和 `src/Table/TableView.cs` 里各有一份，修改时要保持一致。
 
 ## 开发
 

@@ -71,7 +71,16 @@
 
 - 只改外观，不改玩法。原版节点、点击、手柄焦点、快捷键、说明框都要保留
 - 用 Harmony patch。需要在原版 `_Ready` 之前换好的东西用 Prefix，其余用 Postfix。私有字段用 `____name` 注入
-- 每个页面一个 `src/<Page>.cs`，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载
+- `src/` 按用途分文件夹，命名空间都是 `CsUi`：
+  - `Common/`：纸、按钮、性相方块、小卡、窗口、配色等共用组件
+  - `Table/`：视角、桌子的滑动、摊开的牌、桌上的金币、药水、遗物和状态
+  - `Cards/`：卡面、手牌、出牌、选牌和查看牌的页面
+  - `Combat/`：镜头、角色底座、牌堆、能量、血条
+  - `Map/`：长地图
+  - `Rooms/`：商店、休息处、宝箱、事件、奖励
+  - `Menus/`：主菜单、设置、弹窗、角色选择
+  - `Records/`：时间线、解锁、结局、每日挑战等记录页面
+- 每个页面一个文件，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载。文件名就是里面主要的类名；一个文件管几件不相关的事时就拆开
 - 图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体
 - Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`

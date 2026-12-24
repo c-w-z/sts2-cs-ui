@@ -13,6 +13,10 @@ namespace CsUi;
 internal static class SortPills
 {
     private const float Height = 34f;
+
+    // The top of the row of buttons above cards on the table. The relics are above it outside of fights and the map.
+    private const float Top = 14f;
+    private const float TopBelowRelics = 160f;
     private const float Pad = 16f;
     private const float ArrowSize = 22f;
     private const int Gap = 8;
@@ -21,6 +25,22 @@ internal static class SortPills
     private static readonly Color Faded = new("6f8686");
     private static readonly Color Marked = new("8fd3d3");
     private static readonly Color LitInk = new("128a97");
+
+    /// <summary>
+    /// Vanilla scrolls the sort buttons with the cards. Here they stay above the table. Call this before the _Ready of the
+    /// screen.
+    /// </summary>
+    public static void PinAboveTable(Control screen)
+    {
+        Control buttons = screen.GetNode<Control>("CardGrid/ScrollContainer/SortingOptions");
+        buttons.Reparent(screen, keepGlobalTransform: false);
+        float height = buttons.OffsetBottom - buttons.OffsetTop;
+        buttons.OffsetTop = FarSide.IsOnTable ? Top : TopBelowRelics;
+        buttons.OffsetBottom = buttons.OffsetTop + height;
+        buttons.OffsetLeft = buttons.OffsetRight = 0f;
+        buttons.MouseFilter = Control.MouseFilterEnum.Ignore;
+        buttons.GetNode<CanvasItem>("SortingBg").Visible = false;
+    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardViewSortButton), nameof(NCardViewSortButton._Ready))]
