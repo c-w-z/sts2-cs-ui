@@ -8,12 +8,21 @@ using MegaCrit.Sts2.Core.Timeline;
 
 namespace CsUi;
 
-/// <summary>Columns of prints on the table. Each era has a line of ink and its own coloured seal.</summary>
+/// <summary>
+/// Columns of prints on a chart of the night, which faces the player and follows the timeline. Each era is a bright branch
+/// in its own color that grows from its seal.
+/// </summary>
 [HarmonyPatch]
 internal static class TimelineAtlas
 {
     private static readonly Shader Frame = Skin.LoadShader("epoch_print");
     private static readonly Color[] Inks = [new("18c1d0"), new("e7ca20"), new("f2606a"), new("a77af8"), new("68ddb2"), new("f3954b")];
+
+    // From the seal of an era to its topmost print, and from there to the end of the branch.
+    private const float SlotPitch = 112f;
+    private const float BranchEnd = 44f;
+    private const float BranchWidth = 3.5f;
+    private const float CapHalfWidth = 13f;
 
     private static Color Ink(EpochEra era) => Inks[(uint)era % Inks.Length];
 
@@ -21,7 +30,7 @@ internal static class TimelineAtlas
     [HarmonyPatch(typeof(NTimelineScreen), nameof(NTimelineScreen._Ready))]
     private static void LayAtlas(NTimelineScreen __instance)
     {
-        Backdrop.LayTable(__instance);
+        HangChart(__instance);
         __instance.GetNode<CanvasItem>("BgColorOverlay").Hide();
         __instance.GetNode<CanvasItem>("StarsFg").Hide();
         __instance.GetNode<CanvasItem>("StarsBg").Hide();
@@ -30,11 +39,33 @@ internal static class TimelineAtlas
         {
             line.Modulate = new Color("a88c5c");
         }
+        __instance.GetNode<CanvasItem>("LeftGradient").Modulate = Colors.Black;
+        __instance.GetNode<CanvasItem>("RightGradient").Modulate = Colors.Black;
         RichTextLabel reminder = __instance.GetNode<RichTextLabel>("%EpochReminderText/ReminderLabel");
         SettingsWindow.PrintLight(reminder, Aspects.NumberColor);
         Control reminderRow = reminder.GetParent<Control>();
         reminderRow.OffsetTop = -66f;
         reminderRow.OffsetBottom = -26f;
+    }
+
+    private static void HangChart(NTimelineScreen screen)
+    {
+        ShaderMaterial material = new() { Shader = Skin.LoadShader("star_chart") };
+        ColorRect chart = new() { Name = "CsUiChart", Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
+        screen.AddChild(chart);
+        screen.MoveChild(chart, 0);
+        chart.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        Control timeline = screen.GetNode<Control>("SlotsContainer/WhatsZoomed/WhatsMoved");
+        Control line = timeline.GetNode<Control>("LineMask/LineContainer");
+        void Follow()
+        {
+            material.SetShaderParameter("size", chart.Size);
+            material.SetShaderParameter("moved", timeline.GlobalPosition.X);
+            material.SetShaderParameter("base", line.GlobalPosition.Y);
+        }
+        timeline.ItemRectChanged += Follow;
+        chart.Resized += Follow;
+        Follow();
     }
 
     [HarmonyPostfix]
@@ -56,15 +87,18 @@ internal static class TimelineAtlas
         ____name.CustomMinimumSize = ____year.CustomMinimumSize = new Vector2(162f, 60f);
         Paper.PrintTitle(____name, SettingsWindow.Title);
         Paper.PrintTitle(____year, SettingsWindow.Text);
-        // A thread running up from the station through all its prints.
+        // The branch runs up behind the prints and ends in a short bar.
         __instance.Draw += () =>
         {
             Vector2 station = new(81f, __instance.Size.Y - 24f);
             // The first slot still has its pre-layout position on the frame the column is drawn.
             int slots = __instance.GetChildCount() - 1;
-            Vector2 first = station - Vector2.Down * (slots * 112f - 26f);
-            __instance.DrawLine(station, first, new Color(tint, 0.65f), 1.5f, true);
-            __instance.DrawArc(station, 32f, 0f, Mathf.Tau, 64, new Color(tint, 0.85f), 1.5f, true);
+            Vector2 end = station + Vector2.Up * (slots * SlotPitch + BranchEnd);
+            Vector2 cap = Vector2.Right * CapHalfWidth;
+            __instance.DrawLine(station, end, new Color(tint, 0.14f), BranchWidth * 4f, true);
+            __instance.DrawLine(station, end, tint, BranchWidth, true);
+            __instance.DrawLine(end - cap, end + cap, tint, BranchWidth, true);
+            __instance.DrawArc(station, 32f, 0f, Mathf.Tau, 64, tint, 2f, true);
         };
         __instance.Resized += __instance.QueueRedraw;
         __instance.ChildOrderChanged += __instance.QueueRedraw;
