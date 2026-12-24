@@ -18,6 +18,11 @@ internal static class MainColor
 
     public static Color Of(Texture2D icon)
     {
+        // Icons that another mod makes at runtime have no path.
+        if (icon.ResourcePath.Length == 0)
+        {
+            return Measure(icon);
+        }
         if (!Known.TryGetValue(icon.ResourcePath, out Color color))
         {
             color = Measure(icon);

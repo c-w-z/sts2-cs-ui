@@ -8,6 +8,7 @@ internal static class Skin
 {
     public static readonly Color Ink = new("080d11");
 
+    public static readonly Shader Aspect = LoadShader("aspect");
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
     public static readonly Shader CardSlot = LoadShader("card_slot");

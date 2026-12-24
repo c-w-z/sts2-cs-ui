@@ -1,5 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.Core.Localization.Fonts;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
@@ -20,13 +21,13 @@ internal sealed class SmallCard
     // Match small_card.gdshader.
     public static readonly Vector2 Size = new(92f, 134f);
     public static readonly Vector2 PrintMiddle = new(46f, 43f);
-    private const float Margin = 10f;
+    private const float Margin = 16f;
 
     public const float LiftedScale = 1.35f;
     private const float TipGap = 8f;
 
-    // Held cards stay below the top bar.
-    private const float HeldTop = 86f;
+    // Held cards stay below the top bar, with their border.
+    private const float HeldTop = 95f;
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
     private const int NameSize = 22;
@@ -37,12 +38,14 @@ internal sealed class SmallCard
     private const float MoveSpeed = 16f;
 
     private static readonly Color NameColor = new("1c1a16");
+    private static readonly StringName Border = "border";
 
     private readonly Control _holder;
     private readonly ColorRect _face;
     private readonly ShaderMaterial _material;
     private readonly MegaLabel _name;
     private float _lift;
+    private bool _hasBorder;
     private Vector2? _at;
 
     public bool IsHeld { get; set; }
@@ -123,9 +126,10 @@ internal sealed class SmallCard
             _at = _lift < 1f ? HeldPlace : _at;
             _lift = 1f;
             _holder.ZIndex = 2;
-            MoveTo(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
+            Carry(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
             return;
         }
+        SetBorder(false);
         _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
         _lift = _lift < LandedLimit ? 0f : _lift;
         _holder.ZIndex = _lift > 0f ? 1 : 0;
@@ -133,7 +137,23 @@ internal sealed class SmallCard
         MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }
 
-    public void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)
+    /// <summary>Moves a card that is picked up.</summary>
+    public void Carry(Vector2 at, Vector2 scale, float shear, float delta)
+    {
+        SetBorder(true);
+        MoveTo(at, scale, shear, delta);
+    }
+
+    private void SetBorder(bool hasBorder)
+    {
+        if (_hasBorder != hasBorder)
+        {
+            _hasBorder = hasBorder;
+            _material.SetShaderParameter(Border, hasBorder ? NCardHighlight.playableColor : Colors.Transparent);
+        }
+    }
+
+    private void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)
     {
         _at = _at?.Lerp(at, 1f - Mathf.Exp(-MoveSpeed * delta)) ?? at;
         bool isRedrawn = _holder.Size != Size || _holder.Scale != scale;

@@ -9,9 +9,13 @@ uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
 uniform int pattern = 0;
 // 1.0 for an empty place, where a card can lie.
 uniform float empty = 0.0;
+// Around cards that are picked up, like the highlight of the cards in the hand.
+uniform vec4 border : source_color = vec4(0.0);
 
 const vec2 CARD = vec2(92.0, 134.0);
-const float MARGIN = 10.0;
+const float MARGIN = 16.0;
+const float RIM = 2.4;
+const float BORDER = 5.0;
 const float PRINT_BOTTOM = 86.0;
 
 const vec3 PAPER = vec3(0.965, 0.945, 0.87);
@@ -50,7 +54,10 @@ void fragment() {
 		over(result, INK, 0.5 * fill(card, aa));
 		over(result, GLOW * vec3(0.55, 0.75, 0.8), 0.6 * line(card + 1.0, 0.8, aa));
 	} else {
-		over(result, vec3(0.0), 0.35 * fill(box(p - middle - vec2(2.0, 3.5), middle, 5.0), aa * 2.0));
+		over(result, vec3(0.0), 0.75 * (1.0 - smoothstep(-3.0, 7.0, box(p - middle - vec2(5.0, 6.0), middle, 5.0))));
+		over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));
+		over(result, border.rgb, border.a * fill(card - RIM - BORDER, aa));
+		over(result, INK, fill(card - RIM, aa));
 		over(result, mix(PAPER, print(p, aa), fill(p.y - PRINT_BOTTOM, aa)), fill(card, aa));
 	}
 	COLOR = result * modulate_color;

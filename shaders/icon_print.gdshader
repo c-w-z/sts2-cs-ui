@@ -3,12 +3,20 @@ shader_type canvas_item;
 // Prints a painted icon in flat tones on a card of one color: ink, a shade and a tint of the card's color, and bare paper.
 uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
 
+// Shrinks the icon around a point, to leave room for the border of the tile behind it.
+uniform float inset = 1.0;
+uniform vec2 middle = vec2(0.0);
+
 // Set by vanilla on relics.
 uniform float pulse = 0.0;
 uniform float is_used = 0.0;
 
 const vec3 INK = vec3(0.035, 0.05, 0.07);
 const vec3 PAPER = vec3(0.985, 0.965, 0.9);
+
+void vertex() {
+	VERTEX = mix(middle, VERTEX, inset);
+}
 
 void fragment() {
 	vec4 source = COLOR;

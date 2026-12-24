@@ -315,7 +315,7 @@ internal sealed class PotionDrag : TableDrag
         SmallCard card = PotionCards.CardOf(Holder);
         if (creature != null)
         {
-            card.MoveTo(
+            card.Carry(
                 CardSlots.CardPositionOf(creature),
                 CardSlots.LyingInWindow(creature, SlotScale),
                 CardSlots.ShearOf(creature),
@@ -323,7 +323,7 @@ internal sealed class PotionDrag : TableDrag
         }
         else
         {
-            card.MoveTo(Pointer, Vector2.One * SmallCard.LiftedScale, 0f, delta);
+            card.Carry(Pointer, Vector2.One * SmallCard.LiftedScale, 0f, delta);
         }
     }
 
