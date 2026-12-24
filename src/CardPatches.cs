@@ -12,7 +12,8 @@ namespace CsUi;
 
 /// <summary>
 /// Paper cards: a flat color print on top, title and text in ink on paper below. The print color shows the card type
-/// and the tint at the foot shows the rarity. Ancient cards keep the vanilla layout.
+/// and the tint at the foot shows the rarity. Ancient cards, and cards whose whole face another mod replaces, keep the
+/// vanilla layout.
 /// </summary>
 [HarmonyPatch(typeof(NCard))]
 internal static class CardPatches
@@ -20,9 +21,6 @@ internal static class CardPatches
     // Card space: the origin is the card center and the vanilla card is 300x422. Paper cards are 270 wide, close to the
     // proportions of a Cultist Simulator card. The portrait reaches a little under the paper around the frame's window.
     private static readonly Rect2 PortraitRect = new(-132f, -207f, 264f, 208f);
-
-    // Vanilla places the enchantment tab for the wider card.
-    private static readonly Vector2 EnchantmentShift = new(15f, 0f);
 
     private static readonly Layout Paper = new()
     {
@@ -32,6 +30,7 @@ internal static class CardPatches
         Text = new Rect2(-122f, 46f, 244f, 130f),
         TextSize = 23,
         PlaqueY = 173f,
+        LockY = -199f,
         Cost = new Vector2(-150f, -228f),
         Star = new Vector2(-152f, -180f),
         TextMaterial = Skin.InkText,
@@ -47,6 +46,7 @@ internal static class CardPatches
         Text = new Rect2(-122f, 37f, 243f, 136f),
         TextSize = 21,
         PlaqueY = 1f,
+        LockY = -175f,
         Cost = new Vector2(-166f, -227f),
         CostOutline = 16,
         Star = new Vector2(-186f, -189f),
@@ -66,6 +66,7 @@ internal static class CardPatches
         public required Rect2 Text { get; init; }
         public required int TextSize { get; init; }
         public required float PlaqueY { get; init; }
+        public required float LockY { get; init; }
         public required Vector2 Cost { get; init; }
         public int CostOutline { get; init; }
         public required Vector2 Star { get; init; }
@@ -95,62 +96,27 @@ internal static class CardPatches
 
         TextureRect highlight = __instance.GetNode<TextureRect>("%Highlight");
         highlight.PivotOffset = highlight.Size / 2f;
-        __instance.GetNode<Control>("%Enchantment").Position += EnchantmentShift;
+
+        // Full-art mods hide the portrait, some of them long after Reload(). Deferred, because Reload() itself toggles
+        // the portrait before it settles.
+        portrait.VisibilityChanged += () =>
+        {
+            if (IsPaper(__instance) != WantsPaper(__instance))
+            {
+                Callable.From(() => SyncLayout(__instance)).CallDeferred();
+            }
+        };
     }
 
+    // Runs after other mods, so that a face replaced during Reload() is already in place.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
     [HarmonyPatch("Reload")]
-    private static void AfterReload(
-        NCard __instance,
-        MegaLabel ____titleLabel,
-        MegaRichTextLabel ____descriptionLabel,
-        MegaLabel ____energyLabel,
-        NinePatchRect ____typePlaque,
-        TextureRect ____frame,
-        TextureRect ____portrait,
-        TextureRect ____portraitBorder,
-        TextureRect ____banner,
-        TextureRect ____energyIcon,
-        TextureRect ____starIcon)
+    private static void AfterReload(NCard __instance)
     {
-        CardModel? model = __instance.Model;
-        if (model == null || !__instance.IsNodeReady())
+        if (__instance.Model != null && __instance.IsNodeReady())
         {
-            return;
-        }
-        bool ancient = model.Rarity == CardRarity.Ancient;
-        Layout layout = ancient ? Vanilla : Paper;
-
-        Place(____titleLabel, layout.Title);
-        ____titleLabel.MaxFontSize = layout.TitleSize;
-        ____titleLabel.Material = layout.TextMaterial;
-        SetOutline(____titleLabel, layout.TitleOutline, layout.ShadowColor);
-
-        Place(____descriptionLabel, layout.Text);
-        ____descriptionLabel.MaxFontSize = layout.TextSize;
-        ____descriptionLabel.Material = layout.TextMaterial;
-        ____descriptionLabel.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
-
-        SetOutline(____energyLabel, layout.CostOutline, layout.ShadowColor);
-        ____energyIcon.Position = layout.Cost;
-        ____starIcon.Position = layout.Star;
-        ____typePlaque.Position = ____typePlaque.Position with { Y = layout.PlaqueY };
-        __instance.CardHighlight.Scale = new Vector2(layout.WidthScale, 1f);
-        __instance.GetNode<Control>("CardContainer/Shadow").Scale = new Vector2(layout.WidthScale, 1f);
-
-        if (ancient)
-        {
-            ____energyIcon.Material = null;
-            return;
-        }
-        ____portraitBorder.Visible = false;
-        ____banner.Visible = false;
-        ____frame.Material = FrameFor(model.Rarity);
-        ____energyIcon.Texture = Skin.BlankSquare;
-        ____energyIcon.Material = Skin.CostPill;
-        if (__instance.Visibility == ModelVisibility.Visible)
-        {
-            ____portrait.Material = PortraitFor(model.Type);
+            ApplyLayout(__instance);
         }
     }
 
@@ -158,20 +124,94 @@ internal static class CardPatches
     [HarmonyPatch("UpdatePortrait")]
     private static void AfterUpdatePortrait(NCard __instance, TextureRect ____frame)
     {
-        if (__instance.Model is { Rarity: not CardRarity.Ancient })
+        if (WantsPaper(__instance))
         {
             ____frame.Texture = Skin.BlankCard;
         }
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch("UpdateTypePlaque")]
-    private static void AfterUpdateTypePlaque(NCard __instance, NinePatchRect ____typePlaque)
+    private static bool WantsPaper(NCard card) =>
+        card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
+
+    private static bool IsPaper(NCard card) =>
+        card.GetNode<TextureRect>("%EnergyIcon").Material == Skin.CostPill;
+
+    private static void SyncLayout(NCard card)
     {
-        ____typePlaque.Material = null;
+        if (!GodotObject.IsInstanceValid(card) || card.Model == null || IsPaper(card) == WantsPaper(card))
+        {
+            return;
+        }
+        ApplyLayout(card);
+
+        // The labels only fit their font size when the text changes.
+        MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
+        string titleText = title.Text;
+        title.Text = "";
+        title.SetTextAutoSize(titleText);
+        MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
+        string descriptionText = description.Text;
+        description.Text = "";
+        description.SetTextAutoSize(descriptionText);
+    }
+
+    private static void ApplyLayout(NCard card)
+    {
+        CardModel model = card.Model!;
+        bool paper = WantsPaper(card);
+        Layout layout = paper ? Paper : Vanilla;
+
+        MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
+        Place(title, layout.Title);
+        title.MaxFontSize = layout.TitleSize;
+        title.Material = layout.TextMaterial;
+        SetOutline(title, layout.TitleOutline, layout.ShadowColor);
+
+        MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
+        Place(description, layout.Text);
+        description.MaxFontSize = layout.TextSize;
+        description.Material = layout.TextMaterial;
+        description.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
+
+        SetOutline(card.GetNode<Label>("%EnergyLabel"), layout.CostOutline, layout.ShadowColor);
+        TextureRect energyIcon = card.GetNode<TextureRect>("%EnergyIcon");
+        energyIcon.Position = layout.Cost;
+        energyIcon.Texture = paper ? Skin.BlankSquare : model.EnergyIcon;
+        energyIcon.Material = paper ? Skin.CostPill : null;
+        card.GetNode<Control>("%StarIcon").Position = layout.Star;
+
+        Control cardLock = card.GetNode<Control>("%Lock");
+        cardLock.Position = cardLock.Position with { Y = layout.LockY };
+
         // Paper cards print the type straight onto the band at the foot.
-        CardModel model = __instance.Model!;
-        ____typePlaque.SelfModulate = model.Rarity == CardRarity.Ancient ? PrintColor(model.Type) : Colors.Transparent;
+        NinePatchRect typePlaque = card.GetNode<NinePatchRect>("%TypePlaque");
+        typePlaque.Position = typePlaque.Position with { Y = layout.PlaqueY };
+        typePlaque.Material = null;
+        typePlaque.SelfModulate = paper ? Colors.Transparent : PrintColor(model.Type);
+
+        // Hidden by color: full-art mods set Visible on these when they let go of a card.
+        Color vanillaParts = paper ? Colors.Transparent : Colors.White;
+        card.GetNode<TextureRect>("%PortraitBorder").SelfModulate = vanillaParts;
+        card.GetNode<TextureRect>("%TitleBanner").SelfModulate = vanillaParts;
+
+        // Overlays and effects are made for the vanilla width.
+        Vector2 widthScale = new(layout.WidthScale, 1f);
+        card.CardHighlight.Scale = widthScale;
+        card.GetNode<Control>("CardContainer/Shadow").Scale = widthScale;
+        card.GetNode<Control>("%OverlayContainer").Scale = widthScale;
+        card.GetNode<Control>("%CardVfxContainer").Scale = widthScale;
+
+        if (!paper)
+        {
+            return;
+        }
+        TextureRect frame = card.GetNode<TextureRect>("%Frame");
+        frame.Texture = Skin.BlankCard;
+        frame.Material = FrameFor(model.Rarity);
+        if (card.Visibility == ModelVisibility.Visible)
+        {
+            card.GetNode<TextureRect>("%Portrait").Material = PortraitFor(model.Type);
+        }
     }
 
     private static void SetOutline(Label label, int size, Color shadow)
