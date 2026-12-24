@@ -192,7 +192,7 @@ internal static class RelicChoice
     [HarmonyPatch(typeof(NChooseARelicSelection), nameof(NChooseARelicSelection._Ready))]
     private static void AfterReady(NChooseARelicSelection __instance, Control ____relicRow, NCommonBanner ____banner)
     {
-        CardTables.LayTable(__instance);
+        CardSpread.LayOffer(__instance, __instance);
         foreach (Node child in ____relicRow.GetChildren())
         {
             if (child is NRelicBasicHolder holder)

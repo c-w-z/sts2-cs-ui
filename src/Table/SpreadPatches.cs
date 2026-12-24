@@ -93,7 +93,7 @@ internal static class SpreadPatches
     {
         if (CardSpread.Find(__instance) is { } spread)
         {
-            __result = Mathf.Min(spread.Grid.Size.Y - spread.Scroll.Size.Y - Mathf.Max(spread.RowsDown, 0f), 0f);
+            __result = Mathf.Min(spread.Grid.Size.Y - spread.Scroll.Size.Y - spread.Covered, 0f);
         }
     }
 
@@ -135,12 +135,12 @@ internal static class SpreadPatches
     [HarmonyPatch(typeof(NCardHolder), "DoCardHoverEffects")]
     private static void BeforeHover(NCardHolder __instance, bool isHovered)
     {
-        if (isHovered && __instance is NGridCardHolder { CardNode: { } card } holder && CardSpread.Find(holder) is { } spread)
+        if (isHovered && __instance is NGridCardHolder { CardNode: { } card } holder && CardSpread.Find(holder) is { } cards)
         {
-            spread.Held = holder;
+            cards.Held = holder;
             CardTilt.Forget(card);
             // Vanilla places the hover tips next to the card.
-            spread.Place(holder);
+            cards.Place(holder);
         }
     }
 
@@ -148,11 +148,11 @@ internal static class SpreadPatches
     [HarmonyPatch(typeof(NCardHolder), "DoCardHoverEffects")]
     private static void AfterHover(NCardHolder __instance, bool isHovered)
     {
-        if (!isHovered && __instance is NGridCardHolder { CardNode: not null } holder && CardSpread.Find(holder) is { } spread)
+        if (!isHovered && __instance is NGridCardHolder { CardNode: not null } holder && CardSpread.Find(holder) is { } cards)
         {
             HoverTween(holder)?.Kill();
-            spread.Held = spread.Held == holder ? null : spread.Held;
-            spread.Place(holder);
+            cards.Held = cards.Held == holder ? null : cards.Held;
+            cards.Place(holder);
         }
     }
 
@@ -163,7 +163,7 @@ internal static class SpreadPatches
     {
         if (CardSpread.Find(holder)?.Held == holder)
         {
-            Spread.ResetHitbox((NGridCardHolder)holder);
+            LaidCards.ResetHitbox((NGridCardHolder)holder);
         }
     }
 
@@ -171,9 +171,9 @@ internal static class SpreadPatches
     [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForCardHolder))]
     private static void AfterTips(NCardHolder holder)
     {
-        if (CardSpread.Find(holder) is { } spread && spread.Held == holder)
+        if (CardSpread.Find(holder) is { } cards && cards.Held == holder)
         {
-            spread.Place((NGridCardHolder)holder);
+            cards.Place((NGridCardHolder)holder);
         }
     }
 }

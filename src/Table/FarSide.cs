@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 namespace CsUi;
@@ -68,11 +69,14 @@ internal static class FarSide
         TablePan.Update(ui, delta);
         CardSpread.Update();
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
-        bool isRoom = RoomTable.IsShown || (CardSpread.IsShown && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
+        // The window with the rewards stands on the table.
+        bool isReward = ActiveScreenContext.Instance.GetCurrentScreen() is NRewardsScreen;
+        bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isReward) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
             || isRoom
             || CardSpread.IsShown
-            || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room) && ActiveScreenContext.Instance.IsCurrent(room));
+            || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
+                && (isReward || ActiveScreenContext.Instance.IsCurrent(room)));
         if (isOnTable)
         {
             Measure(ui.GetViewportRect().Size, 1 + ui.TopBar.PotionContainer.Holders.Count, ui.RelicInventory.RelicNodes.Count);
@@ -80,6 +84,8 @@ internal static class FarSide
         if (isOnTable != IsOnTable)
         {
             IsOnTable = isOnTable;
+            // Screens in front of the table do not darken it.
+            ui.Overlays.GetNode<CanvasItem>("OverlayBackstop").SelfModulate = isOnTable ? Colors.Transparent : Colors.White;
             gold.SetOnTable(isOnTable);
             RelicCards.SetOnTable(ui.RelicInventory, isOnTable);
             PotionCards.SetOnTable(ui.TopBar, isOnTable);

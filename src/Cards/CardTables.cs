@@ -14,8 +14,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// Screens that show cards clear the table of the fight and lay the cards on it. Their prompt is a title bar at the
-/// lower edge, and the cards that are about to change are shown in the window of a verb.
+/// Screens that show cards lay them on the table. Their prompt is a title bar at the lower edge, and the cards that are
+/// about to change are shown in the window of a verb.
 /// </summary>
 [HarmonyPatch]
 internal static class CardTables
@@ -25,22 +25,6 @@ internal static class CardTables
     private static readonly Color Dim = new(0.012f, 0.03f, 0.04f, 0.72f);
     private static readonly Color TextColor = new("b4e4e6");
     private static readonly Color HintColor = new("8fbcc4");
-    private static readonly StyleBoxFlat SlotBox = MakeSlotBox();
-    private static readonly Vector2 SlotSize = new(258f, 356f);
-
-    private static StyleBoxFlat MakeSlotBox()
-    {
-        StyleBoxFlat box = new()
-        {
-            BgColor = new Color(0.004f, 0.012f, 0.018f, 0.72f),
-            BorderColor = new Color("5f9ea6"),
-            ShadowColor = new Color(0.72f, 0.96f, 0.98f, 0.10f),
-            ShadowSize = 10,
-        };
-        box.SetBorderWidthAll(2);
-        box.SetCornerRadiusAll(7);
-        return box;
-    }
 
     /// <summary>Lays the empty table behind a screen. The peek button hides it with the cards.</summary>
     public static void LayTable(Control screen, NPeekButton? peek = null)
@@ -83,56 +67,18 @@ internal static class CardTables
         label.AddThemeColorOverride("font_outline_color", Skin.Ink);
     }
 
-    /// <summary>Draws a slot on the table for every card of a row.</summary>
-    public static Control LaySlots(Control row, int count, float pitch)
-    {
-        Control slots = new() { Name = "CsUiSlots", MouseFilter = Control.MouseFilterEnum.Ignore };
-        row.AddSibling(slots);
-        row.GetParent().MoveChild(slots, row.GetIndex());
-        slots.SetAnchorsPreset(Control.LayoutPreset.Center);
-        slots.OffsetLeft = slots.OffsetRight = 0f;
-        slots.OffsetTop = slots.OffsetBottom = row.OffsetTop;
-        for (int i = 0; i < count; i++)
-        {
-            Panel slot = new()
-            {
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                Size = SlotSize,
-                Position = new Vector2((i - (count - 1) / 2f) * pitch, 0f) - SlotSize / 2f,
-            };
-            slot.AddThemeStyleboxOverride("panel", SlotBox);
-            slots.AddChild(slot);
-        }
-        return slots;
-    }
-
-    /// <summary>
-    /// While the player looks at the fight, these screens show piles of their own. They have to cover those of the fight.
-    /// </summary>
-    private static void AlignPiles(Control screen, NPeekButton peek)
-    {
-        if (screen.GetNodeOrNull<NCombatPilesContainer>("%CombatPiles") is not { } piles)
-        {
-            return;
-        }
-        peek.Toggled += _ =>
-        {
-            if (peek.IsPeeking && NCombatRoom.Instance?.Ui is { } fight)
-            {
-                piles.DrawPile.GlobalPosition = fight.DrawPile.GlobalPosition;
-                piles.DiscardPile.GlobalPosition = fight.DiscardPile.GlobalPosition;
-                piles.ExhaustPile.GlobalPosition = fight.ExhaustPile.GlobalPosition;
-            }
-        };
-    }
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
+    private static void BeforeSelectionGrid(NCardGridSelectionScreen __instance, out Spread __state) =>
+        __state = CardSpread.Lay(__instance);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
-    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, NPeekButton ____peekButton)
+    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread __state)
     {
-        LayTable(__instance, ____peekButton);
+        // Vanilla has made room for the bar at the top.
+        __state.Fit();
         PrintLabels(__instance);
-        AlignPiles(__instance, ____peekButton);
         foreach (Control container in __instance.GetChildren().OfType<Control>())
         {
             if (container.GetNodeOrNull<ColorRect>("Background") is { } background)
@@ -200,40 +146,47 @@ internal static class CardTables
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen._Ready))]
-    private static void AfterReward(NCardRewardSelectionScreen __instance)
+    private static void AfterReward(NCardRewardSelectionScreen __instance, Control ____ui, Control ____cardRow)
     {
-        LayTable(__instance);
+        CardSpread.LayOffer(__instance, ____ui, ____cardRow);
         PrintHint(__instance.GetNode<Label>("%InspectPrompt/Label"));
     }
 
-    // Rerolls can change the number of cards.
+    // Rerolls replace the cards.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen.RefreshOptions))]
+    private static void BeforeRewardOptions(NCardRewardSelectionScreen __instance) => CardSpread.FindOffer(__instance)?.Forget();
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen.RefreshOptions))]
-    private static void AfterRewardOptions(Control ____cardRow, System.Collections.ICollection ____options)
+    private static void AfterRewardOptions(NCardRewardSelectionScreen __instance, Control ____cardRow, Tween? ____cardTween)
     {
-        Control ui = ____cardRow.GetParent<Control>();
-        if (ui.GetNodeOrNull<Control>("CsUiSlots") is { } old)
+        StopTween(____cardRow, ____cardTween);
+        CardSpread.FindOffer(__instance)?.Remember();
+    }
+
+    /// <summary>The cards already lie on the table when it slides to them.</summary>
+    private static void StopTween(Control row, Tween? tween)
+    {
+        tween?.Kill();
+        foreach (CanvasItem card in row.GetChildren().OfType<CanvasItem>())
         {
-            ui.RemoveChild(old);
-            old.QueueFree();
+            card.Modulate = Colors.White;
         }
-        LaySlots(____cardRow, ____options.Count, 350f);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NChooseACardSelectionScreen), nameof(NChooseACardSelectionScreen._Ready))]
-    private static void AfterChoice(NChooseACardSelectionScreen __instance, Control ____cardRow, NPeekButton ____peekButton)
+    private static void AfterChoice(NChooseACardSelectionScreen __instance, Control ____cardRow, Tween? ____cardTween)
     {
-        LayTable(__instance, ____peekButton);
-        ____peekButton.AddTargets(LaySlots(____cardRow, ____cardRow.GetChildCount(), 340f));
+        StopTween(____cardRow, ____cardTween);
+        CardSpread.LayOffer(__instance, __instance, ____cardRow);
         PrintHint(__instance.GetNode<Label>("%InspectPrompt/HBoxContainer/Label"));
-        AlignPiles(__instance, ____peekButton);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NChooseABundleSelectionScreen), nameof(NChooseABundleSelectionScreen._Ready))]
-    private static void AfterBundles(NChooseABundleSelectionScreen __instance, NPeekButton ____peekButton) =>
-        LayTable(__instance, ____peekButton);
+    private static void AfterBundles(NChooseABundleSelectionScreen __instance) => CardSpread.LayOffer(__instance, __instance);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCardRewardAlternativeButton), nameof(NCardRewardAlternativeButton._Ready))]
@@ -306,8 +259,11 @@ internal static class PreviewWindow
         {
             return;
         }
-        // The window repeats the prompt in its title.
-        prompt.Modulate = container.Visible ? Colors.Transparent : Colors.White;
+        // The window repeats the prompt in its title. The prompt itself fades while the table slides.
+        foreach (CanvasItem part in prompt.GetChildren().OfType<CanvasItem>())
+        {
+            part.Modulate = container.Visible ? Colors.Transparent : Colors.White;
+        }
         if (container.Visible)
         {
             if (holder.GetNode<ColorRect>("CsUiWindow") is var window && !window.HasNode("CsUiAspect"))

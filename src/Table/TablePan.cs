@@ -37,7 +37,6 @@ internal static class TablePan
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> MapTween =
         AccessTools.FieldRefAccess<NMapScreen, Tween?>("_tween");
 
-    private static float _target;
     private static Vector2? _pressedAt;
     private static bool _wasMapOpen;
     private static float _mapPan;
@@ -46,11 +45,6 @@ internal static class TablePan
 
     /// <summary>How far the hand, the piles and the energy are from their vanilla places.</summary>
     public static float HandShift { get; private set; }
-
-    /// <summary>Moves the table to the cards on its right half.</summary>
-    public static void ShowCards() => _target = Station;
-
-    public static void GoHome() => _target = 0f;
 
     /// <summary>Lets the player flick the table by a control that covers it.</summary>
     public static void Listen(Control surface) => surface.GuiInput += OnInput;
@@ -76,15 +70,25 @@ internal static class TablePan
     private static bool CanFlick() =>
         FarSide.IsOnTable
         && !NTargetManager.Instance.IsInSelection
-        && NPlayerHand.Instance is not ({ InCardPlay: true } or { IsInCardSelection: true })
+        && (CardSpread.IsOpen || NPlayerHand.Instance is not ({ InCardPlay: true } or { IsInCardSelection: true }))
         && NMapScreen.Instance?.Drawings.GetLocalDrawingMode() is null or DrawingMode.None;
 
     private static void Flick(bool isToCards)
     {
         NCapstoneContainer container = NCapstoneContainer.Instance!;
-        if (!isToCards && CardSpread.IsOpen)
+        if (CardSpread.IsPeeking)
         {
-            container.Close();
+            if (isToCards)
+            {
+                CardSpread.TogglePeek();
+            }
+        }
+        else if (CardSpread.IsOpen)
+        {
+            if (!isToCards)
+            {
+                CardSpread.Leave();
+            }
         }
         else if (isToCards && !container.InUse)
         {
@@ -100,16 +104,12 @@ internal static class TablePan
         {
             _wasMapOpen = isMapOpen;
             _pressedAt = null;
-            _target = CardSpread.IsOpen ? _target : 0f;
         }
-        if (!CardSpread.IsOpen && NPlayerHand.Instance is { IsInCardSelection: true })
+        float target = CardSpread.IsOpen && !CardSpread.IsPeeking ? Station : 0f;
+        if (TableView.Pan != target)
         {
-            _target = 0f;
-        }
-        if (TableView.Pan != _target)
-        {
-            float pan = Mathf.Lerp(TableView.Pan, _target, 1f - Mathf.Exp(-Speed * delta));
-            TableView.Pan = Mathf.Abs(pan - _target) < 1f ? _target : pan;
+            float pan = Mathf.Lerp(TableView.Pan, target, 1f - Mathf.Exp(-Speed * delta));
+            TableView.Pan = Mathf.Abs(pan - target) < 1f ? target : pan;
         }
         MoveRoom(NCombatRoom.Instance);
         MoveMap(ui.MapScreen);
