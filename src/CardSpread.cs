@@ -41,6 +41,10 @@ internal static class CardSpread
     private static readonly Vector2 HalfCard = new(150f, 211f);
     private const float SideMargin = 14f;
 
+    // Cards that are picked up stay below the bar at the top and the sort buttons.
+    private const float TopMargin = 84f;
+    private const float TopMarginBelowRelics = 230f;
+
     // How much lower than in vanilla the rows are, in pixels of the flat grid. Outside of fights and the map the relics
     // and the sort buttons cover the far side of the table.
     private const float RowsDown = -80f;
@@ -261,7 +265,8 @@ internal static class CardSpread
         if (holder == spread.Held)
         {
             Vector2 margin = HalfCard + Vector2.One * SideMargin;
-            Vector2 at = (stage + half).Clamp(margin, half * 2f - margin);
+            float top = HalfCard.Y + (spread.IsSliding ? TopMargin : TopMarginBelowRelics);
+            Vector2 at = (stage + half).Clamp(new Vector2(margin.X, top), half * 2f - margin);
             holder.Position = at - origin;
             holder.Scale = Vector2.One;
             holder.Modulate = Colors.White;

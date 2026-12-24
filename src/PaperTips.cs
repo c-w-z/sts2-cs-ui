@@ -26,6 +26,7 @@ internal static class PaperTips
 
     private const int TitleSize = 24;
     private const float TileSize = 54f;
+    private const int AboveCards = 3;
     private const float TileTilt = -4f;
     private const float IconShare = 0.74f;
 
@@ -44,8 +45,24 @@ internal static class PaperTips
     // The tips are counted again after vanilla is done with them.
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NHoverTipSet), "Init")]
-    private static void BeforeInit(ref IEnumerable<IHoverTip> hoverTips) =>
+    private static void BeforeInit(NHoverTipSet __instance, ref IEnumerable<IHoverTip> hoverTips)
+    {
         hoverTips = IHoverTip.RemoveDupes(hoverTips).ToList();
+        RaiseAboveCards(__instance.GetParent());
+    }
+
+    /// <summary>Cards that are picked up have a z index. Tips, and what the game puts in front of them, need a higher one.</summary>
+    private static void RaiseAboveCards(Node container)
+    {
+        if (container is not CanvasItem { ZIndex: 0 })
+        {
+            return;
+        }
+        foreach (CanvasItem layer in container.GetParent().GetChildren().Skip(container.GetIndex()).OfType<CanvasItem>())
+        {
+            layer.ZIndex = AboveCards;
+        }
+    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NHoverTipSet), "Init")]

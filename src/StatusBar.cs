@@ -46,6 +46,8 @@ internal static class StatusBar
     [HarmonyPatch(typeof(NTopBar), nameof(NTopBar._Ready))]
     private static void BeforeReady(NTopBar __instance)
     {
+        // It is much wider than what is in it, and would take clicks from what lies below.
+        __instance.GetNode<Control>("LeftAlignedStuff").MouseFilter = Control.MouseFilterEnum.Ignore;
         TextureRect background = __instance.GetNode<TextureRect>("%BgImage");
         background.Texture = Skin.BlankSlab;
         background.StretchMode = TextureRect.StretchModeEnum.Scale;
