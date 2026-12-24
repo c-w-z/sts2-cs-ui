@@ -13,7 +13,7 @@ internal static class MainColor
     // Icons with less color than this are printed in a muted tone.
     private const float MinColorfulness = 0.09f;
 
-    private static readonly Color Neutral = new("938d74");
+    public static readonly Color Neutral = new("938d74");
     private static readonly Dictionary<string, Color> Known = new();
 
     public static Color Of(Texture2D icon)

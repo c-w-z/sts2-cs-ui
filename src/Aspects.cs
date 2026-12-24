@@ -242,20 +242,20 @@ internal static class IntentAspects
         ____intentHolder.Position = new Vector2(0f, Mathf.Lerp(Rest, ____intentHolder.Position.Y, Bob));
 
     // The main colors of the vanilla icons. They are frames in one large atlas, which is too slow to measure in a fight.
-    private static (Color Color, Aspects.Pattern Pattern) LooksOf(string? animation) => animation switch
+    public static (Color Color, Aspects.Pattern Pattern) LooksOf(string? animation) => animation switch
     {
         "buff" => (new Color("56a6d6"), Aspects.Pattern.Circle),
         "defend" => (new Color("72b1d6"), Aspects.Pattern.Circle),
         "heal" => (new Color("7fcf5a"), Aspects.Pattern.Circle),
         "summon" => (new Color("9974d6"), Aspects.Pattern.Circle),
         "card_debuff" => (new Color("d66e2f"), Aspects.Pattern.Rays),
-        "debuff" => (new Color("d6362f"), Aspects.Pattern.Rays),
+        "debuff" or "debuff_strong" => (new Color("d6362f"), Aspects.Pattern.Rays),
         "status" => (new Color("8757d6"), Aspects.Pattern.Rays),
         "stun" => (new Color("d6c22f"), Aspects.Pattern.Rays),
         "escape" => (new Color("d63e35"), Aspects.Pattern.Plain),
         "sleep" => (new Color("d6bf66"), Aspects.Pattern.Plain),
         "unknown" => (new Color("d6c96d"), Aspects.Pattern.Plain),
         { } name when name.StartsWith("attack") || name == "death_blow" => (new Color("e0584a"), Aspects.Pattern.Rays),
-        _ => (new Color("938d74"), Aspects.Pattern.Plain),
+        _ => (MainColor.Neutral, Aspects.Pattern.Plain),
     };
 }

@@ -18,11 +18,15 @@ internal static class Skin
     public static readonly Shader SmallCard = LoadShader("small_card");
     public static readonly Shader StoneBlock = LoadShader("stone_block");
     public static readonly Shader Table = LoadShader("table");
+    public static readonly Shader TipPaper = LoadShader("tip_paper");
 
     public static readonly ShaderMaterial BlockBadge = new() { Shader = LoadShader("block_badge") };
     public static readonly ShaderMaterial CardShadow = new() { Shader = LoadShader("card_shadow") };
     public static readonly ShaderMaterial CostPill = new() { Shader = LoadShader("cost_pill") };
     public static readonly ShaderMaterial InkText = new() { Shader = LoadShader("ink_text") };
+    public static readonly ShaderMaterial PaperClip = new() { Shader = LoadShader("paper_clip") };
+    public static readonly ShaderMaterial TipText = MakeTipText(inkIcons: false);
+    public static readonly ShaderMaterial HistoryText = MakeTipText(inkIcons: true);
 
     // Only the aspect ratio matters: the shaders draw from UV, never from texels.
     public static readonly Texture2D BlankCard = Blank(150, 211);
@@ -59,6 +63,17 @@ internal static class Skin
             ?? throw new FileNotFoundException($"Embedded shader '{name}' is missing.");
         using StreamReader reader = new(stream);
         return reader.ReadToEnd();
+    }
+
+    private static ShaderMaterial MakeTipText(bool inkIcons)
+    {
+        ShaderMaterial text = new() { Shader = InkText.Shader };
+        text.SetShaderParameter("ink", new Color("2a5c61"));
+        text.SetShaderParameter("faded", new Color("6f8686"));
+        text.SetShaderParameter("depth", 3.2f);
+        text.SetShaderParameter("brightness", 0.62f);
+        text.SetShaderParameter("ink_icons", inkIcons ? 1f : 0f);
+        return text;
     }
 
     private static StyleBoxFlat MakePlate()
