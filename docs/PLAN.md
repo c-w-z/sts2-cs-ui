@@ -55,8 +55,9 @@
 | CompendiumCards | 暂停 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
 | CompendiumRecords | 暂停 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
 | MapArt | 完成 | `screens/map` 的底图 | `MapChart` |
-| Endings | 进行中 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
-| Extras | 进行中 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
+| Endings | 完成 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
+| Extras | 完成 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、`ftue` 教程 | 教程纸片 |
+| Multiplayer | 待做 | 只在多人联机出现的界面：玩家状态列表、超时和等待的遮罩、表情轮盘；Blitz 选人页改用 `LegacySheet` 的样子 | 玩家名牌 |
 
 ### 接续暂停的区域
 
@@ -67,7 +68,6 @@
 | --- | --- | --- |
 | CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`、`SortPills`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
 | CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
-| Endings | `EndingPage`，shader `ending_print` | 检查结局画面，`DailyLedger.IsOnPaper` 要接受 `NGameOverScreen`，制作时间线和解锁画面 |
 
 CompendiumCards 和 CompendiumRecords 可能要放在桌上，“一张桌子”的样板确认之前不接续。
 
