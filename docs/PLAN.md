@@ -21,7 +21,7 @@
 | MapTopBar | 完成 | `screens/map`、`ui/*map_point`、`ui/act_banner`、`ui/top_bar*` | 顶栏、地图点、`NActBanner` |
 | RewardsCards | 完成 | `screens/rewards_screen`、`rewards`、`screens/card_selection`、`screens/card_pile_screen`、`screens/deck_view_screen`、`screens/simple_cards_view_screen`、`screens/inspect_*`、`screens/choose_a_relic_selection_screen` | `NCommonBanner` |
 | Rooms | 完成 | `rooms/*merchant*`、`merchant`、`rest_site`、`rooms/treasure_room`、`rooms/chest` | 商店、休息处、宝箱 |
-| Events | 进行中 | `events`、`rooms/event_room` | 事件选项、Ancient 对话 |
+| Events | 完成 | `events`、`rooms/event_room` | 事件选项、Ancient 对话 |
 | MainMenu | 进行中 | `screens/main_menu*`、`screens/singleplayer_submenu`、`screens/multiplayer*`、`screens/pause_menu`、`pause_menu`、`screens/profiles`、`screens/patch_notes_screen` | 主菜单、`submenu_button_short`、暂停菜单 |
 | Settings | 完成 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `NTickbox`、下拉框、滑块、滚动条、翻页器、弹窗 |
 | CharacterSelect | 进行中 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |

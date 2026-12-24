@@ -292,7 +292,7 @@ internal static class CardPatches
         return material;
     }
 
-    private static Color PrintColor(CardType type) => type switch
+    public static Color PrintColor(CardType type) => type switch
     {
         CardType.Attack => new Color("f2606a"),
         CardType.Skill => new Color("18c1d0"),
