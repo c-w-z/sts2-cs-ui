@@ -1,4 +1,5 @@
 shader_type canvas_item;
+render_mode skip_vertex_transform;
 
 #include "table_view.gdshaderinc"
 
@@ -8,7 +9,6 @@ uniform vec2 size = vec2(1220.0, 3140.0);
 uniform float seed = 0.0;
 uniform vec4 tint : source_color = vec4(0.4, 0.6, 0.7, 1.0);
 
-const float MARGIN = 30.0;
 const float BORDER = 17.0;
 const float LAMP = 330.0;
 const float APEX = 610.0;
@@ -19,7 +19,10 @@ const vec3 IVORY = vec3(0.965, 0.945, 0.865);
 const vec3 LINES = vec3(0.09, 0.27, 0.42);
 const vec3 PALE = vec3(0.62, 0.82, 0.86);
 
-varying vec2 at;
+uniform vec2 view = vec2(1920.0, 1080.0);
+
+varying vec2 origin;
+varying vec2 spot;
 
 float noise(vec2 p) {
 	vec2 i = floor(p);
@@ -75,12 +78,15 @@ float landmark(vec2 p, float kind) {
 }
 
 void vertex() {
-	VERTEX += (UV - 0.5) * 2.0 * MARGIN;
-	at = VERTEX;
+	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
+	VERTEX = UV * view;
+	spot = VERTEX;
 }
 
 void fragment() {
 	vec4 modulate_color = COLOR;
+	float row = spot.y - view.y * 0.5;
+	vec2 at = screen_to_sheet(spot, view) - origin;
 	vec2 q = at - size * 0.5;
 	float aa = max(fwidth(at.x), 0.001) * 0.75;
 	float middle = at.x - size.x * 0.5;
@@ -237,5 +243,8 @@ void fragment() {
 	vec4 result = vec4(0.0);
 	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 20.0, box(q - vec2(5.0, 8.0), size * 0.5, 6.0))));
 	over(result, paint, fill(sheet, aa));
+	// The sheet bends down at the far edge of the table.
+	result.rgb *= 1.0 - 0.6 * smoothstep(26.0, 0.0, row - SHEET_EDGE);
+	result.a *= step(SHEET_EDGE, row);
 	COLOR = result * modulate_color;
 }

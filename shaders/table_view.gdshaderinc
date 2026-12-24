@@ -65,3 +65,19 @@ vec2 on_plane(vec2 at, float above) {
 vec2 to_screen(vec3 spot) {
 	return vec2(spot.x, CAMERA - spot.z) * FOCAL / spot.y + vec2(0.0, HORIZON);
 }
+
+// The sheet of the long map lies flat on the table. Vanilla scrolls it on a screen of the size view, and these functions
+// move positions between that screen and the real one. Matches MapTable.
+const float SHEET_UNIT = 0.85;
+const float SHEET_NEAR = 5713.0;
+const float SHEET_EDGE = -448.0;
+
+vec2 sheet_to_screen(vec2 at, vec2 view) {
+	vec3 place = vec3((at.x - view.x * 0.5) * SHEET_UNIT, SHEET_NEAR + (view.y - at.y) * SHEET_UNIT, 0.0);
+	return to_screen(place) + view * 0.5;
+}
+
+vec2 screen_to_sheet(vec2 at, vec2 view) {
+	vec2 place = on_plane(at - view * 0.5, 0.0);
+	return vec2(place.x / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
+}

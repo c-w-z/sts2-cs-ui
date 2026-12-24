@@ -7,6 +7,9 @@ uniform vec2 size = vec2(3200.0, 1600.0);
 // The row of the table's far edge.
 uniform float far_edge = -448.0;
 
+// For parents that never become opaque.
+uniform float gain = 1.0;
+
 // The sides of the table show in the upper corners of a 16:9 screen.
 const float HALF_WIDTH = 1020.0;
 
@@ -60,6 +63,7 @@ float chart(vec2 q) {
 }
 
 void fragment() {
+	float shown = min(COLOR.a * gain, 1.0);
 	// Stage pixels from the center of the screen: x is -960..960, y is -540..540.
 	vec2 p = (UV - 0.5) * size;
 	float aa = max(fwidth(p.x), 0.001);
@@ -104,5 +108,5 @@ void fragment() {
 	float chance = step(0.86, hash(cell + 71.0));
 	color += MOTE * chance * 0.3 * (1.0 - smoothstep(0.5, 2.2, mote)) * (1.0 - smoothstep(300.0, 900.0, length(p)));
 
-	COLOR = vec4(color, alpha);
+	COLOR = vec4(color, alpha * shown);
 }

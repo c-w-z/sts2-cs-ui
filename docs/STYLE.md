@@ -10,7 +10,7 @@
 
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
-| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader`；需要淡入时用 `map_room.gdshader`，前者不理会 `modulate` |
+| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader` |
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |

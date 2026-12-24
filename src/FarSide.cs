@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -8,9 +9,9 @@ using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 namespace CsUi;
 
 /// <summary>
-/// The far side of the table, where gold, potions and relics lie as small cards during a fight. They go back to the
-/// vanilla bar whenever another screen covers the fight. Cards never overlap: larger collections get smaller cards and
-/// more rows.
+/// The left side of the table, where gold, potions and relics lie as small cards. They keep their places while fights
+/// and the map come and go. On other screens they go back to the vanilla bar. Cards never overlap: larger collections
+/// get smaller cards.
 /// </summary>
 [HarmonyPatch(typeof(NRelicInventory))]
 internal static class FarSide
@@ -19,14 +20,17 @@ internal static class FarSide
     private const float HalfWidth = 824f;
     private const float Pitch = 101f;
     private const float RowGap = 9f;
-    private const float ManyScale = 0.84f;
 
-    // Space between the potions and the relics, in cards.
-    private const float RelicGap = 0.4f;
+    // The far rows end at the map, and the near ones at the player's base. Stage pixels from the middle.
+    private const float FarRowsEnd = -452f;
+    private const float NearRowsEnd = -588f;
+    private const float NearRowsStart = -285f;
+    private const float LastRow = 205f;
+
+    private static readonly float[] Scales = [1f, 0.84f, 0.7f, 0.58f];
+    private static readonly List<Vector2> Places = new();
 
     private static int _belongings;
-    private static int _columns;
-    private static int _firstRow;
     private static Vector2 _view;
 
     public static bool IsOnTable { get; private set; }
@@ -58,8 +62,9 @@ internal static class FarSide
 
     private static void Update(NGlobalUi ui, GoldCard gold, float delta)
     {
-        bool isOnTable = NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
-            && ActiveScreenContext.Instance.IsCurrent(room);
+        bool isMapOpen = ui.MapScreen.IsOpen && ActiveScreenContext.Instance.IsCurrent(ui.MapScreen);
+        bool isOnTable = isMapOpen
+            || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room) && ActiveScreenContext.Instance.IsCurrent(room));
         if (isOnTable)
         {
             Measure(ui.GetViewportRect().Size, 1 + ui.TopBar.PotionContainer.Holders.Count, ui.RelicInventory.RelicNodes.Count);
@@ -81,47 +86,57 @@ internal static class FarSide
 
     private static void Measure(Vector2 view, int belongings, int relics)
     {
+        if (view == _view && belongings == _belongings && belongings + relics == Places.Count)
+        {
+            return;
+        }
         _view = view;
         _belongings = belongings;
-        Scale = 1f;
-        _columns = ColumnsAt(1f);
-        if (relics > _columns - belongings - 1)
+        foreach (float scale in Scales)
         {
-            Scale = ManyScale;
-            _columns = ColumnsAt(ManyScale);
+            Scale = scale;
+            if (Fill(belongings + relics))
+            {
+                break;
+            }
         }
-        _firstRow = Mathf.Max(_columns - belongings - 1, 0);
-        int rows = relics <= _firstRow ? 1 : 1 + Mathf.CeilToInt((relics - _firstRow) / (float)_columns);
-        Bottom = RowAt(rows - 1) + HeightAt(Scale) / 2f;
+        Bottom = Places[^1].Y + HeightAt(Scale) / 2f;
     }
 
-    private static int ColumnsAt(float scale) =>
-        Mathf.FloorToInt((HalfWidth * 2f - SmallCard.Size.X * scale) / (Pitch * scale)) + 1;
+    /// <summary>Returns whether there is room for all cards. The rest continues in the last row.</summary>
+    private static bool Fill(int count)
+    {
+        Places.Clear();
+        float pitch = Pitch * Scale;
+        for (int row = 0; ; row++)
+        {
+            float y = Top + HeightAt(Scale) / 2f + row * (HeightAt(Scale) + RowGap) - _view.Y / 2f;
+            bool isLast = y + HeightAt(Scale) + RowGap > LastRow;
+            float end = y < NearRowsStart ? FarRowsEnd : NearRowsEnd;
+            for (float x = TableView.Towards(-HalfWidth, Top - _view.Y / 2f, y) + SmallCard.Size.X * Scale / 2f;
+                 isLast || x + SmallCard.Size.X * Scale / 2f <= end;
+                 x += pitch)
+            {
+                if (Places.Count == count)
+                {
+                    return true;
+                }
+                if (isLast && x + SmallCard.Size.X * Scale / 2f > end && Scale > Scales[^1])
+                {
+                    return false;
+                }
+                Places.Add(new Vector2(_view.X / 2f + x, _view.Y / 2f + y));
+            }
+        }
+    }
 
     private static float HeightAt(float scale) =>
         SmallCard.Size.Y * scale * TableView.FlatnessAt(Top - _view.Y / 2f);
 
-    private static float RowAt(int row) => Top + HeightAt(Scale) / 2f + row * (HeightAt(Scale) + RowGap);
-
     /// <summary>Where the gold (0) and the potions lie.</summary>
-    public static Vector2 PlaceOfBelonging(int index) => PlaceAt(index, 0);
+    public static Vector2 PlaceOfBelonging(int index) => Places[index];
 
-    public static Vector2 PlaceOfRelic(int index)
-    {
-        if (index < _firstRow)
-        {
-            return PlaceAt(_belongings + RelicGap + index, 0);
-        }
-        index -= _firstRow;
-        return PlaceAt(index % _columns, 1 + index / _columns);
-    }
-
-    private static Vector2 PlaceAt(float column, int row)
-    {
-        float y = RowAt(row);
-        float x = -HalfWidth + (SmallCard.Size.X / 2f + column * Pitch) * Scale;
-        return new Vector2(_view.X / 2f + TableView.Towards(x, RowAt(0) - _view.Y / 2f, y - _view.Y / 2f), y);
-    }
+    public static Vector2 PlaceOfRelic(int index) => Places[_belongings + index];
 
     /// <summary>The list of other players starts here, and so do some parts of the map.</summary>
     [HarmonyPostfix]

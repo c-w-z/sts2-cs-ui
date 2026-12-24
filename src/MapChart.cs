@@ -11,7 +11,7 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The map as a printed chart on the table in the dark. The chart is as long as the vanilla map and scrolls with it.
+/// The map as a printed chart. It is as long as the vanilla map, and <see cref="MapTable"/> lays it on the table.
 /// Places are drawn by <see cref="MapEmblems"/>.
 /// </summary>
 [HarmonyPatch]
@@ -24,13 +24,31 @@ internal static class MapChart
 
     private static readonly Shader ToolShader = Skin.LoadShader("map_tool");
     private static readonly ShaderMaterial Chart = new() { Shader = Skin.LoadShader("map_chart") };
-    private static readonly ShaderMaterial Room = new() { Shader = Skin.LoadShader("map_room") };
+    private static readonly ShaderMaterial Table = new() { Shader = Skin.Table };
+    private static readonly ShaderMaterial Print = new() { Shader = Skin.LoadShader("sheet_text") };
+
+    // Vanilla fades the backstop in up to this.
+    private const float BackstopAlpha = 0.85f;
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
     private static void BeforeReady(NMapScreen __instance)
     {
-        __instance.GetNode<CanvasItem>("%Backstop").Material = Room;
+        ColorRect backstop = __instance.GetNode<ColorRect>("%Backstop");
+        backstop.Color = Colors.White;
+        backstop.Material = Table;
+        Table.SetShaderParameter("gain", 1f / BackstopAlpha);
+        void Fit()
+        {
+            Vector2 view = __instance.GetViewportRect().Size;
+            Table.SetShaderParameter("size", view);
+            foreach (ShaderMaterial part in new[] { Chart, Print, MapPaths.Line })
+            {
+                part.SetShaderParameter("view", view);
+            }
+        }
+        backstop.Resized += Fit;
+        Fit();
         LayChart(__instance.GetNode<Control>("%MapBg"), __instance.GetNode<Label>("MapLegend/Header").GetThemeFont("font"));
         MapLegend.Print(__instance.GetNode<TextureRect>("%MapLegend"));
         PrintTools(__instance.GetNode<NinePatchRect>("%DrawingTools"));
@@ -67,8 +85,14 @@ internal static class MapChart
         title.AddThemeFontOverride("font", font);
         Paper.PrintTitle(title, TitleInk);
         title.AddThemeFontSizeOverride("font_size", 46);
+        title.Material = Print;
         chart.AddChild(title);
+        ShowEverywhere(title);
     }
+
+    /// <summary>Godot does not draw what would be off the screen, but shaders move these parts onto it.</summary>
+    public static void ShowEverywhere(CanvasItem part) =>
+        RenderingServer.CanvasItemSetCustomRect(part.GetCanvasItem(), true, new Rect2(-4000f, -4000f, 8000f, 8000f));
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapBg), "OnVisibilityChanged")]
@@ -125,7 +149,7 @@ internal static class MapPaths
     private static readonly Color Idle = new("7fa3b8");
     private static readonly Color Open = new("8ff0f0");
 
-    private static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
+    public static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
@@ -143,6 +167,7 @@ internal static class MapPaths
             piece.PivotOffset = piece.Size / 2f;
             piece.Rotation = direction.Angle();
             piece.Position = start + direction * (i + 1) * Pitch - piece.Size / 2f;
+            MapChart.ShowEverywhere(piece);
         }
     }
 
