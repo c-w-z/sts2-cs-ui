@@ -12,8 +12,8 @@ namespace CsUi;
 
 /// <summary>
 /// Paper cards: a flat color print on top, title and text in ink on paper below. The print color shows the card type
-/// and the tint at the foot shows the rarity. Ancient cards, and cards whose whole face another mod replaces, keep the
-/// vanilla layout.
+/// and the tint at the foot shows the rarity. Cards that lie on the table are small and only show picture, title and
+/// cost. Ancient cards, and cards whose whole face another mod replaces, keep the vanilla layout.
 /// </summary>
 [HarmonyPatch(typeof(NCard))]
 internal static class CardPatches
@@ -37,6 +37,17 @@ internal static class CardPatches
         ShadowColor = Colors.Transparent,
     };
 
+    private static readonly Layout Small = Paper with
+    {
+        Title = new Rect2(-126f, 8f, 252f, 178f),
+        TitleSize = 62,
+        TitleWraps = true,
+        HasText = false,
+        Cost = new Vector2(-136f, -212f),
+        Star = new Vector2(-136f, -128f),
+        CostScale = 1.6f,
+    };
+
     private static readonly Layout Vanilla = new()
     {
         WidthScale = 1f,
@@ -56,6 +67,7 @@ internal static class CardPatches
     // Materials are shared between cards so they still batch.
     private static readonly Dictionary<CardRarity, ShaderMaterial> Frames = new();
     private static readonly Dictionary<CardType, ShaderMaterial> Portraits = new();
+    private static readonly HashSet<NCard> SmallCards = new();
 
     private sealed record Layout
     {
@@ -63,12 +75,15 @@ internal static class CardPatches
         public required Rect2 Title { get; init; }
         public required int TitleSize { get; init; }
         public int TitleOutline { get; init; }
+        public bool TitleWraps { get; init; }
+        public bool HasText { get; init; } = true;
         public required Rect2 Text { get; init; }
         public required int TextSize { get; init; }
         public required float PlaqueY { get; init; }
         public required float LockY { get; init; }
         public required Vector2 Cost { get; init; }
         public int CostOutline { get; init; }
+        public float CostScale { get; init; } = 1f;
         public required Vector2 Star { get; init; }
         public Material? TextMaterial { get; init; }
         public required Color ShadowColor { get; init; }
@@ -130,6 +145,17 @@ internal static class CardPatches
         }
     }
 
+    /// <summary>Switches between the full face and the one for cards on the table.</summary>
+    public static void SetSmall(NCard card, bool isSmall)
+    {
+        bool isChanged = isSmall ? SmallCards.Add(card) : SmallCards.Remove(card);
+        if (isChanged && GodotObject.IsInstanceValid(card) && card.Model != null)
+        {
+            ApplyLayout(card);
+            RefitText(card);
+        }
+    }
+
     private static bool WantsPaper(NCard card) =>
         card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
 
@@ -143,8 +169,12 @@ internal static class CardPatches
             return;
         }
         ApplyLayout(card);
+        RefitText(card);
+    }
 
-        // The labels only fit their font size when the text changes.
+    // The labels only fit their font size when the text changes.
+    private static void RefitText(NCard card)
+    {
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
         string titleText = title.Text;
         title.Text = "";
@@ -159,15 +189,17 @@ internal static class CardPatches
     {
         CardModel model = card.Model!;
         bool paper = WantsPaper(card);
-        Layout layout = paper ? Paper : Vanilla;
+        Layout layout = !paper ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
 
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
+        title.AutowrapMode = layout.TitleWraps ? TextServer.AutowrapMode.WordSmart : TextServer.AutowrapMode.Off;
         Place(title, layout.Title);
         title.MaxFontSize = layout.TitleSize;
         title.Material = layout.TextMaterial;
         SetOutline(title, layout.TitleOutline, layout.ShadowColor);
 
         MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
+        description.Visible = layout.HasText;
         Place(description, layout.Text);
         description.MaxFontSize = layout.TextSize;
         description.Material = layout.TextMaterial;
@@ -178,7 +210,10 @@ internal static class CardPatches
         energyIcon.Position = layout.Cost;
         energyIcon.Texture = paper ? Skin.BlankSquare : model.EnergyIcon;
         energyIcon.Material = paper ? Skin.CostPill : null;
-        card.GetNode<Control>("%StarIcon").Position = layout.Star;
+        energyIcon.Scale = Vector2.One * layout.CostScale;
+        Control starIcon = card.GetNode<Control>("%StarIcon");
+        starIcon.Position = layout.Star;
+        starIcon.Scale = Vector2.One * layout.CostScale;
 
         Control cardLock = card.GetNode<Control>("%Lock");
         cardLock.Position = cardLock.Position with { Y = layout.LockY };
@@ -187,6 +222,7 @@ internal static class CardPatches
         NinePatchRect typePlaque = card.GetNode<NinePatchRect>("%TypePlaque");
         typePlaque.Position = typePlaque.Position with { Y = layout.PlaqueY };
         typePlaque.Material = null;
+        typePlaque.Modulate = layout.HasText ? Colors.White : Colors.Transparent;
         typePlaque.SelfModulate = paper ? Colors.Transparent : PrintColor(model.Type);
 
         // Hidden by color: full-art mods set Visible on these when they let go of a card.

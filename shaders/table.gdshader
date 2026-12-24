@@ -4,9 +4,14 @@ shader_type canvas_item;
 
 uniform vec2 size = vec2(3200.0, 1600.0);
 
+// The row of the table's far edge.
+uniform float far_edge = -448.0;
+
 // The sides of the table show in the upper corners of a 16:9 screen.
-const float FAR_EDGE = -112.0;
-const float HALF_WIDTH = 1010.0;
+const float HALF_WIDTH = 1020.0;
+
+// The middle of the visible part of the table, on its surface.
+const vec2 MIDDLE = vec2(0.0, -230.0);
 
 const vec3 ROOM = vec3(0.03, 0.09, 0.1);
 const vec3 CLOTH = vec3(0.105, 0.27, 0.27);
@@ -58,9 +63,9 @@ void fragment() {
 	// Stage pixels from the center of the screen: x is -960..960, y is -540..540.
 	vec2 p = (UV - 0.5) * size;
 	float aa = max(fwidth(p.x), 0.001);
-	// Seen from the middle of the feet line, with y towards the player.
+	// On the surface of the table, with y towards the player.
 	vec2 q = on_plane(p, 0.0) * vec2(1.0, -1.0) + vec2(0.0, FOCAL);
-	float far = FOCAL - on_plane(vec2(0.0, FAR_EDGE), 0.0).y;
+	float far = FOCAL - on_plane(vec2(0.0, far_edge), 0.0).y;
 
 	// Distance to the table's edge along its surface. Negative means inside.
 	float side = abs(q.x) - HALF_WIDTH;
@@ -70,9 +75,9 @@ void fragment() {
 	vec3 cloth = CLOTH * (0.9 + 0.14 * noise(q * vec2(0.6, 0.3)));
 	cloth = mix(cloth, SMOKE, 0.5 * smoothstep(0.5, 0.85, cloud(q * 0.0035)));
 	cloth *= 1.0 - 0.22 * smoothstep(0.55, 0.8, cloud(q * 0.006 + 40.0));
-	cloth = mix(cloth, BRONZE, 0.5 * chart((q - vec2(0.0, 20.0)) * 1.25));
+	cloth = mix(cloth, BRONZE, 0.45 * chart(q - MIDDLE));
 	// A lamp hangs over the middle of the table.
-	float light = 1.12 - 0.75 * smoothstep(0.1, 1.25, length(q / vec2(1250.0, 900.0)));
+	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length((q - MIDDLE) / vec2(1250.0, 1000.0)));
 	cloth *= light;
 
 	// Raised rim, then an engraved line further in.
@@ -80,17 +85,17 @@ void fragment() {
 	cloth = mix(cloth, SMOKE * 0.8, 0.6 * line(edge + 62.0, 2.0, edge_aa));
 	cloth = mix(cloth, SMOKE * 0.9, 0.3 * line(edge + 112.0, 1.5, edge_aa));
 	// Lamplight catches the far lip.
-	cloth = mix(cloth, SMOKE, 0.75 * light * line(p.y - FAR_EDGE - 1.5, 1.5, aa) * step(side, 0.0));
+	cloth = mix(cloth, SMOKE, 0.75 * light * line(p.y - far_edge - 1.5, 1.5, aa) * step(side, 0.0));
 
 	// The room behind keeps a hint of the place the fight happens in.
 	float dim = 0.42 + 0.5 * smoothstep(0.15, 1.1, length((p - vec2(0.0, -60.0)) / vec2(1050.0, 560.0)));
-	dim = mix(dim, 0.95, smoothstep(FAR_EDGE - 134.0, FAR_EDGE, p.y) * 0.7);
+	dim = mix(dim, 0.95, smoothstep(far_edge - 134.0, far_edge, p.y) * 0.7);
 
-	float table = smoothstep(FAR_EDGE - aa, FAR_EDGE + aa, p.y) * (1.0 - smoothstep(-edge_aa, edge_aa, side));
+	float table = smoothstep(far_edge - aa, far_edge + aa, p.y) * (1.0 - smoothstep(-edge_aa, edge_aa, side));
 	vec3 color = mix(ROOM, cloth, table);
 	float alpha = mix(dim, 1.0, table);
-	// Below the horizon there is no room to see past the table's sides, only its shadow.
-	alpha = max(alpha, smoothstep(FAR_EDGE - aa, FAR_EDGE + aa, p.y));
+	// Past the table's sides there is little more than its shadow.
+	alpha = max(alpha, 0.92 * smoothstep(far_edge - aa, far_edge + aa, p.y));
 
 	// Dust in the lamplight.
 	vec2 cell = floor(p / 46.0);

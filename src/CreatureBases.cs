@@ -204,7 +204,11 @@ internal static class CreatureBases
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCombatRoom), "AdjustCreatureScaleForAspectRatio")]
-    private static void AfterAdjustCreatureScale() => MarkDirty();
+    private static void AfterAdjustCreatureScale(NCombatRoom __instance)
+    {
+        TablePatch.Center(__instance);
+        MarkDirty();
+    }
 
     // Runs whenever the size of a creature changes.
     [HarmonyPrefix]
@@ -221,14 +225,20 @@ internal static class CreatureBases
         }
         bounds = slab.Bounds;
 
+        // Numbers and icons keep their size on the screen when the camera moves back.
+        Transform2D toStage = ToStage(slab);
+        float unit = 1f / toStage.Scale.X;
+        Vector2 lying = TableView.Lying(unit, toStage.Origin.Y);
+
         // The plate sits on the rim, in front of the block. Powers and the name follow below it.
         SetRow(__instance, "%HealthBar", slab.Front - HealthRing.PlateHeight / 2f);
-        SetRow(__instance, "%PowerContainer", slab.Front + 26f);
-        SetRow(__instance, "%NameplateContainer", slab.Front + 32f);
-        float flatness = TableView.FlatnessAt(ToStage(slab).Origin.Y);
-        __instance.GetNode<Control>("%PowerContainer").Scale = new Vector2(1f, flatness);
-        __instance.GetNode<Control>("%NameplateContainer").Scale = new Vector2(1f, flatness);
-        slab.Ring.Flatten(flatness);
+        SetRow(__instance, "%PowerContainer", slab.Front + 26f * unit);
+        SetRow(__instance, "%NameplateContainer", slab.Front + 32f * unit);
+        __instance.GetNode<Control>("%PowerContainer").Scale = lying;
+        Control nameplate = __instance.GetNode<Control>("%NameplateContainer");
+        nameplate.PivotOffset = new Vector2(bounds.Size.X / 2f, 0f);
+        nameplate.Scale = lying;
+        slab.Ring.Lay(lying);
     }
 
     private static void SetRow(NCreatureStateDisplay display, NodePath path, float y)
@@ -330,12 +340,12 @@ internal sealed class HealthRing
         _number.AddChild(_plate);
     }
 
-    public void Flatten(float flatness)
+    public void Lay(Vector2 scale)
     {
         foreach (Control part in new[] { _number, _blockBadge })
         {
             part.PivotOffset = part.Size / 2f;
-            part.Scale = new Vector2(1f, flatness);
+            part.Scale = scale;
         }
     }
 

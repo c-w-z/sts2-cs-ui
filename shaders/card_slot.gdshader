@@ -9,7 +9,7 @@ uniform vec2 size = vec2(320.0, 400.0);
 uniform vec2 center;
 uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 
-const float SCALE = 1.2;
+const float SCALE = 1.1;
 const vec2 PANEL = vec2(103.0, 160.0);
 const vec2 SLOT = vec2(83.0, 126.5);
 const vec2 SLOT_CENTER = vec2(0.0, 18.0);

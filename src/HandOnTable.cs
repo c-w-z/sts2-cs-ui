@@ -7,8 +7,8 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 namespace CsUi;
 
 /// <summary>
-/// The hand lies in a row on the near side of the table, and the hovered card is picked up. Also runs the per-frame
-/// work of everything on the table.
+/// The hand lies in a row of small cards on the near side of the table, and the hovered card is picked up. Also runs
+/// the per-frame work of everything on the table.
 /// </summary>
 [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand._Ready))]
 internal static class HandOnTable
@@ -40,24 +40,27 @@ internal static class HandOnTable
         {
             if (container.GetChild(i) is NHandCardHolder holder && holder != hand.FocusedHolder)
             {
-                CardTilt.Lean(holder.CardNode, TableView.ShearAt(TableView.ToStage(holder, holder.GlobalPosition)));
+                CardTilt.Lean(
+                    holder.CardNode,
+                    TableView.ShearAt(TableView.ToStage(holder, holder.GlobalPosition)),
+                    isSmall: true);
             }
         }
     }
 }
 
-/// <summary>Replaces the vanilla fan with a row of whole cards, seen at the angle of the table.</summary>
+/// <summary>Replaces the vanilla fan with a row of small cards, seen at the angle of the table.</summary>
 [HarmonyPatch(typeof(HandPosHelper))]
 internal static class HandPatches
 {
-    private const float CardScale = 0.68f;
-    private const float Spacing = 200f;
+    private const float CardScale = 0.5f;
+    private const float Spacing = 152f;
 
     // Large hands move closer together to stay between the energy block and the End Turn button.
     private const float MaxWidth = 1120f;
 
     // The middle of the cards, up from the bottom of the screen.
-    private const float RowY = -112f;
+    private const float RowY = -98f;
     private const float StageHalfHeight = 540f;
 
     [HarmonyPostfix]

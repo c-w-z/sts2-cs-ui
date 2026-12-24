@@ -1,3 +1,4 @@
+using System;
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
@@ -5,9 +6,58 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
+
+/// <summary>
+/// Moves the camera back, so that the fight takes place in the middle of the table. Vanilla spreads the creatures out to
+/// fit the scale it is given.
+/// </summary>
+[HarmonyPatch(typeof(NCombatRoom))]
+internal static class CameraPatches
+{
+    private const float Zoom = 0.82f;
+
+    // The row of the creatures' feet: in the coordinates of the vanilla scene and in stage pixels.
+    private const float VanillaFeet = 200f;
+    private const float Feet = 92f;
+
+    private static readonly Action<NCombatRoom> AdjustCreatures = AccessTools.MethodDelegate<Action<NCombatRoom>>(
+        AccessTools.Method(typeof(NCombatRoom), "AdjustCreatureScaleForAspectRatio"));
+
+    [HarmonyPrefix]
+    [HarmonyPatch("PositionEnemies")]
+    private static void BeforePositionEnemies(ref float scaling) => scaling *= Zoom;
+
+    [HarmonyPrefix]
+    [HarmonyPatch(nameof(NCombatRoom.PositionPlayersAndPets))]
+    private static void BeforePositionPlayers(ref float scaling, bool fullyCenterPlayers)
+    {
+        // The Kaiser Crab is the one encounter with the players in the middle, and it keeps the vanilla camera.
+        if (!fullyCenterPlayers)
+        {
+            scaling *= Zoom;
+        }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NCombatRoom._Ready))]
+    private static void AfterReady(NCombatRoom __instance, ICombatRoomVisuals ____visuals)
+    {
+        if (____visuals.Encounter.FullyCenterPlayers)
+        {
+            return;
+        }
+        Control scene = __instance.SceneContainer;
+        scene.Scale *= Zoom;
+        scene.Position = scene.Position with { Y = Feet - VanillaFeet * scene.Scale.Y };
+        AdjustCreatures(__instance);
+        // Screen shake returns to the position it saw when it was given its target.
+        NGame.Instance!.SetScreenShakeTarget(scene);
+    }
+}
 
 /// <summary>Puts a table under the creatures, in place of the ground, and dims the background behind it.</summary>
 [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.SetUpBackground))]
@@ -18,33 +68,53 @@ internal static class TablePatch
     // Larger than the 1920x1080 stage so ultrawide windows and screen shake never show an edge.
     private static readonly Vector2 TableSize = new(3200f, 1600f);
 
-    // Makes room for the discs and the powers between the creatures and the hand.
-    private static readonly Vector2 Raise = new(0f, -52f);
+    // The Kaiser Crab is part of its background. It leans over the far side of a shorter table.
+    private const float CrabFarEdge = -70f;
+
+    private static readonly ConditionalWeakTable<NCombatRoom, Control> Tables = new();
 
     public static Control? TableOf(NCombatRoom room) =>
-        room.GetNode("%BgContainer").GetNodeOrNull<Control>(NodeName);
+        Tables.TryGetValue(room, out Control? table) && GodotObject.IsInstanceValid(table) ? table : null;
+
+    /// <summary>The table fills the screen at any camera scale. It only moves when the screen shakes.</summary>
+    public static void Center(NCombatRoom room)
+    {
+        if (TableOf(room) is { } table)
+        {
+            table.Scale = Vector2.One / table.GetParent<CanvasItem>().GetGlobalTransform().Scale;
+            table.GlobalPosition = (room.GetViewportRect().Size - TableSize) / 2f;
+        }
+    }
 
     private static void Postfix(NCombatRoom __instance)
     {
-        Control container = __instance.GetNode<Control>("%BgContainer");
-        // The Kaiser Crab boss is part of its background, so a table would cover it.
-        if (container.HasNode(NodeName) || __instance.Background.HasNode("%KaiserCrab"))
+        if (TableOf(__instance) != null)
         {
             return;
         }
         ShaderMaterial material = new() { Shader = Skin.Table };
         material.SetShaderParameter("size", TableSize);
-        container.AddChild(new ColorRect
+        ColorRect table = new()
         {
             Name = NodeName,
             Material = material,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = -TableSize / 2f,
             Size = TableSize,
-        });
-        __instance.SceneContainer.Position += Raise;
-        // Screen shake returns to the position it saw when it was given its target.
-        NGame.Instance!.SetScreenShakeTarget(__instance.SceneContainer);
+        };
+        if (__instance.Background.GetNodeOrNull("%KaiserCrab") is { } crab)
+        {
+            material.SetShaderParameter("far_edge", CrabFarEdge);
+            crab.GetParent().AddChild(table);
+            crab.GetParent().MoveChild(table, crab.GetIndex());
+            // Rocks of the vanilla ground, which would lie on the table.
+            __instance.Background.GetNode<Control>("Foreground").Visible = false;
+        }
+        else
+        {
+            __instance.GetNode("%BgContainer").AddChild(table);
+        }
+        Tables.AddOrUpdate(__instance, table);
+        Center(__instance);
         foreach (NCreature creature in __instance.CreatureNodes)
         {
             CreatureBases.Add(__instance, creature);
@@ -56,7 +126,7 @@ internal static class TablePatch
 [HarmonyPatch(typeof(NEnergyCounter))]
 internal static class EnergyPatches
 {
-    private const float Radius = 112f;
+    private const float Radius = 104f;
     private const int MaxOrbs = 16;
     private static readonly StringName Orbs = "orbs";
     private static readonly StringName LitOrbs = "lit_orbs";

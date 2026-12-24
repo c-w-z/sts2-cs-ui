@@ -21,7 +21,7 @@ namespace CsUi;
 /// </summary>
 internal static class CardSlots
 {
-    private const float WindowScale = 1.2f;
+    private const float WindowScale = 1.1f;
     private const float CardScale = 0.58f * WindowScale;
 
     private const float Gap = 14f;
@@ -252,6 +252,9 @@ internal sealed class CardDrag
 {
     private const float HeldScale = 0.75f;
 
+    // What vanilla shows a card at that needs no target.
+    private const float FreeScale = 1f;
+
     private static readonly Func<NTargetManager, Node?> HoveredNode =
         AccessTools.MethodDelegate<Func<NTargetManager, Node?>>(AccessTools.PropertyGetter(typeof(NTargetManager), "HoveredNode"));
     private static readonly Func<NMouseCardPlay, bool> IsCardInPlayZone =
@@ -263,6 +266,9 @@ internal sealed class CardDrag
     private readonly bool _isTargeting;
     private NCreature? _over;
     private Vector2? _position;
+
+    // The creature whose slot holds the card while the pointer moves freely.
+    private NCreature? _snapped;
 
     // The pointer moved from this creature onto its slot, so the creature stays the target.
     private NCreature? _kept;
@@ -294,9 +300,16 @@ internal sealed class CardDrag
         }
         if (!_isTargeting)
         {
-            if (IsCardInPlayZone(Play) && CardSlots.CreatureFor(_holder.CardModel) is { } owner)
+            NCreature? owner = IsCardInPlayZone(Play) ? CardSlots.CreatureFor(_holder.CardModel) : null;
+            if (owner != _snapped)
+            {
+                _snapped = owner;
+                _holder.SetTargetScale(owner != null ? CardSlots.CardScaleOf(owner) : Vector2.One * FreeScale);
+            }
+            if (owner != null)
             {
                 CardSlots.Open(owner);
+                CardTilt.Lean(_holder.CardNode, CardSlots.ShearOf(owner));
             }
             return true;
         }
@@ -339,6 +352,10 @@ internal sealed class CardDrag
             _holder.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Inherited;
         }
     }
+
+    /// <summary>Where a card that follows the pointer should be instead, or null to let it follow.</summary>
+    public Vector2? SnapPositionOf(NHandCardHolder holder) =>
+        holder == _holder && _snapped != null && IsAlive(_snapped) ? CardSlots.CardPositionOf(_snapped) : null;
 
     /// <summary>Whether the creature keeps its focus although the pointer left its body.</summary>
     public bool Keeps(NCreature creature)
@@ -404,6 +421,14 @@ internal static class CardDragPatches
             CardSlots.StartDrag(new CardDrag(__instance, isTargeting: false));
         }
     }
+}
+
+/// <summary>Vanilla moves a card without a target to the pointer in every frame. Cards for a creature go to its slot.</summary>
+[HarmonyPatch(typeof(NHandCardHolder), nameof(NHandCardHolder.SetTargetPosition))]
+internal static class SnapPatch
+{
+    private static void Prefix(NHandCardHolder __instance, ref Vector2 position) =>
+        position = CardSlots.Drag?.SnapPositionOf(__instance) ?? position;
 }
 
 /// <summary>Keeps a creature targeted while the pointer is on its slot.</summary>

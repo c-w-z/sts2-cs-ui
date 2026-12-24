@@ -10,10 +10,10 @@ namespace CsUi;
 /// </summary>
 internal static class TableView
 {
-    public const float Focal = 4118f;
+    public const float Focal = 6176f;
 
-    private const float Horizon = -2600f;
-    private const float Camera = 2800f;
+    private const float Horizon = -4000f;
+    private const float Camera = 4200f;
 
     public static float DepthAt(float y, float height) => Focal * (Camera - height) / (y - Horizon);
 
@@ -109,20 +109,21 @@ internal sealed class StoneBlock
 
 /// <summary>
 /// Shears cards that lie on the table. Positions, hitboxes and the vanilla tweens stay as they are. Cards straighten
-/// in the first frame that nobody asks for a shear.
+/// and get their full face back in the first frame that nobody asks for a shear.
 /// </summary>
 internal static class CardTilt
 {
     private static readonly List<NCard> Tilted = new();
     private static readonly List<NCard> Wanted = new();
 
-    public static void Lean(NCard? card, float shear)
+    public static void Lean(NCard? card, float shear, bool isSmall = false)
     {
         if (card == null || !card.IsNodeReady())
         {
             return;
         }
         Wanted.Add(card);
+        CardPatches.SetSmall(card, isSmall);
         TableView.Shear(card.Body, shear, 0f);
     }
 
@@ -130,7 +131,12 @@ internal static class CardTilt
     {
         foreach (NCard card in Tilted)
         {
-            if (!Wanted.Contains(card) && GodotObject.IsInstanceValid(card))
+            if (Wanted.Contains(card))
+            {
+                continue;
+            }
+            CardPatches.SetSmall(card, false);
+            if (GodotObject.IsInstanceValid(card))
             {
                 TableView.Shear(card.Body, 0f, 0f);
             }

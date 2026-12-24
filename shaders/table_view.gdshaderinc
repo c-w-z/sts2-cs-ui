@@ -1,13 +1,13 @@
 // The view of the table, shared by everything on it. Matches TableView.
 //
 // Screen positions are stage pixels from the center of the screen. The table is a plane CAMERA units below the eye. At
-// the feet line of the creatures one unit is one pixel. Points on or above the table are (x, depth, height).
+// the row HORIZON + CAMERA one unit is one pixel. Points on or above the table are (x, depth, height).
 //
-// CAMERA / FOCAL is how tall a square on the table looks at the feet line: 0 is seen from the side, 1 from above.
+// CAMERA / FOCAL is how tall a square on the table looks at that row: 0 is seen from the side, 1 from above.
 
-const float HORIZON = -2600.0;
-const float CAMERA = 2800.0;
-const float FOCAL = 4118.0;
+const float HORIZON = -4000.0;
+const float CAMERA = 4200.0;
+const float FOCAL = 6176.0;
 
 const vec3 STONE = vec3(0.075, 0.27, 0.31);
 const vec3 NIGHT = vec3(0.035, 0.085, 0.115);
