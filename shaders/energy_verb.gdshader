@@ -63,13 +63,13 @@ void fragment() {
 	stone *= 0.92 + 0.16 * hash(floor(p * 0.5));
 	over(result, stone, 1.0 - smoothstep(-aa, aa, block));
 
-	// The icon: flat color with a black border and rays cut in from the edge.
-	float wobble = sin(p.x * 0.31 + 1.0) * 0.7 + sin(p.y * 0.27) * 0.7;
+	// The icon: flat color, a clean black border and tapered rays pointing inwards.
 	float tile = box(p, vec2(47.0), 2.0);
-	float ray_angle = (fract(atan(p.y, p.x) / TAU * 20.0 + 0.25) - 0.5) * TAU / 20.0;
-	float ray_length = 34.0 + 5.0 * hash(vec2(floor(atan(p.y, p.x) / TAU * 20.0 + 0.25), 3.0));
-	float ray = step(ray_length, max(a.x, a.y)) * (1.0 - smoothstep(1.3 - aa, 1.3 + aa, abs(ray_angle * radius)));
-	vec3 icon = mix(flat_color.rgb, INK, max(ray, smoothstep(-5.0 - aa, -5.0 + aa, tile + wobble)));
+	float sector = atan(p.y, p.x) / TAU * 16.0;
+	float ray_angle = (fract(sector) - 0.5) * TAU / 16.0;
+	float ray_width = 1.5 * clamp((max(a.x, a.y) - 34.0) / 9.0, 0.0, 1.0);
+	float ray = (1.0 - smoothstep(ray_width - aa, ray_width + aa, abs(ray_angle * radius))) * step(34.0, max(a.x, a.y));
+	vec3 icon = mix(flat_color.rgb, INK, max(ray, smoothstep(-4.5 - aa, -4.5 + aa, tile)));
 	over(result, icon, 1.0 - smoothstep(-aa, aa, tile));
 
 	COLOR = result * modulate_color;

@@ -1,11 +1,10 @@
 shader_type canvas_item;
 
-uniform vec4 paper : source_color = vec4(0.96, 0.94, 0.86, 1.0);
+// The paper fades from ivory to this towards the bottom.
+uniform vec4 tint : source_color = vec4(0.96, 0.94, 0.86, 1.0);
 
 const vec2 SIZE = vec2(300.0, 422.0);
-const vec3 INK = vec3(0.03, 0.05, 0.065);
-// The picture ends here; everything below is paper.
-const float FOLD = -53.0;
+const vec3 IVORY = vec3(0.975, 0.955, 0.885);
 
 float box(vec2 p, vec2 half_size, float radius) {
 	vec2 q = abs(p) - half_size + radius;
@@ -30,16 +29,16 @@ void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;
 	float aa = max(fwidth(p.x), 0.001);
-	float card = box(p, vec2(148.0, 209.0), 9.0);
+	float card = box(p, vec2(149.0, 210.0), 11.0);
+	// Matches the portrait node placed by CardPatches.
+	float window = box(p - vec2(0.0, -118.0), vec2(141.0, 85.0), 5.0);
 
-	// Paper: faint fibres, slightly dirty towards the edges.
-	vec3 color = paper.rgb * (0.965 + 0.05 * noise(p * vec2(0.12, 0.9)));
-	color *= 1.0 - 0.13 * smoothstep(-26.0, 0.0, card);
+	vec3 color = mix(IVORY, tint.rgb, smoothstep(-20.0, 190.0, p.y));
+	// A darker band at the foot holds the card type.
+	color *= 1.0 - 0.13 * smoothstep(162.0 - aa, 162.0 + aa, p.y);
+	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
+	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 
-	float is_paper = smoothstep(FOLD - aa, FOLD + aa, p.y);
-	float edge = smoothstep(-2.6 - aa, -2.6 + aa, card);
-	color = mix(color, INK, edge);
-
-	float alpha = (1.0 - smoothstep(-aa, aa, card)) * max(is_paper, edge);
+	float alpha = (1.0 - smoothstep(-aa, aa, card)) * smoothstep(-aa, aa, window);
 	COLOR = vec4(color, alpha) * modulate_color;
 }

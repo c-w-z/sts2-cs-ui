@@ -10,7 +10,7 @@ internal static class Skin
 
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
-    public static readonly Shader CostTile = LoadShader("cost_tile");
+    public static readonly Shader CostCoin = LoadShader("cost_coin");
     public static readonly Shader EnergyVerb = LoadShader("energy_verb");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
@@ -24,7 +24,7 @@ internal static class Skin
     public static readonly Texture2D BlankSquare = Blank(16, 16);
     public static readonly Texture2D BlankSlab = Blank(32, 16);
 
-    /// <summary>White nine-patch with an ink border, tinted through SelfModulate. Fits the vanilla plaque margins.</summary>
+    /// <summary>White nine-patch with an ink border for Ancient cards, tinted through SelfModulate.</summary>
     public static readonly Texture2D TypePlate = MakeTypePlate();
 
     /// <summary>Turns a character or pool color into one of the flat, saturated print colors.</summary>

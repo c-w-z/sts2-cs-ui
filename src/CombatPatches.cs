@@ -116,3 +116,15 @@ internal static class EndTurnPatch
         }
     }
 }
+
+/// <summary>Lifts the hand a little: paper cards carry their title lower than vanilla cards do.</summary>
+[HarmonyPatch(typeof(HandPosHelper), nameof(HandPosHelper.GetPosition))]
+internal static class HandPatch
+{
+    private const float Lift = 25f;
+
+    private static void Postfix(ref Vector2 __result)
+    {
+        __result.Y -= Lift;
+    }
+}

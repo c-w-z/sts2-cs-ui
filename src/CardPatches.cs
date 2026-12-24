@@ -6,29 +6,31 @@ using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
 
 /// <summary>
 /// Paper cards: a flat color print on top, title and text in ink on paper below. The print color shows the card type
-/// and the paper color shows the rarity. Ancient cards keep the vanilla layout.
+/// and the tint at the foot shows the rarity. Ancient cards keep the vanilla layout.
 /// </summary>
 [HarmonyPatch(typeof(NCard))]
 internal static class CardPatches
 {
     // Card space: the origin is the card center, the card is 300x422.
-    private static readonly Rect2 PortraitRect = new(-147f, -208f, 294f, 155f);
+    private static readonly Rect2 PortraitRect = new(-142f, -204f, 284f, 172f);
 
     // The title sits right below the picture: any lower and the screen edge hides it on cards in hand.
-    private static readonly Layout Paper = new(new Rect2(-134f, -51f, 268f, 38f), new Rect2(-130f, -10f, 260f, 172f), 167f, 0, Skin.InkText);
-    private static readonly Layout Vanilla = new(new Rect2(-105f, -204f, 210f, 54f), new Rect2(-122f, 37f, 243f, 136f), 1f, 12, null);
+    private static readonly Layout Paper = new(new Rect2(-138f, -31f, 276f, 50f), 34, new Rect2(-130f, 20f, 260f, 138f), 24, 163f, 0, 0, Skin.InkText);
+    private static readonly Layout Vanilla = new(new Rect2(-105f, -204f, 210f, 54f), 26, new Rect2(-122f, 37f, 243f, 136f), 21, 1f, 12, 16, null);
 
     // Materials are shared between cards so they still batch.
     private static readonly Dictionary<CardRarity, ShaderMaterial> Frames = new();
     private static readonly Dictionary<CardType, ShaderMaterial> Portraits = new();
-    private static readonly Dictionary<Color, ShaderMaterial> CostTiles = new();
+    private static readonly Dictionary<Color, ShaderMaterial> CostCoins = new();
 
-    private sealed record Layout(Rect2 Title, Rect2 Text, float PlaqueY, int TitleOutline, Material? TextMaterial);
+    private sealed record Layout(
+        Rect2 Title, int TitleSize, Rect2 Text, int TextSize, float PlaqueY, int TitleOutline, int CostOutline, Material? TextMaterial);
 
     // Runs before the vanilla body, which ends with a Reload() that needs the nodes set up here.
     [HarmonyPrefix]
@@ -55,8 +57,9 @@ internal static class CardPatches
     [HarmonyPatch("Reload")]
     private static void AfterReload(
         NCard __instance,
-        Label ____titleLabel,
-        RichTextLabel ____descriptionLabel,
+        MegaLabel ____titleLabel,
+        MegaRichTextLabel ____descriptionLabel,
+        MegaLabel ____energyLabel,
         NinePatchRect ____typePlaque,
         TextureRect ____frame,
         TextureRect ____portrait,
@@ -70,7 +73,7 @@ internal static class CardPatches
             return;
         }
         bool ancient = model.Rarity == CardRarity.Ancient;
-        Apply(ancient ? Vanilla : Paper, ____titleLabel, ____descriptionLabel, ____typePlaque);
+        Apply(ancient ? Vanilla : Paper, ____titleLabel, ____descriptionLabel, ____energyLabel, ____typePlaque);
         if (ancient)
         {
             ____energyIcon.Material = null;
@@ -80,7 +83,7 @@ internal static class CardPatches
         ____banner.Visible = false;
         ____frame.Material = FrameFor(model.Rarity);
         ____energyIcon.Texture = Skin.BlankSquare;
-        ____energyIcon.Material = CostTileFor(model.VisualCardPool.DeckEntryCardColor);
+        ____energyIcon.Material = CostCoinFor(model.VisualCardPool.DeckEntryCardColor);
         if (__instance.Visibility == ModelVisibility.Visible)
         {
             ____portrait.Material = PortraitFor(model.Type);
@@ -102,22 +105,32 @@ internal static class CardPatches
     private static void AfterUpdateTypePlaque(NCard __instance, NinePatchRect ____typePlaque)
     {
         ____typePlaque.Material = null;
-        ____typePlaque.SelfModulate = PrintColor(__instance.Model!.Type);
+        // Paper cards print the type straight onto the band at the foot.
+        CardModel model = __instance.Model!;
+        ____typePlaque.SelfModulate = model.Rarity == CardRarity.Ancient ? PrintColor(model.Type) : Colors.Transparent;
     }
 
-    private static void Apply(Layout layout, Label title, RichTextLabel text, Control plaque)
+    private static void Apply(Layout layout, MegaLabel title, MegaRichTextLabel text, MegaLabel cost, Control plaque)
     {
         Place(title, layout.Title);
-        title.Material = layout.TextMaterial;
-        title.AddThemeConstantOverride("outline_size", layout.TitleOutline);
-        title.AddThemeConstantOverride("shadow_outline_size", layout.TitleOutline);
-        title.AddThemeColorOverride("font_shadow_color", layout == Paper ? Colors.Transparent : new Color(0f, 0f, 0f, 0.188f));
+        title.MaxFontSize = layout.TitleSize;
+        SetInk(title, layout, layout.TitleOutline);
+        SetInk(cost, layout, layout.CostOutline);
 
         Place(text, layout.Text);
+        text.MaxFontSize = layout.TextSize;
         text.Material = layout.TextMaterial;
         text.AddThemeColorOverride("font_shadow_color", layout == Paper ? Colors.Transparent : new Color(0f, 0f, 0f, 0.251f));
 
         plaque.Position = plaque.Position with { Y = layout.PlaqueY };
+    }
+
+    private static void SetInk(Label label, Layout layout, int outline)
+    {
+        label.Material = layout.TextMaterial;
+        label.AddThemeConstantOverride("outline_size", outline);
+        label.AddThemeConstantOverride("shadow_outline_size", outline);
+        label.AddThemeColorOverride("font_shadow_color", layout == Paper ? Colors.Transparent : new Color(0f, 0f, 0f, 0.188f));
     }
 
     private static void Place(Control control, Rect2 rect)
@@ -131,7 +144,7 @@ internal static class CardPatches
         if (!Frames.TryGetValue(rarity, out ShaderMaterial? material))
         {
             material = new ShaderMaterial { Shader = Skin.CardFrame };
-            material.SetShaderParameter("paper", PaperColor(rarity));
+            material.SetShaderParameter("tint", PaperTint(rarity));
             Frames[rarity] = material;
         }
         return material;
@@ -148,13 +161,13 @@ internal static class CardPatches
         return material;
     }
 
-    private static ShaderMaterial CostTileFor(Color pool)
+    private static ShaderMaterial CostCoinFor(Color pool)
     {
-        if (!CostTiles.TryGetValue(pool, out ShaderMaterial? material))
+        if (!CostCoins.TryGetValue(pool, out ShaderMaterial? material))
         {
-            material = new ShaderMaterial { Shader = Skin.CostTile };
+            material = new ShaderMaterial { Shader = Skin.CostCoin };
             material.SetShaderParameter("flat_color", Skin.Flat(pool));
-            CostTiles[pool] = material;
+            CostCoins[pool] = material;
         }
         return material;
     }
@@ -169,10 +182,10 @@ internal static class CardPatches
         _ => new Color("a39d85"),
     };
 
-    private static Color PaperColor(CardRarity rarity) => rarity switch
+    private static Color PaperTint(CardRarity rarity) => rarity switch
     {
-        CardRarity.Uncommon => new Color("b9dfec"),
-        CardRarity.Rare => new Color("f4dd93"),
+        CardRarity.Uncommon => new Color("a3d3e6"),
+        CardRarity.Rare => new Color("f0cd62"),
         CardRarity.Event => new Color("bfe6c4"),
         CardRarity.Quest => new Color("f3c591"),
         CardRarity.Curse => new Color("c9bfd6"),

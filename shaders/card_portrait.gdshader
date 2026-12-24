@@ -2,10 +2,8 @@ shader_type canvas_item;
 
 uniform vec4 flat_color : source_color = vec4(0.08, 0.76, 0.82, 1.0);
 
-// Matches the portrait node size set in CardPatches.
-const vec2 SIZE = vec2(294.0, 155.0);
-const vec3 INK = vec3(0.03, 0.05, 0.065);
-const vec3 PAPER = vec3(0.98, 0.96, 0.88);
+const vec3 INK = vec3(0.035, 0.05, 0.07);
+const vec3 PAPER = vec3(0.985, 0.965, 0.9);
 
 varying vec2 local;
 
@@ -13,28 +11,35 @@ void vertex() {
 	local = VERTEX;
 }
 
-float cut(float light, float level, float aa) {
-	return smoothstep(level - aa, level + aa, light);
+float hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
+}
+
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float cut(float light, float level, float softness) {
+	return smoothstep(level - softness, level + softness, light);
 }
 
 void fragment() {
 	vec4 source = COLOR;
 	// Max channel counts saturated paint as light, so bright shapes stand out from the shadows.
 	float light = mix(dot(source.rgb, vec3(0.299, 0.587, 0.114)), max(source.r, max(source.g, source.b)), 0.35);
+	float aa = max(fwidth(light), 0.015);
+	float grain = noise(local * 0.9) * 0.6 + noise(local * 0.23) * 0.4 - 0.5;
 
-	float aa = max(fwidth(light), 0.012);
-
-	// Diagonal hatching breaks up the edges between tones.
-	float hatch = abs(fract((local.x + local.y) / 5.5) - 0.5) * 2.0 - 0.5;
-	float hatched = light + hatch * 0.13;
-
-	// Screen print: ink, a shaded flat, the flat color, bare paper.
-	vec3 print = mix(INK, flat_color.rgb * vec3(0.5, 0.48, 0.56), cut(light, 0.2, aa));
-	print = mix(print, flat_color.rgb, cut(hatched, 0.36, aa + 0.02));
-	print = mix(print, PAPER, cut(light, 0.76, aa));
-
-	// Round the two top corners with the card.
-	vec2 q = vec2(abs(local.x - SIZE.x * 0.5) - SIZE.x * 0.5 + 7.0, 7.0 - local.y);
-	float corner = length(max(q, 0.0)) - 7.0;
-	COLOR = vec4(print, source.a * (1.0 - smoothstep(-0.5, 0.5, corner)));
+	// Black shapes, one flat color with a dry-brushed shade, bare paper for the lights.
+	vec3 print = mix(flat_color.rgb * vec3(0.62, 0.6, 0.68), flat_color.rgb, cut(light + grain * 0.12, 0.3, 0.05));
+	print *= 1.0 + grain * 0.12;
+	print = mix(INK, print, cut(light, 0.165, aa));
+	print = mix(print, PAPER, cut(light, 0.7, aa));
+	COLOR = vec4(print, source.a);
 }
