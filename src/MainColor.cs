@@ -1,20 +1,22 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Godot;
 
 namespace CsUi;
 
-/// <summary>Finds the flat color that an icon is printed in: its most common strong hue.</summary>
+/// <summary>Finds the flat color that an icon or a picture is printed in: its most common strong hue.</summary>
 internal static class MainColor
 {
     private const int SampleSize = 32;
     private const int Bins = 24;
 
-    // Icons with less color than this are printed in a muted tone.
+    // Icons with less color than this are printed in a neutral tone, and pictures in a muted one.
     private const float MinColorfulness = 0.09f;
 
     public static readonly Color Neutral = new("938d74");
     private static readonly Dictionary<string, Color> Known = new();
+    private static readonly Dictionary<string, Color> Pictures = LoadPictures();
 
     public static Color Of(Texture2D icon)
     {
@@ -31,7 +33,44 @@ internal static class MainColor
         return color;
     }
 
-    private static Color Measure(Texture2D icon)
+    /// <summary>
+    /// The pictures of the game's cards are parts of one large atlas, which is too slow to measure in a fight. Their
+    /// colors come from a list, and those of other pictures are measured. Null if neither works.
+    /// </summary>
+    public static Color? OfPicture(Texture2D picture)
+    {
+        string path = picture.ResourcePath;
+        if (Pictures.TryGetValue(path, out Color color))
+        {
+            return color;
+        }
+        if (picture is AtlasTexture)
+        {
+            return null;
+        }
+        color = Measure(picture, isPicture: true);
+        if (path.Length > 0)
+        {
+            Pictures[path] = color;
+        }
+        return color;
+    }
+
+    private static Dictionary<string, Color> LoadPictures()
+    {
+        using Stream stream = typeof(MainColor).Assembly.GetManifestResourceStream("card_colors")
+            ?? throw new FileNotFoundException("The embedded list of card colors is missing.");
+        using StreamReader reader = new(stream);
+        Dictionary<string, Color> colors = new();
+        while (reader.ReadLine() is { } line)
+        {
+            int gap = line.IndexOf(' ');
+            colors[$"res://images/atlases/card_atlas.sprites/{line.AsSpan(0, gap)}.tres"] = new Color(line[(gap + 1)..]);
+        }
+        return colors;
+    }
+
+    private static Color Measure(Texture2D icon, bool isPicture = false)
     {
         using Image image = icon.GetImage();
         if (image == null || image.IsEmpty() || (image.IsCompressed() && image.Decompress() != Error.Ok))
@@ -74,7 +113,8 @@ internal static class MainColor
                 peak = bin;
             }
         }
-        if (opaque == 0 || strongest / opaque < MinColorfulness)
+        bool isMuted = opaque == 0 || strongest / opaque < MinColorfulness;
+        if (strongest <= 0f || (isMuted && !isPicture))
         {
             return Neutral;
         }
@@ -82,6 +122,10 @@ internal static class MainColor
         int after = (peak + 1) % Bins;
         float center = (peak + 0.5f + (weights[after] - weights[before]) / strongest) / Bins;
         float strength = (saturations[before] + saturations[peak] + saturations[after]) / strongest;
+        if (isMuted)
+        {
+            return Color.FromHsv(Mathf.PosMod(center, 1f), 0.26f, 0.68f);
+        }
         return Color.FromHsv(Mathf.PosMod(center, 1f), Mathf.Clamp(strength, 0.45f, 0.78f), 0.84f);
     }
 }

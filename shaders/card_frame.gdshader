@@ -1,6 +1,6 @@
 shader_type canvas_item;
 
-// The paper fades from ivory to this towards the bottom.
+// The color of the paper. A pale band runs across it, from the upper left to the lower right.
 uniform vec4 tint : source_color = vec4(0.96, 0.94, 0.86, 1.0);
 
 const vec2 SIZE = vec2(300.0, 422.0);
@@ -33,7 +33,13 @@ void fragment() {
 	// Matches the portrait node placed by CardPatches.
 	float window = box(p - vec2(0.0, -103.0), vec2(129.0, 101.0), 4.0);
 
-	vec3 color = mix(IVORY, tint.rgb, smoothstep(30.0, 200.0, p.y));
+	// From the lower left corner of the text to its upper right one.
+	float slant = dot(p - vec2(0.0, 104.0), vec2(0.62, -0.78)) / 165.0;
+	float pale = 1.0 - smoothstep(0.05, 0.8, abs(slant - 0.08));
+	vec3 color = mix(tint.rgb, IVORY, 0.12 + 0.6 * pale);
+	color *= 1.0 - 0.08 * smoothstep(0.3, 1.0, slant);
+	// The color gathers at the edges.
+	color = mix(color, tint.rgb * tint.rgb, 0.45 * exp(min(card, 0.0) / 9.0));
 	// A darker band at the foot holds the card type.
 	color *= 1.0 - 0.13 * smoothstep(178.0 - aa, 178.0 + aa, p.y);
 	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));

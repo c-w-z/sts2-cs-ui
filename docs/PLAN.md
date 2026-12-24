@@ -66,7 +66,7 @@
 
 | 区域 | 已有文件 | 剩余 |
 | --- | --- | --- |
-| CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`、`SortPills`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
+| CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
 | CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
 
 CompendiumCards 和 CompendiumRecords 可能要放在桌上，“一张桌子”的样板确认之前不接续。
@@ -86,6 +86,8 @@ bash "$TEMP/sts2-cs-ui-work/kit/new.sh" <名字> <仓库路径>       # 建立�
 bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod 和测试，运行并列出结果
 ```
 
+游戏按每帧 1/60 秒推进，但以最快速度渲染，单组检查约 30 秒；测帧率时加 `REALTIME=1`。`kit/helpers.py` 供 eval 使用：`many((名字, 参数), …)` 只编译一次并行运行，`shared()` 跑完改动共用代码后需要的整套回归，约 3 分半。
+
 | 参数 | 打开的画面 |
 | --- | --- |
 | `menu=1` | 主菜单 |
@@ -95,6 +97,6 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-战斗的完整检查在 `kit/runs/main`，大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
+战斗的完整检查在 `kit/runs/main`，大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。

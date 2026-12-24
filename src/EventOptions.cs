@@ -231,7 +231,7 @@ internal static class EventOptions
                     aspects.Add(new Aspect(potion.LargeImage, MainColor.Of(potion.LargeImage), null));
                     break;
                 case CardModel card:
-                    aspects.Add(new Aspect(card.Portrait, CardPatches.PrintColor(card.Type), card.Type));
+                    aspects.Add(new Aspect(card.Portrait, CardPatches.PrintColor(card.Portrait, card.Type), card.Type));
                     break;
             }
         }

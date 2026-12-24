@@ -66,7 +66,7 @@ internal static class CardPatches
 
     // Materials are shared between cards so they still batch.
     private static readonly Dictionary<CardRarity, ShaderMaterial> Frames = new();
-    private static readonly Dictionary<CardType, ShaderMaterial> Portraits = new();
+    private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
     private static readonly HashSet<NCard> SmallCards = new();
 
     private sealed record Layout
@@ -253,7 +253,8 @@ internal static class CardPatches
         frame.Material = FrameFor(model.Rarity);
         if (card.Visibility == ModelVisibility.Visible)
         {
-            card.GetNode<TextureRect>("%Portrait").Material = PortraitFor(model.Type);
+            TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
+            portrait.Material = PortraitFor(PrintColor(portrait.Texture, model.Type));
         }
     }
 
@@ -281,18 +282,22 @@ internal static class CardPatches
         return material;
     }
 
-    private static ShaderMaterial PortraitFor(CardType type)
+    private static ShaderMaterial PortraitFor(Color color)
     {
-        if (!Portraits.TryGetValue(type, out ShaderMaterial? material))
+        if (!Portraits.TryGetValue(color, out ShaderMaterial? material))
         {
             material = new ShaderMaterial { Shader = Skin.CardPortrait };
-            material.SetShaderParameter("flat_color", PrintColor(type));
-            Portraits[type] = material;
+            material.SetShaderParameter("flat_color", color);
+            Portraits[color] = material;
         }
         return material;
     }
 
-    public static Color PrintColor(CardType type) => type switch
+    /// <summary>The color that the picture of a card is printed in.</summary>
+    public static Color PrintColor(Texture2D? picture, CardType type) =>
+        (picture == null ? null : MainColor.OfPicture(picture)) ?? PrintColor(type);
+
+    private static Color PrintColor(CardType type) => type switch
     {
         CardType.Attack => new Color("f2606a"),
         CardType.Skill => new Color("18c1d0"),

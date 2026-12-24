@@ -33,7 +33,8 @@
 
 - 桌布 `#1b4545` 左右，夜色 `#09161d`，墨色 `Skin.Ink`，象牙白 `#f6f0de`，古铜 `#a88c5c`
 - 发光只有一种：淡青色 `GLOW`（shader）和 `NCardHighlight.playableColor`（拿起的卡牌）
-- 套印色饱和而平，不用渐变：攻击 `#f2606a`，技能 `#18c1d0`，能力 `#a452f2`，诅咒 `#6d7f93`，任务 `#e2cb1c`
+- 套印色饱和而平，不用渐变。卡牌插画用画面的主色：`CardPatches.PrintColor`，游戏自带卡图的颜色预先算好存在 `art/card_colors.txt`，其他图片在运行时测量
+- 卡牌纸面的颜色表示稀有度，中间有一道从左上到右下的斜亮带，边缘颜色更深；普通牌是象牙白
 - 图标的底色取图标本身的主色：`MainColor.Of`。图集里的图标（`AtlasTexture`）不能在运行时量，找它的大图或写死颜色
 - 警告和删除：`Paper.Warning`
 - 方块上的短线只在角落，每角两道（`strokes`）；只有攻击意图和减益用密集的（`Pattern.ManyRays`）

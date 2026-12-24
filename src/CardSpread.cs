@@ -40,8 +40,8 @@ internal static class CardSpread
     private static readonly Vector2 HalfCard = new(150f, 211f);
     private const float SideMargin = 14f;
 
-    // The first row lies below the bar with the sort buttons. In pixels of the flat grid.
-    private const int FirstRow = 120;
+    // Keeps the first row clear of the bar with the sort buttons. In pixels of the flat grid.
+    private const float RowsDown = 54f;
 
     private static readonly float EdgeDepth = TableView.DepthAt(EdgeRow, 0f);
 
@@ -98,7 +98,6 @@ internal static class CardSpread
         NCardGrid grid = screen.GetNode<NCardGrid>("CardGrid");
         Control scroll = grid.GetNode<Control>("%ScrollContainer");
         Control scrollbar = grid.GetNode<Control>("Scrollbar");
-        grid.YOffset = FirstRow;
         scroll.ClipChildren = CanvasItem.ClipChildrenMode.Disabled;
         grid.GetNode<CanvasItem>("BorderGradient").Visible = false;
         _current = new Spread
@@ -220,7 +219,7 @@ internal static class CardSpread
         Vector2 half = holder.GetViewportRect().Size / 2f;
         Vector2 origin = spread.Scroll.GlobalPosition;
         Vector2 flat = origin + spread.Flat.GetValueOrDefault(holder, holder.Position);
-        float depth = NearDepth + (GridHeight - flat.Y) * Unit;
+        float depth = NearDepth + (GridHeight - flat.Y - RowsDown) * Unit;
         float pixels = TableView.Focal / depth;
         float x = (flat.X - half.X) * Unit + (spread.IsSliding ? TablePan.Station - TableView.Pan : 0f);
         Vector2 stage = new(x * pixels, TableView.RowAt(depth, 0f));
