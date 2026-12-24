@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace CsUi;
@@ -107,7 +108,8 @@ internal static class PotionCards
         holder.Unfocused += _ => place.IsFocused = false;
         holder.MousePressed += input =>
         {
-            if (FarSide.IsOnTable && input is InputEventMouseButton { ButtonIndex: MouseButton.Left })
+            if (FarSide.IsOnTable && NMapScreen.Instance is not { IsOpen: true }
+                && input is InputEventMouseButton { ButtonIndex: MouseButton.Left })
             {
                 _pressed = holder;
                 _pressedAt = holder.GetViewport().GetMousePosition();

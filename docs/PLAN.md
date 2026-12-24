@@ -14,18 +14,20 @@
 
 ## 一张桌子
 
-从进入一局到结束，画面始终是同一张桌子，只换中间的东西。样板由主会话制作，用户在游戏里确认之后，才改其他页面。
+从进入一局到结束，画面始终是同一张桌子，只换中间的东西。桌子比画面宽，玩家可以左右拖动它。样板由主会话制作，用户在游戏里确认之后，才改其他页面。
 
 | 位置 | 东西 |
 | --- | --- |
 | 左侧，始终不动 | 遗物、药水、金币；角色底座，圆环是血量 |
 | 中间，会更换 | 地图、敌人、商品、宝箱、牌组 |
 | 右侧 | 图例和说明纸、卷起的地图、一叠牌组 |
+| 画面以外的右边 | 摊开的牌组、抽牌堆、弃牌堆 |
 | 远端桌沿后面 | 商店和休息处的背景露出一条，商人坐在对面 |
 | 屏幕角落 | 设置、计时器 |
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
-- 临时查看（牌组、抽牌堆、弃牌堆）：中间的底座推到桌子远端并变暗，关闭后滑回来
+- 拖动：按住空白桌面或鼠标中键左右拖。所有东西按各自的深度移动，角落里的设置和计时器不动
+- 临时查看（牌组、抽牌堆、弃牌堆）：桌子滑到右边摊开的牌，关闭后滑回来；中间的东西留在原处
 - 换场景（战斗结束、进入房间）：把中间的东西扫走，再摆上新的
 - 滚动：长地图和长桌布都放平，拉动时两端从桌沿垂下去
 - 选牌和看牌时全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
@@ -39,7 +41,7 @@
 
 ## 页面
 
-每个区域由一个 subagent 在隔离副本里完成，按表格顺序每次派 3 个，避免用尽额度。改动合并、检查并提交之后，状态才改为“完成”。“独占组件”只能由该区域修改，其他区域等它合并后自然生效。
+每个区域由一个 subagent 在隔离副本里完成，每次最多派 3 个，避免用尽额度；可以用 `openai-codex/gpt-6.3-astra:medium` 分摊。改动合并、检查并提交之后，状态才改为“完成”。“独占组件”只能由该区域修改，其他区域等它合并后自然生效。
 
 | 区域 | 状态 | 场景（`scenes/`） | 独占组件 |
 | --- | --- | --- | --- |
@@ -52,9 +54,9 @@
 | CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
 | CompendiumCards | 暂停 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
 | CompendiumRecords | 暂停 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
-| MapArt | 待做 | `screens/map`：用授权的 Mansus 地图素材改编成竖长图，替换 `map_chart.gdshader` 画的底图 | `MapChart` |
-| Endings | 暂停 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
-| Extras | 待做 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
+| MapArt | 进行中 | `screens/map`：用授权的 Mansus 地图素材改编成竖长图，替换 `map_chart.gdshader` 画的底图 | `MapChart` |
+| Endings | 进行中 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
+| Extras | 进行中 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
 
 ### 接续暂停的区域
 
@@ -67,7 +69,7 @@
 | CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
 | Endings | `EndingPage`，shader `ending_print` | 检查结局画面，`DailyLedger.IsOnPaper` 要接受 `NGameOverScreen`，制作时间线和解锁画面 |
 
-“一张桌子”的样板确认之前，不接续这些区域。
+CompendiumCards 和 CompendiumRecords 可能要放在桌上，“一张桌子”的样板确认之前不接续。
 
 ## 之后
 

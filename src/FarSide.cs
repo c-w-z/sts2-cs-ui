@@ -49,10 +49,12 @@ internal static class FarSide
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
+        TableThings? things = null;
         void Update()
         {
             gold ??= new GoldCard(ui);
-            FarSide.Update(ui, gold, (float)tree.Root.GetProcessDeltaTime());
+            things ??= new TableThings(ui);
+            FarSide.Update(ui, gold, things, (float)tree.Root.GetProcessDeltaTime());
         }
         tree.ProcessFrame += Update;
         __instance.TreeExiting += () => tree.ProcessFrame -= Update;
@@ -60,7 +62,7 @@ internal static class FarSide
         __instance.SortChildren += () => RelicCards.Update(__instance, 0f);
     }
 
-    private static void Update(NGlobalUi ui, GoldCard gold, float delta)
+    private static void Update(NGlobalUi ui, GoldCard gold, TableThings things, float delta)
     {
         bool isMapOpen = ui.MapScreen.IsOpen && ActiveScreenContext.Instance.IsCurrent(ui.MapScreen);
         bool isOnTable = isMapOpen
@@ -75,12 +77,14 @@ internal static class FarSide
             gold.SetOnTable(isOnTable);
             RelicCards.SetOnTable(ui.RelicInventory, isOnTable);
             PotionCards.SetOnTable(ui.TopBar, isOnTable);
+            things.SetOnTable(isOnTable);
         }
         if (isOnTable)
         {
             gold.Update(delta);
             RelicCards.Update(ui.RelicInventory, delta);
             PotionCards.Update(ui.TopBar, delta);
+            things.Update(isMapOpen);
         }
     }
 
@@ -134,9 +138,10 @@ internal static class FarSide
         SmallCard.Size.Y * scale * TableView.FlatnessAt(Top - _view.Y / 2f);
 
     /// <summary>Where the gold (0) and the potions lie.</summary>
-    public static Vector2 PlaceOfBelonging(int index) => Places[index];
+    public static Vector2 PlaceOfBelonging(int index) => Places[Mathf.Min(index, Places.Count - 1)];
 
-    public static Vector2 PlaceOfRelic(int index) => Places[_belongings + index];
+    /// <summary>A new relic waits on the last place until the next frame.</summary>
+    public static Vector2 PlaceOfRelic(int index) => Places[Mathf.Min(_belongings + index, Places.Count - 1)];
 
     /// <summary>The list of other players starts here, and so do some parts of the map.</summary>
     [HarmonyPostfix]
