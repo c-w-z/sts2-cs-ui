@@ -27,10 +27,11 @@
 | CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
 | CompendiumCards | 进行中 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
 | CompendiumRecords | 进行中 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
+| Endings | 进行中 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
+| Extras | 待做 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
 
 ## 之后
 
-- 待做：`timeline_screen`、`screens/game_over_screen`、`screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、多人联机专用的界面、`ftue` 教程
 - 待做：帝王蟹战的专用布局；玩家自由摆放桌上的卡牌和底座
 - 待做：手柄、多人联机、与其他 mod 同时运行的检查
 - 待做：Workshop 上架（需要 Weather Factory 的 Sixth History logo 和说明；上传前要用户确认）
