@@ -9,8 +9,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The merchant's rug as a table that is tipped up towards the player. Every ware lies on a place of its own, which
-/// stays empty after the ware is sold.
+/// The rug of the merchants in events and Blitz as a table that is tipped up towards the player. Every ware lies on a
+/// place of its own, which stays empty after the ware is sold. The usual shop is a <see cref="ShopTable"/>.
 /// </summary>
 [HarmonyPatch]
 internal static class MerchantBoard
@@ -52,11 +52,16 @@ internal static class MerchantBoard
     [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory._Ready))]
     private static void BeforeReady(NMerchantInventory __instance)
     {
+        // The hand is a Spine sprite, which ignores the material that other nodes use.
+        __instance.GetNode("MerchantHandContainer").Set("normal_material", SmallCard.IconPrint(HandColor));
+        if (ShopTable.IsOnTable(__instance))
+        {
+            ShopTable.ClearRug(__instance);
+            return;
+        }
         __instance.GetNode<ColorRect>("Backstop").Color = Night;
         TextureRect rug = __instance.GetNode<TextureRect>("%SlotsContainer");
         rug.Texture = null;
-        // The hand is a Spine sprite, which ignores the material that other nodes use.
-        __instance.GetNode("MerchantHandContainer").Set("normal_material", SmallCard.IconPrint(HandColor));
         ColorRect board = new()
         {
             Name = "CsUiBoard",
@@ -205,6 +210,7 @@ internal static class MerchantWords
     private const float VanillaWidth = 1000f;
 
     // From the middle of the screen.
+    private static readonly Vector2 AcrossTable = new(420f, 48f);
     private const float Left = -60f;
     private const float Width = 470f;
 
@@ -236,8 +242,13 @@ internal static class MerchantWords
     [HarmonyPatch("ShowRandom")]
     private static void AfterShow(NMerchantDialogue __instance)
     {
-        float part = (__instance.Position.X - VanillaLeft) / VanillaWidth;
         float middle = __instance.GetViewportRect().Size.X / 2f;
+        if (ShopTable.IsOnTable(__instance))
+        {
+            __instance.Position = new Vector2(middle, 0f) + AcrossTable;
+            return;
+        }
+        float part = (__instance.Position.X - VanillaLeft) / VanillaWidth;
         __instance.Position = __instance.Position with { X = middle + Left + Mathf.Clamp(part, 0f, 1f) * Width };
     }
 }

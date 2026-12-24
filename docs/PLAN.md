@@ -6,7 +6,7 @@
 
 | 内容 | 状态 | 文件 |
 | --- | --- | --- |
-| 战斗画面 | 完成 | `CombatPatches`、`CreatureBases`、`CardSlots`、`HandOnTable`、`PileBlocks`、`CardTravel`、`FarSide` 等 |
+| 战斗画面 | 完成 | `CameraPatches`、`TablePatch`、`CreatureBases`、`CardSlots`、`HandOnTable`、`PileBlocks`、`CardTravel`、`FarSide` 等 |
 | 说明框 | 完成 | `PaperTips` |
 | 药水菜单 | 完成 | `PotionMenu` |
 | 前进、返回、确认、跳过按钮 | 完成 | `PaperButton` |
@@ -14,7 +14,7 @@
 
 ## 一张桌子
 
-从进入一局到结束，画面始终是同一张桌子，只换中间的东西。桌子比画面宽，右半边用来摊开牌。样板由主会话制作，用户在游戏里确认之后，才改其他页面。
+从进入一局到结束，画面始终是同一张桌子，只换中间的东西。桌子比画面宽，右半边用来摊开牌。版面由主会话制作。
 
 | 位置 | 东西 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 中间，会更换 | 地图、敌人、商品、宝箱、牌组 |
 | 右侧 | 图例和说明纸、卷起的地图、一叠牌组 |
 | 画面以外的右边 | 摊开的牌组、抽牌堆、弃牌堆 |
-| 远端桌沿后面 | 商店和休息处的背景露出一条，商人坐在对面 |
+| 远端桌沿后面 | 看不清的房间。房间里的人不露面，商人只伸手过来 |
 | 屏幕角落 | 设置、计时器 |
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
@@ -35,8 +35,10 @@
 
 | 步骤 | 状态 |
 | --- | --- |
-| 样板：地图 → 战斗 → 查看牌堆 → 回到地图 | 等用户在游戏里确认 |
-| 商店、休息处、宝箱、奖励、选牌 | 待做 |
+| 地图、战斗、查看牌堆 | 完成 |
+| 商店（`ShopTable`、`RoomTable`） | 完成 |
+| 休息处、宝箱、奖励、选牌 | 待做 |
+| 手牌小卡上的类型图案，地图上的角色棋子 | 待做 |
 | 百科全书改成长桌布 | 待做 |
 
 ## 页面
@@ -69,7 +71,7 @@
 | CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
 | CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
 
-CompendiumCards 和 CompendiumRecords 可能要放在桌上，“一张桌子”的样板确认之前不接续。
+CompendiumCards 和 CompendiumRecords 等房间都搬上桌之后再接续，届时决定要不要放在桌上。
 
 ## 之后
 

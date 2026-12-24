@@ -44,6 +44,9 @@ internal abstract class TableDrag
 
     protected Vector2 Pointer => Dragged.GetViewport().GetMousePosition();
 
+    /// <summary>Whether the pointer is over a creature, a player or the merchant.</summary>
+    protected static bool HasTarget => HoveredNode(NTargetManager.Instance) != null;
+
     protected static NCreature? Hovered => HoveredNode(NTargetManager.Instance) as NCreature;
 
     /// <summary>The creature that a drag without a choice of targets would be used on right now.</summary>

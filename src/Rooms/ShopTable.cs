@@ -1,0 +1,362 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Nodes.Cards;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
+
+namespace CsUi;
+
+/// <summary>
+/// The wares lie on the table from the start, and all that is seen of the merchant is the hand that points at them from
+/// the other side. Buying does not need the vanilla rug to be open, which only happens for players without a mouse. The
+/// ware that is pointed at is picked up.
+/// </summary>
+[HarmonyPatch]
+internal static class ShopTable
+{
+    // Rows of wares, by the middle of what lies there, in stage pixels.
+    private const float CardRow = -300f;
+    private const float ColorlessRow = -8f;
+    private const float RelicRow = -40f;
+    private const float PotionRow = 186f;
+    private static readonly Vector2 RemovalPlace = new(622f, 6f);
+
+    // Columns at the row of the cards. They spread out towards the player.
+    private const float MiddleColumn = 46f;
+    private const float ColumnWidth = 198f;
+    private const float SmallColumnWidth = 168f;
+    private const int Columns = 5;
+
+    private const float CardScale = 0.64f;
+    private const float SmallScale = 0.94f;
+    private const float PriceScale = 0.66f;
+    private const float PriceOverlap = 5f;
+
+    // A ware that is picked up stays below the bar, and its price above the bottom of the screen.
+    private const float TopMargin = 84f;
+    private const float BottomMargin = 84f;
+    private const float SideMargin = 20f;
+    private const float HeldPriceScale = 0.8f;
+    private const float HeldPriceGap = 8f;
+
+    // The merchant is behind the far edge. Potions can be thrown there, and a click makes him talk.
+    private const float MerchantReach = 330f;
+
+    // Where the hand waits, out of sight.
+    private static readonly Vector2 HandRest = new(960f, -140f);
+
+    private static readonly Vector2 HalfCard = new(150f, 211f);
+
+    private static readonly AccessTools.FieldRef<NMerchantSlot, Tween?> HoverTween =
+        AccessTools.FieldRefAccess<NMerchantSlot, Tween?>(AccessTools.Field(typeof(NMerchantSlot), "_hoverTween"));
+    private static readonly AccessTools.FieldRef<NMerchantHand, Vector2> HandStart =
+        AccessTools.FieldRefAccess<NMerchantHand, Vector2>("_startPos");
+    private static readonly AccessTools.FieldRef<NMerchantHand, Vector2> HandTarget =
+        AccessTools.FieldRefAccess<NMerchantHand, Vector2>("_targetPos");
+    private static readonly ConditionalWeakTable<NMerchantSlot, Ware> Wares = new();
+
+    private sealed class Ware
+    {
+        public required NMerchantSlot Slot { get; init; }
+
+        /// <summary>The middle of the ware on the stage, while the table is not moved.</summary>
+        public required Vector2 Place { get; init; }
+        public required float Scale { get; init; }
+
+        /// <summary>Half of the ware at its full size.</summary>
+        public required Vector2 Half { get; init; }
+
+        /// <summary>The verb that removes cards does not lie, and cannot be picked up.</summary>
+        public RemovalVerb? Verb { get; init; }
+        public bool IsHeld { get; set; }
+    }
+
+    /// <summary>Whether a part of a shop belongs to a room with a table.</summary>
+    public static bool IsOnTable(Node part)
+    {
+        for (Node? node = part; node != null; node = node.GetParent())
+        {
+            if (node is NStandardMerchantRoom)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static RemovalVerb? VerbOf(NMerchantSlot slot) => Wares.TryGetValue(slot, out Ware? ware) ? ware.Verb : null;
+
+    /// <summary>Takes the vanilla rug away. Its containers stay, because vanilla looks for the slots in them.</summary>
+    public static void ClearRug(NMerchantInventory shop)
+    {
+        shop.GetNode<CanvasItem>("Backstop").Visible = false;
+        TextureRect rug = shop.GetNode<TextureRect>("%SlotsContainer");
+        rug.Texture = null;
+        rug.MouseFilter = Control.MouseFilterEnum.Ignore;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom._Ready))]
+    private static void AfterReady(NStandardMerchantRoom __instance)
+    {
+        NStandardMerchantRoom room = __instance;
+        Control scene = room.GetNode<Control>("SceneContainer");
+        RoomTable.Lay(room, scene.GetIndex() + 1);
+        scene.GetNode<CanvasItem>("%CharacterContainer").Visible = false;
+        Control merchant = room.MerchantButton;
+        merchant.GetNode<CanvasItem>("%MerchantVisual").Visible = false;
+        merchant.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        merchant.OffsetLeft = -MerchantReach;
+        merchant.OffsetRight = MerchantReach;
+        merchant.OffsetTop = 0f;
+        merchant.OffsetBottom = room.GetViewportRect().Size.Y / 2f + TableView.FarEdge;
+        NMerchantHand hand = room.Inventory.MerchantHand;
+        HandStart(hand) = HandTarget(hand) = HandRest;
+
+        List<Ware> wares = Place(room.Inventory);
+        foreach (Ware ware in wares)
+        {
+            Wares.AddOrUpdate(ware.Slot, ware);
+        }
+        SceneTree tree = room.GetTree();
+        void Update()
+        {
+            if (room.IsVisibleInTree())
+            {
+                foreach (Ware ware in wares)
+                {
+                    Lay(ware);
+                }
+            }
+        }
+        tree.ProcessFrame += Update;
+        room.TreeExiting += () => tree.ProcessFrame -= Update;
+        Update();
+        Welcome(room.Inventory);
+        foreach (NMerchantCard card in room.Inventory.GetAllSlots().OfType<NMerchantCard>())
+        {
+            card.OnInventoryOpened();
+        }
+    }
+
+    private static void Welcome(NMerchantInventory shop) => TaskHelper.RunSafely(shop.ShowOpenInventory());
+
+    private static List<Ware> Place(NMerchantInventory shop)
+    {
+        List<Ware> wares = new();
+        void Row<T>(float row, float first, float step, float scale, Vector2 half, bool isColorless = false)
+            where T : NMerchantSlot
+        {
+            NMerchantSlot[] slots =
+            [
+                .. shop.GetAllSlots().OfType<T>()
+                    .Where(slot => typeof(T) != typeof(NMerchantCard) || slot.GetParent().Name == "ColorlessCards" == isColorless),
+            ];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                float x = first + i * step;
+                wares.Add(new Ware
+                {
+                    Slot = slots[i],
+                    Place = new Vector2(TableView.Towards(x, CardRow, row), row),
+                    Scale = scale,
+                    Half = half,
+                });
+            }
+        }
+
+        int cards = shop.GetAllSlots().OfType<NMerchantCard>().Count(slot => slot.GetParent().Name != "ColorlessCards");
+        float cardStep = ColumnWidth * Mathf.Min(1f, Columns / (float)Mathf.Max(cards, 1));
+        float left = MiddleColumn - ColumnWidth * (Columns - 1) / 2f;
+        float small = MiddleColumn + ColumnWidth * 0.17f;
+        Vector2 halfSmall = MerchantWares.SmallSize / 2f;
+        Row<NMerchantCard>(CardRow, MiddleColumn - cardStep * (cards - 1) / 2f, cardStep, CardScale, HalfCard);
+        Row<NMerchantCard>(ColorlessRow, left, ColumnWidth, CardScale, HalfCard, isColorless: true);
+        Row<NMerchantRelic>(RelicRow, small, SmallColumnWidth, SmallScale, halfSmall);
+        Row<NMerchantPotion>(PotionRow, small, SmallColumnWidth, SmallScale, halfSmall);
+        foreach (NMerchantCardRemoval removal in shop.GetAllSlots().OfType<NMerchantCardRemoval>())
+        {
+            wares.Add(new Ware
+            {
+                Slot = removal,
+                Place = RemovalPlace,
+                Scale = 1f,
+                Half = Vector2.One * RemovalVerb.Radius,
+                Verb = new RemovalVerb(removal),
+            });
+        }
+        return wares;
+    }
+
+    private static void Lay(Ware ware)
+    {
+        NMerchantSlot slot = ware.Slot;
+        if (!slot.Visible)
+        {
+            return;
+        }
+        Vector2 middle = slot.GetViewportRect().Size / 2f;
+        Vector2 stage = ware.Place + new Vector2(TableView.PanAt(ware.Place.Y), 0f);
+        if (ware.Verb is { } verb)
+        {
+            slot.Scale = Vector2.One;
+            MoveTo(slot, stage + middle);
+            verb.Place(stage);
+            return;
+        }
+
+        bool isHeld = ware.IsHeld && RoomTable.IsShown;
+        slot.ZIndex = isHeld ? 1 : 0;
+        Vector2 lying = TableView.Lying(ware.Scale, stage.Y);
+        float shear = TableView.ShearAt(stage);
+        Control hitbox = slot.Hitbox;
+        hitbox.PivotOffset = ware.Half;
+        hitbox.Size = ware.Half * 2f;
+        Control price = MerchantWares.PriceOf(slot);
+        if (isHeld)
+        {
+            Vector2 at = HeldPlace(ware, stage + middle, middle * 2f);
+            slot.Scale = Vector2.One;
+            MoveTo(slot, at);
+            // The pointer still finds the neighbors, which the ware covers.
+            hitbox.Scale = lying;
+            hitbox.Position = stage + middle - at - ware.Half;
+            price.Scale = Vector2.One * HeldPriceScale;
+            price.Position = new Vector2(0f, ware.Half.Y + HeldPriceGap);
+            Lean(slot, 0f, isHeld: true);
+            return;
+        }
+        slot.Scale = lying;
+        MoveTo(slot, stage + middle);
+        hitbox.Scale = Vector2.One;
+        hitbox.Position = -ware.Half;
+        // The price stands upright at the near edge.
+        float near = ware.Half.Y * lying.Y - PriceOverlap;
+        price.Scale = Vector2.One * PriceScale / lying;
+        price.Position = new Vector2(shear * near, near) / lying;
+        Lean(slot, shear, isHeld: false);
+    }
+
+    private static Vector2 HeldPlace(Ware ware, Vector2 at, Vector2 view)
+    {
+        Vector2 least = ware.Half + new Vector2(SideMargin, TopMargin);
+        Vector2 most = view - ware.Half - new Vector2(SideMargin, BottomMargin);
+        return at.Clamp(least, most);
+    }
+
+    private static void MoveTo(Control slot, Vector2 at) =>
+        slot.Position = slot.GetParent<CanvasItem>().GetGlobalTransform().AffineInverse() * at;
+
+    private static void Lean(NMerchantSlot slot, float shear, bool isHeld)
+    {
+        if (slot is NMerchantCard)
+        {
+            Control holder = slot.GetNode<Control>("%CardHolder");
+            if (!isHeld && holder.GetChildCount() > 0 && holder.GetChild(0) is NCard card)
+            {
+                CardTilt.Lean(card, shear, isSmall: true);
+            }
+        }
+        else if (MerchantWares.WareIn(slot) is { } ware)
+        {
+            TableView.Shear(ware, shear, ware.Size.Y / 2f);
+        }
+    }
+
+    /// <summary>Picks a ware up, or lays it down again. Vanilla would only grow it a little.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantSlot), "OnFocus")]
+    private static void BeforeFocus(NMerchantSlot __instance) => Hold(__instance, true);
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMerchantSlot), "OnFocus")]
+    private static void AfterFocus(NMerchantSlot __instance) => Hold(__instance, true);
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMerchantSlot), "OnUnfocus")]
+    private static void AfterUnfocus(NMerchantSlot __instance) => Hold(__instance, false);
+
+    private static void Hold(NMerchantSlot slot, bool isHeld)
+    {
+        if (Wares.TryGetValue(slot, out Ware? ware))
+        {
+            HoverTween(slot)?.Kill();
+            ware.IsHeld = isHeld;
+            Lay(ware);
+        }
+    }
+
+    /// <summary>Vanilla places the tips of a ware next to this.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMerchantSlot), "GetHoveredHitboxGlobalRect")]
+    private static void AfterHitbox(NMerchantSlot __instance, ref Rect2 __result)
+    {
+        if (Wares.TryGetValue(__instance, out Ware? ware))
+        {
+            __result = new Rect2(__instance.GlobalPosition - ware.Half, ware.Half * 2f);
+        }
+    }
+
+    // The rug would slide in and out.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantInventory), "DoOpenAnimation")]
+    private static bool BeforeOpenAnimation(NMerchantInventory __instance, ref Task __result)
+    {
+        if (!IsOnTable(__instance))
+        {
+            return true;
+        }
+        __result = Task.CompletedTask;
+        return false;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory.Close))]
+    private static void AfterClose(NMerchantInventory __instance, Tween? ____inventoryTween)
+    {
+        if (IsOnTable(__instance))
+        {
+            ____inventoryTween?.Kill();
+        }
+    }
+
+    /// <summary>With a mouse there is nothing to open, so the merchant only talks.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom.OpenInventory))]
+    private static bool BeforeOpen(NStandardMerchantRoom __instance)
+    {
+        if (NControllerManager.Instance!.IsUsingDirectionalNavigation)
+        {
+            return true;
+        }
+        Welcome(__instance.Inventory);
+        return false;
+    }
+
+    /// <summary>The tutorial tells the player to open the shop.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantRoom), "MerchantFtueCheck")]
+    private static bool BeforeTutorial(NMerchantRoom __instance, ref bool __result)
+    {
+        __result = false;
+        return __instance is not NStandardMerchantRoom;
+    }
+
+    /// <summary>A sold card stands up before it flies into the deck.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantCard), "OnSuccessfulPurchase")]
+    private static void BeforeCardSold(NCard? ____cardNode)
+    {
+        if (____cardNode != null)
+        {
+            CardTilt.Forget(____cardNode);
+        }
+    }
+}

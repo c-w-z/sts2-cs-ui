@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -67,7 +68,9 @@ internal static class FarSide
         TablePan.Update(ui, delta);
         CardSpread.Update();
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
+        bool isRoom = RoomTable.IsShown || (CardSpread.IsShown && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
+            || isRoom
             || CardSpread.IsShown
             || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room) && ActiveScreenContext.Instance.IsCurrent(room));
         if (isOnTable)
@@ -87,7 +90,12 @@ internal static class FarSide
             gold.Update(delta);
             RelicCards.Update(ui.RelicInventory, delta);
             PotionCards.Update(ui.TopBar, delta);
-            things.Update(isMapOpen);
+            things.Update(isMapOpen || isRoom);
+            // The hand does this during fights.
+            if (NPlayerHand.Instance == null)
+            {
+                CardSlots.Update(delta);
+            }
         }
     }
 

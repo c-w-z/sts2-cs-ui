@@ -27,6 +27,8 @@ internal static class MerchantWares
 
     private const string UsedName = "CsUiUsed";
     private const string PlateName = "CsUiPlate";
+    private const string PriceName = "Cost";
+    private const string RowName = "CsUiRow";
     private const string CoinPath = "res://images/atlases/ui_atlas.sprites/top_bar/top_bar_gold.tres";
 
     private const float CoinSize = 48f;
@@ -108,6 +110,11 @@ internal static class MerchantWares
 
     private static void PrepareRemoval(NMerchantSlot slot, Control hitbox, MegaLabel price)
     {
+        if (ShopTable.IsOnTable(slot))
+        {
+            PreparePrice(slot, price, 0f);
+            return;
+        }
         Sprite2D vanilla = slot.GetNode<Sprite2D>("%Visual");
         vanilla.SelfModulate = Colors.Transparent;
         vanilla.GetNode<CanvasItem>("%Visual2").Visible = false;
@@ -138,19 +145,39 @@ internal static class MerchantWares
         hitbox.Size = size with { Y = size.Y + discBottom - size.Y / 2f + VerbTitleHeight };
     }
 
+    /// <summary>The coin and the number of a price with what is behind them. The origin is the middle of its upper edge.</summary>
+    public static Control PriceOf(NMerchantSlot slot) => slot.GetNode<Control>(PriceName);
+
+    /// <summary>The small card of a relic or a potion, while it is not sold.</summary>
+    public static Control? WareIn(NMerchantSlot slot)
+    {
+        Node? holder = slot switch
+        {
+            NMerchantRelic => slot.GetNode("%RelicHolder"),
+            NMerchantPotion => slot.GetNode("%PotionHolder"),
+            _ => null,
+        };
+        return holder is { } node && node.GetChildCount() > 0 ? WareCard.In(node.GetChild(0)) : null;
+    }
+
     private static void PreparePrice(NMerchantSlot slot, MegaLabel price, float top)
     {
-        HBoxContainer row = slot.GetNode<HBoxContainer>("Cost");
+        // The group takes the name of the row, which vanilla looks for to hide the price.
+        HBoxContainer row = slot.GetNode<HBoxContainer>(PriceName);
+        row.Name = RowName;
+        Control group = new() { Name = PriceName, MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(0f, top) };
+        slot.AddChild(group);
+        row.Reparent(group, keepGlobalTransform: false);
         row.AddThemeConstantOverride("separation", (int)PriceGap);
-        row.Position = row.Position with { X = -row.Size.X / 2f, Y = top };
+        row.Position = new Vector2(-row.Size.X / 2f, 0f);
         row.Size = row.Size with { Y = PlateHeight };
         Panel plate = new() { Name = PlateName, MouseFilter = Control.MouseFilterEnum.Ignore };
         plate.AddThemeStyleboxOverride("panel", Skin.Plate);
-        slot.AddChild(plate);
+        group.AddChild(plate);
         ColorRect slip = Paper.Make();
         slip.Visible = false;
-        slot.AddChild(slip);
-        slot.MoveChild(row, -1);
+        group.AddChild(slip);
+        group.MoveChild(row, -1);
 
         TextureRect coin = row.GetChild<TextureRect>(0);
         coin.CustomMinimumSize = Vector2.One * CoinSize;
@@ -192,8 +219,9 @@ internal static class MerchantWares
 
     private static void ShowPrice(NMerchantSlot slot, MegaLabel price, bool isAffordable, bool isOnSale = false)
     {
-        Panel plate = slot.GetNode<Panel>(PlateName);
-        ColorRect slip = slot.GetNode<ColorRect>(Paper.NodeName);
+        Control group = PriceOf(slot);
+        Panel plate = group.GetNode<Panel>(PlateName);
+        ColorRect slip = group.GetNode<ColorRect>(Paper.NodeName);
         plate.Visible = price.Visible && !isOnSale;
         slip.Visible = price.Visible && isOnSale;
         price.Modulate = Colors.White;
@@ -204,7 +232,7 @@ internal static class MerchantWares
             (false, true) => Paper.Warning,
             (false, false) => PriceTooHigh,
         });
-        TextureRect coin = slot.GetNode("Cost").GetChild<TextureRect>(0);
+        TextureRect coin = group.GetNode(RowName).GetChild<TextureRect>(0);
         Aspects.Print(
             coin.GetNode<ColorRect>("CsUiAspect"),
             coin,
@@ -213,8 +241,7 @@ internal static class MerchantWares
 
         float width = CoinSize + PriceGap + PlatePadding * 2f + price.GetThemeFont("font")
             .GetStringSize(price.Text, HorizontalAlignment.Left, -1, PriceSize).X;
-        float top = slot.GetNode<Control>("Cost").Position.Y;
-        plate.Position = slip.Position = new Vector2(-width / 2f, top);
+        plate.Position = slip.Position = new Vector2(-width / 2f, 0f);
         plate.Size = slip.Size = new Vector2(width, PlateHeight);
     }
 
@@ -235,8 +262,7 @@ internal static class MerchantWares
         MegaLabel ____costLabel,
         MerchantRelicEntry ____relicEntry,
         NRelic? ____relicNode,
-        NClickableControl ____hitbox,
-        ref Vector2 ____relicNodePosition)
+        NClickableControl ____hitbox)
     {
         if (____relicEntry.Model is not { } model || ____relicNode == null)
         {
@@ -254,7 +280,6 @@ internal static class MerchantWares
                 SmallCard.Pattern.Rings);
         }
         FitHitbox(____hitbox);
-        ____relicNodePosition = PrintCorner(__instance, ____relicNode.Icon.Size);
     }
 
     [HarmonyPostfix]
@@ -264,8 +289,7 @@ internal static class MerchantWares
         MegaLabel ____costLabel,
         MerchantPotionEntry ____potionEntry,
         NPotion? ____potionNode,
-        NClickableControl ____hitbox,
-        ref Vector2 ____potionNodePosition)
+        NClickableControl ____hitbox)
     {
         if (____potionEntry.Model is not { } model || ____potionNode == null)
         {
@@ -285,7 +309,6 @@ internal static class MerchantWares
                 SmallCard.Pattern.Bands);
         }
         FitHitbox(____hitbox);
-        ____potionNodePosition = PrintCorner(__instance, ____potionNode.Size);
     }
 
     [HarmonyPostfix]
@@ -309,6 +332,26 @@ internal static class MerchantWares
         hitbox.Size = SmallSize;
     }
 
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantRelic), "OnSuccessfulPurchase")]
+    private static void BeforeRelicSold(NMerchantRelic __instance, NRelic? ____relicNode, ref Vector2 ____relicNodePosition)
+    {
+        if (____relicNode != null)
+        {
+            ____relicNodePosition = PrintCorner(__instance, ____relicNode.Icon.Size);
+        }
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMerchantPotion), "OnSuccessfulPurchase")]
+    private static void BeforePotionSold(NMerchantPotion __instance, NPotion? ____potionNode, ref Vector2 ____potionNodePosition)
+    {
+        if (____potionNode != null)
+        {
+            ____potionNodePosition = PrintCorner(__instance, ____potionNode.Size);
+        }
+    }
+
     /// <summary>Where the icon of a sold ware starts to fly from, so that it leaves the middle of the card's print.</summary>
     private static Vector2 PrintCorner(NMerchantSlot slot, Vector2 iconSize) =>
         slot.GetGlobalTransform() * ((SmallCard.PrintMiddle - SmallCard.Size / 2f) * SmallScale) - iconSize / 2f;
@@ -322,13 +365,18 @@ internal static class MerchantWares
         Sprite2D ____removalVisual)
     {
         ShowPrice(__instance, ____costLabel, ____removalEntry.EnoughGold);
-        ColorRect verb = ____removalVisual.GetNode<ColorRect>("CsUiVerb");
-        if (!____removalEntry.Used || verb.HasMeta(UsedName))
+        if (!____removalEntry.Used || __instance.HasMeta(UsedName))
         {
             return;
         }
         // The ring closes around the verb once, then its stone goes dark.
-        verb.SetMeta(UsedName, true);
+        __instance.SetMeta(UsedName, true);
+        if (ShopTable.VerbOf(__instance) is { } block)
+        {
+            block.Use();
+            return;
+        }
+        ColorRect verb = ____removalVisual.GetNode<ColorRect>("CsUiVerb");
         VerbFront.SetLit(verb, false);
         Tween tween = verb.CreateTween();
         // The screen where the card was chosen still covers the shop.
@@ -357,23 +405,23 @@ internal static class MerchantWares
                     SetHighlight(card, isHeld);
                 }
                 break;
-            case NMerchantRelic:
-                SetBorder(slot.GetNode("%RelicHolder"), isHeld);
-                break;
-            case NMerchantPotion:
-                SetBorder(slot.GetNode("%PotionHolder"), isHeld);
+            case NMerchantRelic or NMerchantPotion:
+                if (WareIn(slot) is { } ware)
+                {
+                    SmallCard.SetBorder(ware, isHeld);
+                }
                 break;
             case NMerchantCardRemoval removal:
-                VerbFront.SetLit(removal.GetNode<ColorRect>("%Visual/CsUiVerb"), isHeld && removal.Entry.IsStocked);
+                bool isLit = isHeld && removal.Entry.IsStocked;
+                if (ShopTable.VerbOf(removal) is { } verb)
+                {
+                    verb.SetLit(isLit);
+                }
+                else
+                {
+                    VerbFront.SetLit(removal.GetNode<ColorRect>("%Visual/CsUiVerb"), isLit);
+                }
                 break;
-        }
-    }
-
-    private static void SetBorder(Node holder, bool isHeld)
-    {
-        if (holder.GetChildCount() > 0 && WareCard.In(holder.GetChild(0)) is { } card)
-        {
-            SmallCard.SetBorder(card, isHeld);
         }
     }
 

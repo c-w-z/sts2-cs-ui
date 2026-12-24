@@ -1,0 +1,44 @@
+using Godot;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+
+namespace CsUi;
+
+/// <summary>The table of the run in rooms without a fight. It is the same one as in fights and below the map.</summary>
+internal static class RoomTable
+{
+    private static Control? _room;
+
+    /// <summary>Whether the player is in a room with a table, even if another screen covers it.</summary>
+    public static bool IsBehind => GodotObject.IsInstanceValid(_room) && _room!.IsInsideTree();
+
+    /// <summary>Whether the table of a room is on the screen, and nothing in front of it.</summary>
+    public static bool IsShown
+    {
+        get
+        {
+            if (!IsBehind)
+            {
+                return false;
+            }
+            IScreenContext? screen = ActiveScreenContext.Instance.GetCurrentScreen();
+            return screen != null && (screen == _room || (_room is NMerchantRoom shop && screen == shop.Inventory));
+        }
+    }
+
+    /// <summary>Lays the table in front of everything that comes before an index in a room that fills the screen.</summary>
+    public static void Lay(Control room, int index)
+    {
+        ColorRect table = Backdrop.LayTable(room, index);
+        ((ShaderMaterial)table.Material).SetShaderParameter("right_side", Backdrop.WideTable);
+        // The strip behind the far edge belongs to the room.
+        Control surface = new() { Name = "CsUiSurface" };
+        TablePan.Listen(surface);
+        room.AddChild(surface);
+        room.MoveChild(surface, index + 1);
+        surface.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        surface.AnchorTop = 0.5f;
+        surface.OffsetTop = TableView.FarEdge;
+        _room = room;
+    }
+}

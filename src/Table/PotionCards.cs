@@ -240,7 +240,7 @@ internal sealed class PotionDrag : TableDrag
     public static void Start(NPotionHolder holder)
     {
         PotionModel potion = holder.Potion!.Model;
-        if (potion.TargetType == TargetType.AnyEnemy || potion.CanThrowAtAlly())
+        if (potion.TargetType is TargetType.AnyEnemy or TargetType.TargetedNoCreature || potion.CanThrowAtAlly())
         {
             IsStarting = true;
             // Begins to wait for a target, which calls FollowPointer.
@@ -290,7 +290,7 @@ internal sealed class PotionDrag : TableDrag
         if (IsTargeting)
         {
             // Letting go over the far side puts the potion back. Elsewhere it keeps following the pointer, like a card.
-            if (_wasPressed && !isPressed && Hovered == null && !IsOverTable)
+            if (_wasPressed && !isPressed && !HasTarget && !IsOverTable)
             {
                 NTargetManager.Instance.CancelTargeting();
             }
