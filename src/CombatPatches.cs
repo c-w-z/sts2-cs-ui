@@ -121,7 +121,7 @@ internal static class EndTurnPatch
 [HarmonyPatch(typeof(HandPosHelper), nameof(HandPosHelper.GetPosition))]
 internal static class HandPatch
 {
-    private const float Lift = 25f;
+    private const float Lift = 50f;
 
     private static void Postfix(ref Vector2 __result)
     {

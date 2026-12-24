@@ -17,20 +17,61 @@ namespace CsUi;
 [HarmonyPatch(typeof(NCard))]
 internal static class CardPatches
 {
-    // Card space: the origin is the card center, the card is 300x422.
-    private static readonly Rect2 PortraitRect = new(-142f, -204f, 284f, 172f);
+    // Card space: the origin is the card center and the vanilla card is 300x422. Paper cards are 270 wide, close to the
+    // proportions of a Cultist Simulator card. The portrait reaches a little under the paper around the frame's window.
+    private static readonly Rect2 PortraitRect = new(-132f, -207f, 264f, 208f);
 
-    // The title sits right below the picture: any lower and the screen edge hides it on cards in hand.
-    private static readonly Layout Paper = new(new Rect2(-138f, -31f, 276f, 50f), 34, new Rect2(-130f, 20f, 260f, 138f), 24, 163f, 0, 0, Skin.InkText);
-    private static readonly Layout Vanilla = new(new Rect2(-105f, -204f, 210f, 54f), 26, new Rect2(-122f, 37f, 243f, 136f), 21, 1f, 12, 16, null);
+    // Vanilla places the enchantment tab for the wider card.
+    private static readonly Vector2 EnchantmentShift = new(15f, 0f);
+
+    private static readonly Layout Paper = new()
+    {
+        WidthScale = 0.9f,
+        Title = new Rect2(-129f, 0f, 258f, 48f),
+        TitleSize = 33,
+        Text = new Rect2(-122f, 46f, 244f, 130f),
+        TextSize = 23,
+        PlaqueY = 173f,
+        Cost = new Vector2(-150f, -228f),
+        Star = new Vector2(-152f, -180f),
+        TextMaterial = Skin.InkText,
+        ShadowColor = Colors.Transparent,
+    };
+
+    private static readonly Layout Vanilla = new()
+    {
+        WidthScale = 1f,
+        Title = new Rect2(-105f, -204f, 210f, 54f),
+        TitleSize = 26,
+        TitleOutline = 12,
+        Text = new Rect2(-122f, 37f, 243f, 136f),
+        TextSize = 21,
+        PlaqueY = 1f,
+        Cost = new Vector2(-166f, -227f),
+        CostOutline = 16,
+        Star = new Vector2(-186f, -189f),
+        ShadowColor = new Color(0f, 0f, 0f, 0.2f),
+    };
 
     // Materials are shared between cards so they still batch.
     private static readonly Dictionary<CardRarity, ShaderMaterial> Frames = new();
     private static readonly Dictionary<CardType, ShaderMaterial> Portraits = new();
-    private static readonly Dictionary<Color, ShaderMaterial> CostCoins = new();
 
-    private sealed record Layout(
-        Rect2 Title, int TitleSize, Rect2 Text, int TextSize, float PlaqueY, int TitleOutline, int CostOutline, Material? TextMaterial);
+    private sealed record Layout
+    {
+        public required float WidthScale { get; init; }
+        public required Rect2 Title { get; init; }
+        public required int TitleSize { get; init; }
+        public int TitleOutline { get; init; }
+        public required Rect2 Text { get; init; }
+        public required int TextSize { get; init; }
+        public required float PlaqueY { get; init; }
+        public required Vector2 Cost { get; init; }
+        public int CostOutline { get; init; }
+        public required Vector2 Star { get; init; }
+        public Material? TextMaterial { get; init; }
+        public required Color ShadowColor { get; init; }
+    }
 
     // Runs before the vanilla body, which ends with a Reload() that needs the nodes set up here.
     [HarmonyPrefix]
@@ -51,6 +92,10 @@ internal static class CardPatches
         TextureRect shadow = __instance.GetNode<TextureRect>("CardContainer/Shadow");
         shadow.Texture = Skin.BlankCard;
         shadow.Material = Skin.CardShadow;
+
+        TextureRect highlight = __instance.GetNode<TextureRect>("%Highlight");
+        highlight.PivotOffset = highlight.Size / 2f;
+        __instance.GetNode<Control>("%Enchantment").Position += EnchantmentShift;
     }
 
     [HarmonyPostfix]
@@ -65,7 +110,8 @@ internal static class CardPatches
         TextureRect ____portrait,
         TextureRect ____portraitBorder,
         TextureRect ____banner,
-        TextureRect ____energyIcon)
+        TextureRect ____energyIcon,
+        TextureRect ____starIcon)
     {
         CardModel? model = __instance.Model;
         if (model == null || !__instance.IsNodeReady())
@@ -73,7 +119,25 @@ internal static class CardPatches
             return;
         }
         bool ancient = model.Rarity == CardRarity.Ancient;
-        Apply(ancient ? Vanilla : Paper, ____titleLabel, ____descriptionLabel, ____energyLabel, ____typePlaque);
+        Layout layout = ancient ? Vanilla : Paper;
+
+        Place(____titleLabel, layout.Title);
+        ____titleLabel.MaxFontSize = layout.TitleSize;
+        ____titleLabel.Material = layout.TextMaterial;
+        SetOutline(____titleLabel, layout.TitleOutline, layout.ShadowColor);
+
+        Place(____descriptionLabel, layout.Text);
+        ____descriptionLabel.MaxFontSize = layout.TextSize;
+        ____descriptionLabel.Material = layout.TextMaterial;
+        ____descriptionLabel.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
+
+        SetOutline(____energyLabel, layout.CostOutline, layout.ShadowColor);
+        ____energyIcon.Position = layout.Cost;
+        ____starIcon.Position = layout.Star;
+        ____typePlaque.Position = ____typePlaque.Position with { Y = layout.PlaqueY };
+        __instance.CardHighlight.Scale = new Vector2(layout.WidthScale, 1f);
+        __instance.GetNode<Control>("CardContainer/Shadow").Scale = new Vector2(layout.WidthScale, 1f);
+
         if (ancient)
         {
             ____energyIcon.Material = null;
@@ -83,7 +147,7 @@ internal static class CardPatches
         ____banner.Visible = false;
         ____frame.Material = FrameFor(model.Rarity);
         ____energyIcon.Texture = Skin.BlankSquare;
-        ____energyIcon.Material = CostCoinFor(model.VisualCardPool.DeckEntryCardColor);
+        ____energyIcon.Material = Skin.CostPill;
         if (__instance.Visibility == ModelVisibility.Visible)
         {
             ____portrait.Material = PortraitFor(model.Type);
@@ -110,27 +174,11 @@ internal static class CardPatches
         ____typePlaque.SelfModulate = model.Rarity == CardRarity.Ancient ? PrintColor(model.Type) : Colors.Transparent;
     }
 
-    private static void Apply(Layout layout, MegaLabel title, MegaRichTextLabel text, MegaLabel cost, Control plaque)
+    private static void SetOutline(Label label, int size, Color shadow)
     {
-        Place(title, layout.Title);
-        title.MaxFontSize = layout.TitleSize;
-        SetInk(title, layout, layout.TitleOutline);
-        SetInk(cost, layout, layout.CostOutline);
-
-        Place(text, layout.Text);
-        text.MaxFontSize = layout.TextSize;
-        text.Material = layout.TextMaterial;
-        text.AddThemeColorOverride("font_shadow_color", layout == Paper ? Colors.Transparent : new Color(0f, 0f, 0f, 0.251f));
-
-        plaque.Position = plaque.Position with { Y = layout.PlaqueY };
-    }
-
-    private static void SetInk(Label label, Layout layout, int outline)
-    {
-        label.Material = layout.TextMaterial;
-        label.AddThemeConstantOverride("outline_size", outline);
-        label.AddThemeConstantOverride("shadow_outline_size", outline);
-        label.AddThemeColorOverride("font_shadow_color", layout == Paper ? Colors.Transparent : new Color(0f, 0f, 0f, 0.188f));
+        label.AddThemeConstantOverride("outline_size", size);
+        label.AddThemeConstantOverride("shadow_outline_size", size);
+        label.AddThemeColorOverride("font_shadow_color", shadow);
     }
 
     private static void Place(Control control, Rect2 rect)
@@ -157,17 +205,6 @@ internal static class CardPatches
             material = new ShaderMaterial { Shader = Skin.CardPortrait };
             material.SetShaderParameter("flat_color", PrintColor(type));
             Portraits[type] = material;
-        }
-        return material;
-    }
-
-    private static ShaderMaterial CostCoinFor(Color pool)
-    {
-        if (!CostCoins.TryGetValue(pool, out ShaderMaterial? material))
-        {
-            material = new ShaderMaterial { Shader = Skin.CostCoin };
-            material.SetShaderParameter("flat_color", Skin.Flat(pool));
-            CostCoins[pool] = material;
         }
         return material;
     }

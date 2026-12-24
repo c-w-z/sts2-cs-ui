@@ -29,13 +29,13 @@ void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;
 	float aa = max(fwidth(p.x), 0.001);
-	float card = box(p, vec2(149.0, 210.0), 11.0);
+	float card = box(p, vec2(135.0, 210.0), 10.0);
 	// Matches the portrait node placed by CardPatches.
-	float window = box(p - vec2(0.0, -118.0), vec2(141.0, 85.0), 5.0);
+	float window = box(p - vec2(0.0, -103.0), vec2(129.0, 101.0), 4.0);
 
-	vec3 color = mix(IVORY, tint.rgb, smoothstep(-20.0, 190.0, p.y));
+	vec3 color = mix(IVORY, tint.rgb, smoothstep(30.0, 200.0, p.y));
 	// A darker band at the foot holds the card type.
-	color *= 1.0 - 0.13 * smoothstep(162.0 - aa, 162.0 + aa, p.y);
+	color *= 1.0 - 0.13 * smoothstep(178.0 - aa, 178.0 + aa, p.y);
 	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
 	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 
