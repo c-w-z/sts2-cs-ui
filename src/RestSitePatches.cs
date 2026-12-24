@@ -32,11 +32,11 @@ internal static class RestVerbs
     private static readonly Shader Print = Skin.LoadShader("option_print");
     private static readonly ConditionalWeakTable<NRestSiteButton, Verb> Verbs = new();
 
-    private static Texture2D? PictureOf(string option) => option switch
+    private static Glyph? PictureOf(string option) => option switch
     {
         "HEAL" => LicensedArt.Dream,
         "SMITH" => LicensedArt.Forge,
-        "MEND" => LicensedArt.Heart,
+        "MEND" => OwnGlyphs.Health,
         "KINDLE" => LicensedArt.Lantern,
         _ => null,
     };
@@ -99,12 +99,12 @@ internal static class RestVerbs
             return;
         }
         (VerbGlyph.Kind Glyph, Color Color)? looks = LooksOf(____option.OptionId);
-        Texture2D? picture = PictureOf(____option.OptionId);
-        Color color = looks?.Color ?? (picture != null ? Skin.Ink : MainColor.Of(____icon.Texture));
+        Glyph? picture = PictureOf(____option.OptionId);
+        Color color = looks?.Color ?? picture?.Color ?? MainColor.Of(____icon.Texture);
         if (picture != null)
         {
-            ____icon.Texture = picture;
-            ____icon.Material = null;
+            ____icon.Texture = Skin.BlankSquare;
+            ____icon.Material = picture.MakeInk();
         }
         else if (looks != null)
         {

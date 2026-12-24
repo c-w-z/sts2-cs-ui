@@ -23,12 +23,19 @@ internal static class MapChart
     private static readonly Color TitleInk = new("1d4a68");
 
     private static readonly Shader ToolShader = Skin.LoadShader("map_tool");
-    private static readonly ShaderMaterial Chart = new() { Shader = Skin.LoadShader("map_chart") };
+    private static readonly ShaderMaterial Chart = MakeChart();
     private static readonly ShaderMaterial Table = new() { Shader = Skin.Table };
     private static readonly ShaderMaterial Print = new() { Shader = Skin.LoadShader("sheet_text") };
 
     // Vanilla fades the backstop in up to this.
     private const float BackstopAlpha = 0.85f;
+
+    private static ShaderMaterial MakeChart()
+    {
+        ShaderMaterial chart = new() { Shader = Skin.LoadShader("map_chart") };
+        chart.SetShaderParameter("mansus", LicensedArt.Load("mansus"));
+        return chart;
+    }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
@@ -38,6 +45,7 @@ internal static class MapChart
         backstop.Color = Colors.White;
         backstop.Material = Table;
         Table.SetShaderParameter("gain", 1f / BackstopAlpha);
+        Table.SetShaderParameter("right_side", Backdrop.WideTable);
         void Fit()
         {
             Vector2 view = __instance.GetViewportRect().Size;
@@ -92,14 +100,16 @@ internal static class MapChart
 
     /// <summary>Godot does not draw what would be off the screen, but shaders move these parts onto it.</summary>
     public static void ShowEverywhere(CanvasItem part) =>
-        RenderingServer.CanvasItemSetCustomRect(part.GetCanvasItem(), true, new Rect2(-4000f, -4000f, 8000f, 8000f));
+        // Controls set their own rect whenever they are drawn.
+        part.Draw += () =>
+            RenderingServer.CanvasItemSetCustomRect(part.GetCanvasItem(), true, new Rect2(-4000f, -4000f, 8000f, 8000f));
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapBg), "OnVisibilityChanged")]
     private static void AfterBackgroundChanged(NMapBg __instance, IRunState ____runState)
     {
-        Chart.SetShaderParameter("seed", ____runState.CurrentActIndex);
-        Chart.SetShaderParameter("tint", Skin.Flat(____runState.Act.MapBgColor));
+        Color ink = ____runState.Act.MapBgColor;
+        Chart.SetShaderParameter("tint", Color.FromHsv(ink.H, 0.72f, 1f));
         __instance.GetNode<Label>("MapTop/CsUiChart/Title").Text = ____runState.Act.Title.GetFormattedText();
     }
 

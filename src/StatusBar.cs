@@ -59,7 +59,7 @@ internal static class StatusBar
         PrintNumber(__instance.GetNode<Label>("%HpLabel"));
         PrintNumber(__instance.GetNode<Label>("%GoldLabel"));
         PrintNumber(__instance.GetNode<Label>("%FloorNumLabel"));
-        LicensedArt.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), LicensedArt.Heart, TileSize);
+        OwnGlyphs.Health.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), TileSize);
         PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
         PutOnTile(__instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);
 
@@ -225,7 +225,7 @@ internal static class StatusBar
     private static void PrintTimer(Node timer)
     {
         TextureRect icon = timer.GetNode<TextureRect>("TimerIcon");
-        LicensedArt.Cover(icon, LicensedArt.Time, TileSize);
+        LicensedArt.Time.Cover(icon, TileSize);
         Label label = timer.GetNode<Label>("TimerLabel");
         PrintLight(label, NumberColor);
         label.HorizontalAlignment = HorizontalAlignment.Center;

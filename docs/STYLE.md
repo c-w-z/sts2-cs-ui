@@ -18,6 +18,8 @@
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
+| 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`、`OwnGlyphs`） |
+| 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
 | 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
@@ -47,6 +49,7 @@
 ## 立体感
 
 - 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
+- 桌子可以左右移动（`TablePan`）。放在桌上的东西按所在的行加上 `TableView.PanAt(row)`；角落里的控件不动
 - 立着的东西（正在阅读的纸、窗口里的列表、拿起的卡牌）正对玩家，不倾斜
 - 一个东西要么平放要么立着，不做中间形状的过渡，那样看起来像变形
 - 需要阅读的长文字一律立着；卡牌列表平放，悬停时拿起来
@@ -64,7 +67,7 @@
 - 用 Harmony patch。需要在原版 `_Ready` 之前换好的东西用 Prefix，其余用 Postfix。私有字段用 `____name` 注入
 - 每个页面一个 `src/<Page>.cs`，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载
 - 图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体
-- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
+- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
 - `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加

@@ -35,13 +35,13 @@
 
 | 步骤 | 状态 |
 | --- | --- |
-| 样板：地图 → 战斗 → 查看牌堆 → 回到地图 | 进行中 |
+| 样板：地图 → 战斗 → 查看牌堆 → 回到地图 | 等用户在游戏里确认 |
 | 商店、休息处、宝箱、奖励、选牌 | 待做 |
 | 百科全书改成长桌布 | 待做 |
 
 ## 页面
 
-每个区域由一个 subagent 在隔离副本里完成，每次最多派 3 个，避免用尽额度；可以用 `openai-codex/gpt-6.3-astra:medium` 分摊。改动合并、检查并提交之后，状态才改为“完成”。“独占组件”只能由该区域修改，其他区域等它合并后自然生效。
+每个区域由一个 subagent 在隔离副本里完成，每次最多派 3 个，避免用尽额度：2 个 Opus 做版面和桌面设计，1 个 `openai-codex/gpt-6.3-astra:medium` 做图片处理和大量零碎页面。改动合并、检查并提交之后，状态才改为“完成”。“独占组件”只能由该区域修改，其他区域等它合并后自然生效。
 
 | 区域 | 状态 | 场景（`scenes/`） | 独占组件 |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@
 | CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
 | CompendiumCards | 暂停 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
 | CompendiumRecords | 暂停 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
-| MapArt | 进行中 | `screens/map`：用授权的 Mansus 地图素材改编成竖长图，替换 `map_chart.gdshader` 画的底图 | `MapChart` |
+| MapArt | 完成 | `screens/map` 的底图 | `MapChart` |
 | Endings | 进行中 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
 | Extras | 进行中 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
 
@@ -95,6 +95,6 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-战斗的完整检查在 `kit/runs/main`。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
+战斗的完整检查在 `kit/runs/main`，大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。

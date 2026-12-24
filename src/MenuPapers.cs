@@ -131,7 +131,7 @@ internal static class MenuPapers
         Paper.PrintText(error);
         error.AddThemeColorOverride("default_color", Paper.Warning);
         TextureRect heart = __instance.GetNode<TextureRect>("%HealthLabel/../HeartIcon");
-        LicensedArt.Cover(heart, LicensedArt.Heart, heart.CustomMinimumSize.X);
+        OwnGlyphs.Health.Cover(heart, heart.CustomMinimumSize.X);
         PutOnTile(__instance.GetNode<TextureRect>("%GoldIcon"), GoldColor, Aspects.Pattern.Rays);
     }
 
