@@ -11,8 +11,9 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// Paper cards: a flat color print on top, title and text in ink on paper below. The print color shows the card type
-/// and the tint at the foot shows the rarity. Cards that lie on the table are small and only show picture, title and
+/// Paper cards: a flat color print on top, title and text in ink on paper below. The strip at the foot has the color of
+/// the character that the card belongs to, or of bone if it belongs to nobody, and the paper shows the rarity. Curses
+/// are printed on black paper. Cards that lie on the table are small and only show picture, title and
 /// cost. Ancient cards, and cards whose whole face another mod replaces, keep the vanilla layout.
 /// </summary>
 [HarmonyPatch(typeof(NCard))]
@@ -64,8 +65,11 @@ internal static class CardPatches
         ShadowColor = new Color(0f, 0f, 0f, 0.2f),
     };
 
+    private static readonly Color DarkSheen = new("3a2d47");
+    private static readonly Color CurseFoot = new("8d7fa3");
+
     // Materials are shared between cards so they still batch.
-    private static readonly Dictionary<CardRarity, ShaderMaterial> Frames = new();
+    private static readonly Dictionary<(CardRarity Rarity, Color Foot), ShaderMaterial> Frames = new();
     private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
     private static readonly HashSet<NCard> SmallCards = new();
 
@@ -205,11 +209,13 @@ internal static class CardPatches
             PlaceTitle(title, layout);
             PlaceDescription(description, layout);
         }
-        title.Material = layout.TextMaterial;
+        // Vanilla text is light, which is right for the black paper of curses.
+        bool isDark = paper && IsDark(model.Rarity);
+        title.Material = isDark ? null : layout.TextMaterial;
         SetOutline(title, layout.TitleOutline, layout.ShadowColor);
 
         description.Visible = layout.HasText;
-        description.Material = layout.TextMaterial;
+        description.Material = isDark ? null : layout.TextMaterial;
         description.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
 
         SetOutline(card.GetNode<Label>("%EnergyLabel"), layout.CostOutline, layout.ShadowColor);
@@ -250,7 +256,7 @@ internal static class CardPatches
         }
         TextureRect frame = card.GetNode<TextureRect>("%Frame");
         frame.Texture = Skin.BlankCard;
-        frame.Material = FrameFor(model.Rarity);
+        frame.Material = FrameFor(model.Rarity, FootColor(model));
         if (card.Visibility == ModelVisibility.Visible)
         {
             TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
@@ -271,15 +277,37 @@ internal static class CardPatches
         control.Size = rect.Size;
     }
 
-    private static ShaderMaterial FrameFor(CardRarity rarity)
+    private static ShaderMaterial FrameFor(CardRarity rarity, Color foot)
     {
-        if (!Frames.TryGetValue(rarity, out ShaderMaterial? material))
+        if (!Frames.TryGetValue((rarity, foot), out ShaderMaterial? material))
         {
             material = new ShaderMaterial { Shader = Skin.CardFrame };
             material.SetShaderParameter("tint", PaperTint(rarity));
-            Frames[rarity] = material;
+            if (IsDark(rarity))
+            {
+                material.SetShaderParameter("pale_tint", DarkSheen);
+            }
+            material.SetShaderParameter("foot", foot);
+            Frames[(rarity, foot)] = material;
         }
         return material;
+    }
+
+    private static bool IsDark(CardRarity rarity) => rarity == CardRarity.Curse;
+
+    // The pool that vanilla takes the frame from, so characters of other mods have their own color as well.
+    // Darker colors stay darker, which keeps the gold of a character apart from the gold paper of rare cards.
+    private static Color FootColor(CardModel card)
+    {
+        if (IsDark(card.Rarity))
+        {
+            return CurseFoot;
+        }
+        Color pool = card.VisualCardPool.DeckEntryCardColor;
+        pool.ToHsv(out float hue, out float saturation, out float value);
+        return saturation < 0.25f
+            ? Skin.Flat(pool)
+            : Color.FromHsv(hue, Mathf.Min(saturation, 0.85f), Mathf.Clamp(value, 0.6f, 0.93f));
     }
 
     private static ShaderMaterial PortraitFor(Color color)
@@ -313,8 +341,8 @@ internal static class CardPatches
         CardRarity.Rare => new Color("f0cd62"),
         CardRarity.Event => new Color("bfe6c4"),
         CardRarity.Quest => new Color("f3c591"),
-        CardRarity.Curse => new Color("c9bfd6"),
-        CardRarity.Status => new Color("d3d1c8"),
+        CardRarity.Curse => new Color("1c1623"),
+        CardRarity.Status => new Color("b3b1a9"),
         _ => new Color("f6f0dc"),
     };
 }

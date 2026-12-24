@@ -2,9 +2,12 @@ shader_type canvas_item;
 
 // The color of the paper. A pale band runs across it, from the upper left to the lower right.
 uniform vec4 tint : source_color = vec4(0.96, 0.94, 0.86, 1.0);
+uniform vec4 pale_tint : source_color = vec4(0.975, 0.955, 0.885, 1.0);
+// The strip at the foot shows whose card it is.
+uniform vec4 foot : source_color = vec4(0.66, 0.64, 0.56, 1.0);
 
 const vec2 SIZE = vec2(300.0, 422.0);
-const vec3 IVORY = vec3(0.975, 0.955, 0.885);
+const vec3 INK = vec3(0.035, 0.05, 0.07);
 
 float box(vec2 p, vec2 half_size, float radius) {
 	vec2 q = abs(p) - half_size + radius;
@@ -36,12 +39,12 @@ void fragment() {
 	// From the lower left corner of the text to its upper right one.
 	float slant = dot(p - vec2(0.0, 104.0), vec2(0.62, -0.78)) / 165.0;
 	float pale = 1.0 - smoothstep(0.05, 0.8, abs(slant - 0.08));
-	vec3 color = mix(tint.rgb, IVORY, 0.12 + 0.6 * pale);
+	vec3 color = mix(tint.rgb, pale_tint.rgb, 0.12 + 0.6 * pale);
 	color *= 1.0 - 0.08 * smoothstep(0.3, 1.0, slant);
 	// The color gathers at the edges.
 	color = mix(color, tint.rgb * tint.rgb, 0.45 * exp(min(card, 0.0) / 9.0));
-	// A darker band at the foot holds the card type.
-	color *= 1.0 - 0.13 * smoothstep(178.0 - aa, 178.0 + aa, p.y);
+	color = mix(color, foot.rgb, smoothstep(178.0 - aa, 178.0 + aa, p.y));
+	color = mix(color, INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(p.y - 178.0))));
 	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
 	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 
