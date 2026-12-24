@@ -1,0 +1,61 @@
+# 风格说明
+
+所有页面都要像同一张密教桌子上的东西。设计每个页面前，先打开参考截图，看完再动手：
+
+- 《Cultist Simulator》：`%TEMP%/sts2-cs-ui-work/ref/s1.jpg`–`s12.jpg`，放大细节 `aspects.png`、`tips.png`、`verbs.png`、`cardzoom_cs.png`
+- 《BOOK OF HOURS》：`boh1.jpg`–`boh12.jpg`，总览 `boh_all.png`
+- 《Travelling at Night》：`tan1.jpg`–`tan10.jpg`，只参考氛围，不得使用它的美术、角色或文字
+
+## 世界观
+
+| 东西 | 样子 | 组件 |
+| --- | --- | --- |
+| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader` |
+| 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
+| 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
+| 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
+| 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
+| 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
+| Verb 方块 | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
+| 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色 | `Backdrop.MakePanel`、`card_slot.gdshader` |
+| 夹子 | 把图标别在纸上的钢制回形针 | `Paper.MakeClip` |
+| 黑色小牌 | 写数字的圆角黑牌 | `Skin.Plate` |
+
+## 颜色
+
+- 桌布 `#1b4545` 左右，夜色 `#09161d`，墨色 `Skin.Ink`，象牙白 `#f6f0de`，古铜 `#a88c5c`
+- 发光只有一种：淡青色 `GLOW`（shader）和 `NCardHighlight.playableColor`（拿起的卡牌）
+- 套印色饱和而平，不用渐变：攻击 `#f2606a`，技能 `#18c1d0`，能力 `#a452f2`，诅咒 `#6d7f93`，任务 `#e2cb1c`
+- 图标的底色取图标本身的主色：`MainColor.Of`。图集里的图标（`AtlasTexture`）不能在运行时量，找它的大图或写死颜色
+- 警告和删除：`Paper.Warning`
+- 不用原版的金色标题、青灰色石板、红色缎带
+
+## 文字
+
+- 纸上：标题 `Paper.PrintTitle`，正文 `Paper.PrintText`；原版的彩色关键字会自动变成深色
+- 深色底上：标题 `#9fdfe2`，正文 `#8fbcc4`，数字 `Aspects.NumberColor`，描边 `Skin.Ink`
+- 粗体统一用 `ApplyLocaleFontSubstitution(FontType.Bold, …)`，中文会变成思源宋体
+- 文字不得溢出、重叠或小到看不清。长标题、长描述、大数字都要试
+
+## 立体感
+
+- 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
+- 立着的东西（正在阅读的纸、窗口里的列表、拿起的卡牌）正对玩家，不倾斜
+- 一个东西要么平放要么立着，不做中间形状的过渡，那样看起来像变形
+- 需要阅读的长列表和文字一律立着
+
+## 动画
+
+- 沿用原版的 Tween 和节奏，只换外观
+- 拿起是立刻的，放下是慢慢落回去
+- 牌和小卡从 verb 方块里出来，或者被吸进去
+
+## 代码
+
+- 只改外观，不改玩法。原版节点、点击、手柄焦点、快捷键、说明框都要保留
+- 用 Harmony patch。需要在原版 `_Ready` 之前换好的东西用 Prefix，其余用 Postfix。私有字段用 `____name` 注入
+- 每个页面一个 `src/<Page>.cs`，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载
+- 所有图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体。不加入图片素材
+- 每帧不分配内存、不重复设置没有变化的 shader 参数
+- `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
+- 注释只写代码看不出来的原因，不写改动历史

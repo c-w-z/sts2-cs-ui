@@ -61,20 +61,25 @@ internal sealed class SmallCard
     public SmallCard(Control holder, Font font, int nameSize = NameSize)
     {
         _holder = holder;
-        _material = new ShaderMaterial { Shader = Skin.SmallCard };
-        _face = new ColorRect
+        (_face, _name) = MakeFace(font, nameSize);
+        _material = (ShaderMaterial)_face.Material;
+        _face.Visible = false;
+        holder.AddChild(_face);
+        holder.MoveChild(_face, 0);
+        _name.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+    }
+
+    private static (ColorRect Face, MegaLabel Name) MakeFace(Font font, int nameSize)
+    {
+        ColorRect face = new()
         {
             Name = "CsUiCard",
-            Material = _material,
+            Material = new ShaderMaterial { Shader = Skin.SmallCard },
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Position = -Vector2.One * Margin,
             Size = Size + Vector2.One * Margin * 2f,
-            Visible = false,
         };
-        holder.AddChild(_face);
-        holder.MoveChild(_face, 0);
-
-        _name = new MegaLabel
+        MegaLabel name = new()
         {
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Position = NameRect.Position + Vector2.One * Margin,
@@ -84,12 +89,47 @@ internal sealed class SmallCard
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MaxFontSize = nameSize,
         };
-        _name.AddThemeFontOverride("font", font);
-        _name.AddThemeColorOverride("font_color", NameColor);
-        _name.AddThemeConstantOverride("line_spacing", -4);
-        _face.AddChild(_name);
-        _name.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        name.AddThemeFontOverride("font", font);
+        name.AddThemeColorOverride("font_color", NameColor);
+        name.AddThemeConstantOverride("line_spacing", -4);
+        face.AddChild(name);
+        return (face, name);
     }
+
+    /// <summary>
+    /// A small card that stands upright, for screens without a table. Its size is <see cref="Size"/>: scale it as a
+    /// whole. The parent has to be in the tree.
+    /// </summary>
+    public static Control MakeUpright(Control parent, Texture2D icon, string name, Color color, Pattern pattern, Font font)
+    {
+        Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
+        (ColorRect face, MegaLabel label) = MakeFace(font, NameSize);
+        card.AddChild(face);
+        const float iconSize = 66f;
+        card.AddChild(new TextureRect
+        {
+            Name = "CsUiIcon",
+            Texture = icon,
+            Material = IconPrint(color),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Size = Vector2.One * iconSize,
+            Position = PrintMiddle - Vector2.One * iconSize / 2f,
+        });
+        parent.AddChild(card);
+        label.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        ShaderMaterial material = (ShaderMaterial)face.Material;
+        material.SetShaderParameter("flat_color", color);
+        material.SetShaderParameter("pattern", (int)pattern);
+        label.SetTextAutoSize(name);
+        return card;
+    }
+
+    /// <summary>The bright border of a card that is hovered or picked up, for upright cards.</summary>
+    public static void SetBorder(Control uprightCard, bool hasBorder) =>
+        ((ShaderMaterial)uprightCard.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(
+            Border, hasBorder ? NCardHighlight.playableColor : Colors.Transparent);
 
     public bool IsShown
     {

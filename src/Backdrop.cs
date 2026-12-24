@@ -1,0 +1,50 @@
+using Godot;
+
+namespace CsUi;
+
+/// <summary>What screens outside of a fight lie on.</summary>
+internal static class Backdrop
+{
+    // Larger than the 1920x1080 stage so ultrawide windows never show an edge.
+    private static readonly Vector2 Size = new(3200f, 1600f);
+
+    /// <summary>
+    /// The table of the fights, behind everything else on a screen. The screen has to cover the whole window. Hide the
+    /// vanilla background yourself.
+    /// </summary>
+    public static ColorRect LayTable(Control screen, int index = 0)
+    {
+        ShaderMaterial material = new() { Shader = Skin.Table };
+        material.SetShaderParameter("size", Size);
+        ColorRect table = new()
+        {
+            Name = "CsUiBackdrop",
+            Material = material,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        screen.AddChild(table);
+        screen.MoveChild(table, index);
+        table.SetAnchorsPreset(Control.LayoutPreset.Center);
+        table.OffsetLeft = -Size.X / 2f;
+        table.OffsetTop = -Size.Y / 2f;
+        table.OffsetRight = Size.X / 2f;
+        table.OffsetBottom = Size.Y / 2f;
+        return table;
+    }
+
+    /// <summary>A dark panel in the style of the windows of verbs, for lists and long text.</summary>
+    public static StyleBoxFlat MakePanel()
+    {
+        StyleBoxFlat panel = new()
+        {
+            BgColor = new Color(0.027f, 0.055f, 0.075f, 0.93f),
+            BorderColor = new Color("1d4c57"),
+            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
+            ShadowSize = 14,
+            ShadowOffset = new Vector2(4f, 6f),
+        };
+        panel.SetBorderWidthAll(2);
+        panel.SetCornerRadiusAll(3);
+        return panel;
+    }
+}

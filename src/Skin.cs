@@ -14,6 +14,7 @@ internal static class Skin
     public static readonly Shader CardSlot = LoadShader("card_slot");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader IconPrint = LoadShader("icon_print");
+    public static readonly Shader PaperButton = LoadShader("paper_button");
     public static readonly Shader PileGlyph = LoadShader("pile_glyph");
     public static readonly Shader PillGlow = LoadShader("pill_glow");
     public static readonly Shader SmallCard = LoadShader("small_card");
@@ -55,7 +56,7 @@ internal static class Skin
     }
 
     // Shaders live in the DLL, where Godot cannot resolve their include.
-    private static Shader LoadShader(string name) =>
+    public static Shader LoadShader(string name) =>
         new() { Code = LoadText(name).Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view")) };
 
     private static string LoadText(string name)
