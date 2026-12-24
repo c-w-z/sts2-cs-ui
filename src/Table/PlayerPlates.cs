@@ -1,0 +1,84 @@
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
+
+namespace CsUi;
+
+/// <summary>Character aspects and their counters sit on narrow nameplates below the inventory.</summary>
+[HarmonyPatch]
+internal static class PlayerPlates
+{
+    private static readonly Color Title = new("9fdfe2");
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._Ready))]
+    private static void Print(NMultiplayerPlayerState __instance)
+    {
+        Color character = Skin.Flat(__instance.Player.Character.CardPool.DeckEntryCardColor);
+        Panel plate = new()
+        {
+            Size = new Vector2(322f, 62f),
+            Position = new Vector2(4f, 2f),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        plate.AddThemeStyleboxOverride("panel", Skin.Plate);
+        __instance.AddChild(plate);
+        __instance.MoveChild(plate, 0);
+
+        TextureRect portrait = __instance.GetNode<TextureRect>("%CharacterIcon");
+        portrait.Material = SmallCard.IconPrint(character);
+        ColorRect tile = Aspects.MakeTile(52f);
+        tile.Position = portrait.Position - Vector2.One * 2f;
+        __instance.AddChild(tile);
+        __instance.MoveChild(tile, 1);
+        Aspects.Print(tile, portrait, character, Aspects.Pattern.Rays);
+        __instance.GetNode<TextureRect>("%CharacterOutline").SelfModulate = Colors.Transparent;
+
+        HBoxContainer line = __instance.GetNode<HBoxContainer>("TopInfoContainer");
+        line.Size = new Vector2(248f, 32f);
+        Label name = __instance.GetNode<Label>("%NameplateLabel");
+        Paper.PrintTitle(name, Title);
+        name.ClipText = true;
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        foreach (string kind in new[] { "EnergyCount", "StarCount", "CardCount" })
+        {
+            Control counter = line.GetNode<Control>($"{kind}Container");
+            Control picture = counter.GetChild<Control>(0);
+            picture.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.TopLeft);
+            picture.Position = new Vector2(0f, 5f);
+            picture.Size = Vector2.One * 22f;
+            Label count = counter.GetNode<Label>(kind);
+            count.OffsetLeft = 22f;
+            void FitCount() => counter.CustomMinimumSize = new Vector2(Mathf.Max(44f, count.GetMinimumSize().X + 22f), 28f);
+            count.MinimumSizeChanged += FitCount;
+            FitCount();
+            count.AddThemeFontSizeOverride("font_size", 15);
+            count.AddThemeColorOverride("font_color", Aspects.NumberColor);
+            count.AddThemeColorOverride("font_outline_color", Skin.Ink);
+            count.AddThemeConstantOverride("outline_size", 5);
+        }
+        foreach (TextureRect corner in __instance.GetNode<Control>("%SelectionReticle").FindChildren("*", "TextureRect"))
+        {
+            corner.Material = SmallCard.IconPrint(PaperWidgets.Hover);
+        }
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NHealthBar), "SetHpBarContainerSizeWithOffsetsImmediately")]
+    private static void FitBar(NHealthBar __instance, ref Vector2 size)
+    {
+        if (__instance.GetParent() is NMultiplayerPlayerState)
+        {
+            size.X = 248f;
+        }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMultiplayerPlayerState), "RefreshCombatValues")]
+    private static void PrintEnergy(Label ____energyCount)
+    {
+        ____energyCount.AddThemeColorOverride("font_outline_color", Skin.Ink);
+    }
+}

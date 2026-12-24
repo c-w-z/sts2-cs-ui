@@ -1,6 +1,8 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Nodes.Screens.Blitz;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.Dread;
 
 namespace CsUi;
@@ -9,14 +11,12 @@ namespace CsUi;
 internal static class BlitzSheet
 {
     [HarmonyPrefix, HarmonyPatch(typeof(NBlitzScreen), nameof(NBlitzScreen._Ready))]
-    private static void Print(NBlitzScreen __instance)
-    {
-        CharacterInfo(__instance.GetNode<Control>("InfoPanel"));
-        CharacterRow.Fit(__instance.GetNode<HBoxContainer>("CharSelectButtons/ButtonContainer"), 1800);
-        Control waiting = __instance.GetNode<Control>("ReadyAndWaitingPanel");
-        WaitingNotice.Print(waiting, __instance.GetNode<Control>("%WaitingForPlayers"));
-        waiting.Position -= new Vector2(0, 168);
-    }
+    private static void Print(NBlitzScreen __instance) => LegacySheet.Layout(__instance);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NBlitzScreen), nameof(NBlitzScreen.SelectCharacter))]
+    private static void AfterSelect(
+        NBlitzScreen __instance, NCharacterSelectButton charSelectButton, MegaRichTextLabel ____relicTitle) =>
+        LegacySheet.ShowRelic(__instance, charSelectButton, ____relicTitle.Text);
 
     internal static void CharacterInfo(Control panel)
     {

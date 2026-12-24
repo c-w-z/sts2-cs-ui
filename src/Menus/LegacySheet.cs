@@ -62,16 +62,22 @@ internal static class LegacySheet
     [HarmonyPatch(nameof(NCharacterSelectScreen._Ready))]
     private static void BeforeReady(NCharacterSelectScreen __instance)
     {
-        WriteSheet(__instance.GetNode<Control>("InfoPanel"));
+        Layout(__instance);
+        PrintActs(__instance);
+    }
 
-        Control row = __instance.GetNode<Control>("CharSelectButtons");
+    internal static void Layout(Control screen)
+    {
+        WriteSheet(screen.GetNode<Control>("InfoPanel"));
+
+        Control row = screen.GetNode<Control>("CharSelectButtons");
         LayTray(row);
         HBoxContainer buttons = row.GetNode<HBoxContainer>("ButtonContainer");
         buttons.OffsetTop += RowDrop;
         buttons.OffsetBottom += RowDrop;
         CharacterRow.Fit(buttons, RowWidth);
 
-        Control ascension = __instance.GetNode<Control>("%AscensionPanel");
+        Control ascension = screen.GetNode<Control>("%AscensionPanel");
         ascension.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         ascension.OffsetLeft = AscensionLeft - 960f;
         ascension.OffsetRight = ascension.OffsetLeft + AscensionWindow.Size.X;
@@ -79,18 +85,17 @@ internal static class LegacySheet
         ascension.OffsetTop = AscensionBottom - AscensionWindow.Size.Y;
 
         // Beside each other instead of in one column, because the sheet is higher than the vanilla panel.
-        Control players = __instance.GetNode<Control>("RemotePlayerContainer");
+        Control players = screen.GetNode<Control>("RemotePlayerContainer");
         players.OffsetBottom = PlayersBottom;
         players.OffsetRight = PlayersRight;
 
-        Control notice = __instance.GetNode<Control>("ReadyAndWaitingPanel");
-        WaitingNotice.Print(notice, __instance.GetNode<Control>("%WaitingForPlayers"));
+        Control notice = screen.GetNode<Control>("ReadyAndWaitingPanel");
+        WaitingNotice.Print(notice, screen.GetNode<Control>("%WaitingForPlayers"));
         // Next to the ascension, so that everybody still sees who chose what.
         notice.OffsetLeft += NoticeShift.X;
         notice.OffsetRight += NoticeShift.X;
         notice.OffsetTop += NoticeShift.Y;
         notice.OffsetBottom += NoticeShift.Y;
-        PrintActs(__instance);
     }
 
     private static void WriteSheet(Control panel)
@@ -211,15 +216,18 @@ internal static class LegacySheet
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectScreen.SelectCharacter))]
     private static void AfterSelect(
-        NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton, MegaRichTextLabel ____relicTitle)
+        NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton, MegaRichTextLabel ____relicTitle) =>
+        ShowRelic(__instance, charSelectButton, ____relicTitle.Text);
+
+    internal static void ShowRelic(Control screen, NCharacterSelectButton charSelectButton, string title)
     {
-        Control relic = __instance.GetNode<Control>(RelicPath);
+        Control relic = screen.GetNode<Control>(RelicPath);
         relic.Visible = !charSelectButton.IsRandom;
         if (relic.Visible)
         {
             // The small icon lies in an atlas, where its color cannot be measured.
             Texture2D icon = charSelectButton.Character.StartingRelics[0].BigIcon;
-            ClipRelic(relic, icon, ____relicTitle.Text, charSelectButton.IsLocked);
+            ClipRelic(relic, icon, title, charSelectButton.IsLocked);
         }
     }
 
