@@ -37,7 +37,7 @@ internal static class ShopTable
     private const float CardScale = 0.64f;
     private const float SmallScale = 0.94f;
     private const float PriceScale = 0.66f;
-    private const float PriceOverlap = 5f;
+    private const float PriceGap = 5f;
 
     // A ware that is picked up stays below the bar, and its price above the bottom of the screen.
     private const float TopMargin = 84f;
@@ -238,7 +238,7 @@ internal static class ShopTable
         hitbox.Scale = Vector2.One;
         hitbox.Position = -ware.Half;
         // The price stands upright at the near edge.
-        float near = ware.Half.Y * lying.Y - PriceOverlap;
+        float near = ware.Half.Y * lying.Y + PriceGap;
         price.Scale = Vector2.One * PriceScale / lying;
         price.Position = new Vector2(shear * near, near) / lying;
         Lean(slot, shear, isHeld: false);

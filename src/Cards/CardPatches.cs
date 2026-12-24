@@ -40,7 +40,7 @@ internal static class CardPatches
 
     private static readonly Layout Small = Paper with
     {
-        Title = new Rect2(-126f, 8f, 252f, 178f),
+        Title = new Rect2(-126f, 1f, 252f, 168f),
         TitleSize = 62,
         TitleWraps = true,
         HasText = false,
@@ -69,7 +69,7 @@ internal static class CardPatches
     private static readonly Color CurseFoot = new("8d7fa3");
 
     // Materials are shared between cards so they still batch.
-    private static readonly Dictionary<(CardRarity Rarity, Color Foot), ShaderMaterial> Frames = new();
+    private static readonly Dictionary<(CardRarity Rarity, Color Foot, int Mark), ShaderMaterial> Frames = new();
     private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
     private static readonly HashSet<NCard> SmallCards = new();
 
@@ -256,7 +256,11 @@ internal static class CardPatches
         }
         TextureRect frame = card.GetNode<TextureRect>("%Frame");
         frame.Texture = Skin.BlankCard;
-        frame.Material = FrameFor(model.Rarity, FootColor(model));
+        int mark = layout.HasText || card.Visibility != ModelVisibility.Visible ? 0 : model.Type switch
+        {
+            CardType.Attack => 1, CardType.Skill => 2, CardType.Power => 3, _ => 0
+        };
+        frame.Material = FrameFor(model.Rarity, FootColor(model), mark);
         if (card.Visibility == ModelVisibility.Visible)
         {
             TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
@@ -277,9 +281,9 @@ internal static class CardPatches
         control.Size = rect.Size;
     }
 
-    private static ShaderMaterial FrameFor(CardRarity rarity, Color foot)
+    private static ShaderMaterial FrameFor(CardRarity rarity, Color foot, int mark)
     {
-        if (!Frames.TryGetValue((rarity, foot), out ShaderMaterial? material))
+        if (!Frames.TryGetValue((rarity, foot, mark), out ShaderMaterial? material))
         {
             material = new ShaderMaterial { Shader = Skin.CardFrame };
             material.SetShaderParameter("tint", PaperTint(rarity));
@@ -288,7 +292,8 @@ internal static class CardPatches
                 material.SetShaderParameter("pale_tint", DarkSheen);
             }
             material.SetShaderParameter("foot", foot);
-            Frames[(rarity, foot)] = material;
+            material.SetShaderParameter("mark", mark);
+            Frames[(rarity, foot, mark)] = material;
         }
         return material;
     }

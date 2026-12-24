@@ -5,6 +5,8 @@ uniform vec4 tint : source_color = vec4(0.96, 0.94, 0.86, 1.0);
 uniform vec4 pale_tint : source_color = vec4(0.975, 0.955, 0.885, 1.0);
 // The strip at the foot shows whose card it is.
 uniform vec4 foot : source_color = vec4(0.66, 0.64, 0.56, 1.0);
+// The type of the card. 0: none, 1: attack, 2: skill, 3: power.
+uniform int mark = 0;
 
 const vec2 SIZE = vec2(300.0, 422.0);
 const vec3 INK = vec3(0.035, 0.05, 0.07);
@@ -28,6 +30,23 @@ float noise(vec2 p) {
 		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+const float STAMP_SCALE = 1.3;
+
+float stamp(vec2 p) {
+	p /= STAMP_SCALE;
+	if (mark == 1) { // Sword
+		vec2 q = vec2(abs(p.x + p.y), p.y - p.x) * 0.707;
+		float blade = max(max(q.x - 3.8, q.y - 6.0), q.x - q.y - 18.0);
+		return min(blade, min(box(q - vec2(0, 6), vec2(11, 2.3), 1.0), box(q - vec2(0, 11), vec2(2.4, 6), 1.0)));
+	}
+	p.x = abs(p.x);
+	if (mark == 2) { // Shield
+		return max(max(p.x - 12.0, 0.25 * p.x - p.y - 13.0), length(p + vec2(6, 6)) - 20.0);
+	}
+	p.y = abs(p.y);
+	return max(p.x, p.y) + 2.0 * min(p.x, p.y) - 15.0; // Star
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;
@@ -43,8 +62,17 @@ void fragment() {
 	color *= 1.0 - 0.08 * smoothstep(0.3, 1.0, slant);
 	// The color gathers at the edges.
 	color = mix(color, tint.rgb * tint.rgb, 0.45 * exp(min(card, 0.0) / 9.0));
-	color = mix(color, foot.rgb, smoothstep(178.0 - aa, 178.0 + aa, p.y));
-	color = mix(color, INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(p.y - 178.0))));
+	// Raise the center of the strip clear of the merchant's price tag.
+	float strip = p.y - 178.0;
+	if (mark != 0) {
+		strip = max(strip, 27.0 - length(p - vec2(0, 188)));
+	}
+	color = mix(color, foot.rgb, smoothstep(-aa, aa, strip));
+	if (mark != 0 && strip > 0.0 && abs(p.x) < 25.0) {
+		vec3 print_color = dot(foot.rgb, vec3(0.299, 0.587, 0.114)) < 0.45 ? vec3(1.0, 0.97, 0.88) : INK;
+		color = mix(color, print_color, 1.0 - smoothstep(-aa, aa, stamp(p - vec2(0, 185)) * STAMP_SCALE));
+	}
+	color = mix(color, INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(strip))));
 	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
 	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 
