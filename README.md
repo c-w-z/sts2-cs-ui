@@ -46,7 +46,7 @@ dotnet build -c Release              # 只编译
 dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 ```
 
-所有图形都由 `shaders/` 里的 shader 绘制，编译时嵌入 DLL，不需要 PCK。
+图形由 `shaders/` 里的 shader 绘制，少数图标是 `art/` 里的授权素材，编译时都嵌入 DLL，不需要 PCK。
 桌上所有东西共用一个视角，参数在 `shaders/table_view.gdshaderinc` 和 `src/TableView.cs` 里各有一份，修改时要保持一致。
 
 ## 开发
@@ -57,6 +57,7 @@ dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 ## 版权
 
 本项目是独立的同人作品，与 Weather Factory Ltd 和 Mega Crit 无关，也未获其认可。
-项目不包含《Cultist Simulator》的美术素材。若要加入，只能使用
-[Sixth History Community Licence](https://weatherfactory.biz/sixth-history-community-licence/)
-列出的素材，并附上 Sixth History logo。
+依 Weather Factory 的 [Sixth History Community Licence](https://weatherfactory.biz/sixth-history-community-licence/) 发布。
+
+`art/` 里的图片来自该授权页面底部列出的素材，版权属于 Weather Factory Ltd；Sixth History logo 只缩小并换了颜色，显示在主菜单左下角。
+不得加入清单以外的《Cultist Simulator》《BOOK OF HOURS》美术素材，也不得使用这两个游戏的 logo。

@@ -32,17 +32,22 @@ internal static class RestVerbs
     private static readonly Shader Print = Skin.LoadShader("option_print");
     private static readonly ConditionalWeakTable<NRestSiteButton, Verb> Verbs = new();
 
+    private static Texture2D? PictureOf(string option) => option switch
+    {
+        "HEAL" => LicensedArt.Dream,
+        "SMITH" => LicensedArt.Forge,
+        "MEND" => LicensedArt.Heart,
+        "KINDLE" => LicensedArt.Lantern,
+        _ => null,
+    };
+
     private static (VerbGlyph.Kind Glyph, Color Color)? LooksOf(string option) => option switch
     {
-        "HEAL" => (VerbGlyph.Kind.Moon, new Color("3fce8e")),
-        "SMITH" => (VerbGlyph.Kind.Hammer, new Color("f2606a")),
         "DIG" => (VerbGlyph.Kind.Spade, new Color("d9a441")),
         "LIFT" => (VerbGlyph.Kind.Dumbbell, new Color("f0843a")),
         "COOK" => (VerbGlyph.Kind.Pot, new Color("e2cb1c")),
         "HATCH" => (VerbGlyph.Kind.Egg, new Color("18c1d0")),
         "CLONE" => (VerbGlyph.Kind.TwoCards, new Color("a452f2")),
-        "MEND" => (VerbGlyph.Kind.Heart, new Color("f06aa8")),
-        "KINDLE" => (VerbGlyph.Kind.Flame, new Color("f2743a")),
         "EVOLVE" => (VerbGlyph.Kind.Feather, new Color("5a9cf0")),
         "RESTORE" => (VerbGlyph.Kind.Bone, new Color("a8a48f")),
         _ => null,
@@ -67,7 +72,7 @@ internal static class RestVerbs
         visuals.MoveChild(block, 0);
 
         TextureRect picture = __instance.GetNode<TextureRect>("%Icon");
-        picture.Material = new ShaderMaterial { Shader = Print };
+        picture.TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps;
         picture.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         picture.StretchMode = TextureRect.StretchModeEnum.Scale;
         picture.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
@@ -94,17 +99,26 @@ internal static class RestVerbs
             return;
         }
         (VerbGlyph.Kind Glyph, Color Color)? looks = LooksOf(____option.OptionId);
-        Color color = looks?.Color ?? MainColor.Of(____icon.Texture);
-        if (looks != null)
+        Texture2D? picture = PictureOf(____option.OptionId);
+        Color color = looks?.Color ?? (picture != null ? Skin.Ink : MainColor.Of(____icon.Texture));
+        if (picture != null)
+        {
+            ____icon.Texture = picture;
+            ____icon.Material = null;
+        }
+        else if (looks != null)
         {
             ____icon.Texture = Skin.BlankSquare;
             ____icon.Material = VerbGlyph.Make(looks.Value.Glyph);
-            ____icon.SelfModulate = new Color(1f, 1f, 1f, ____option.IsEnabled ? 1f : 0.35f);
         }
         else
         {
-            ((ShaderMaterial)____icon.Material).SetShaderParameter("flat_color", color);
+            ShaderMaterial print = new() { Shader = Print };
+            print.SetShaderParameter("flat_color", color);
+            ____icon.Material = print;
         }
+        bool isPale = (picture != null || looks != null) && !____option.IsEnabled;
+        ____icon.SelfModulate = new Color(1f, 1f, 1f, isPale ? 0.35f : 1f);
         ____icon.Size = Vector2.One * (looks != null ? GlyphWidth : PictureWidth);
         ____icon.Position = Middle - ____icon.Size / 2f;
         VerbFront.SetColor(verb.Block, color);

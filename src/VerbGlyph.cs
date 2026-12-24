@@ -8,15 +8,11 @@ internal static class VerbGlyph
     public enum Kind
     {
         TornCard,
-        Moon,
-        Hammer,
         Spade,
         Dumbbell,
         Pot,
         Egg,
         TwoCards,
-        Heart,
-        Flame,
         Feather,
         Bone,
     }

@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="shaders\*.gdshader;shaders\*.gdshaderinc" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="art\*.png" LogicalName="art/%(Filename)" />
   </ItemGroup>
 
   <!-- dotnet build -t:Install -->

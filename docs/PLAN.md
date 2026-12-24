@@ -1,6 +1,6 @@
 # 开发计划
 
-风格见 [STYLE.md](STYLE.md)。状态：`完成`、`进行中`、`待做`。
+风格见 [STYLE.md](STYLE.md)。状态：`完成`、`进行中`、`暂停`、`待做`。
 
 ## 共用部分
 
@@ -25,16 +25,30 @@
 | MainMenu | 完成 | `screens/main_menu*`、`screens/singleplayer_submenu`、`screens/multiplayer*`、`screens/pause_menu`、`pause_menu`、`screens/profiles`、`screens/patch_notes_screen` | 主菜单、`submenu_button_short`、暂停菜单 |
 | Settings | 完成 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `NTickbox`、下拉框、滑块、滚动条、翻页器、弹窗 |
 | CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
-| CompendiumCards | 进行中 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
-| CompendiumRecords | 进行中 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
-| Endings | 进行中 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
+| CompendiumCards | 暂停 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
+| CompendiumRecords | 暂停 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
+| MapArt | 待做 | `screens/map`：用授权的 Mansus 地图素材改编成竖长图，替换 `map_chart.gdshader` 画的底图 | `MapChart` |
+| Endings | 暂停 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
 | Extras | 待做 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、多人联机专用的界面、`ftue` 教程 | 教程纸片、玩家名牌 |
+
+### 接续暂停的区域
+
+未完成的文件在 `%TEMP%/sts2-cs-ui-work/paused/<区域>`，只取下面列出的文件，其余是主仓库已有文件的旧副本。
+派工时让 subagent 先把这些文件复制到自己的副本，再读 `kit/BRIEF.md`；测试脚本在 `kit/runs/<区域>/Area.cs`。
+
+| 区域 | 已有文件 | 剩余 |
+| --- | --- | --- |
+| CompendiumCards | `CompendiumEntries`、`CollectionShelves`、`CatalogueTile`、`CardLibraryWindow`、`SortPills`，shader `catalogue_*`、`unseen_print` | 检查全部页面，测量打开时间 |
+| CompendiumRecords | `BestiaryTable`、`RecordParts`、`StatsLedger` | 检查图鉴和统计，制作历史记录页面 |
+| Endings | `EndingPage`，shader `ending_print` | 检查结局画面，`DailyLedger.IsOnPaper` 要接受 `NGameOverScreen`，制作时间线和解锁画面 |
+
+顺序：CompendiumCards、CompendiumRecords、Endings、MapArt、Extras。
 
 ## 之后
 
 - 待做：帝王蟹战的专用布局；玩家自由摆放桌上的卡牌和底座
 - 待做：手柄、多人联机、与其他 mod 同时运行的检查
-- 待做：Workshop 上架（需要 Weather Factory 的 Sixth History logo 和说明；上传前要用户确认）
+- 待做：Workshop 上架（封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认）
 
 ## 测试环境
 
@@ -54,6 +68,6 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-战斗的完整检查在 `kit/runs/main`。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码。
+战斗的完整检查在 `kit/runs/main`。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。

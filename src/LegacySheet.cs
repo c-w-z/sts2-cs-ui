@@ -140,7 +140,9 @@ internal static class LegacySheet
         aspects.AddThemeConstantOverride("separation", 30);
         aspects.Position = new Vector2(0f, FootGap + (FootHeight - AspectSize) / 2f);
         aspects.Size = new Vector2(TextWidth, AspectSize);
-        PrintAspect(aspects.GetNode<Control>("Hp"), HealthColor, Aspects.Pattern.Circle);
+        Control health = aspects.GetNode<Control>("Hp");
+        PrintAspect(health, HealthColor, Aspects.Pattern.Circle);
+        LicensedArt.Cover(health.GetNode<TextureRect>("Icon"), LicensedArt.Heart, AspectSize);
         PrintAspect(aspects.GetNode<Control>("Gold"), GoldColor, Aspects.Pattern.Rays);
 
         column.MinimumSizeChanged += Place;

@@ -27,11 +27,9 @@ internal static class StatusBar
 
     private static readonly Color NumberColor = new("f3efe2");
     private static readonly Color SubtitleColor = new("88a09f");
-    private static readonly Color HealthColor = new("f2606a");
     private static readonly Color GoldColor = new("e3bd1e");
     private static readonly Color FloorColor = new("3fbfa6");
     private static readonly Color BossColor = new("f08aa0");
-    private static readonly Color TimerColor = new("a9cfd0");
 
     private static readonly Vector2 PillSize = new(70f, 48f);
     private static readonly StringName FlatColor = "flat_color";
@@ -61,7 +59,7 @@ internal static class StatusBar
         PrintNumber(__instance.GetNode<Label>("%HpLabel"));
         PrintNumber(__instance.GetNode<Label>("%GoldLabel"));
         PrintNumber(__instance.GetNode<Label>("%FloorNumLabel"));
-        PutOnTile(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), HealthColor, Aspects.Pattern.Circle);
+        LicensedArt.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), LicensedArt.Heart, TileSize);
         PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
         PutOnTile(__instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);
 
@@ -227,8 +225,7 @@ internal static class StatusBar
     private static void PrintTimer(Node timer)
     {
         TextureRect icon = timer.GetNode<TextureRect>("TimerIcon");
-        PrintIcon(icon, 0.9f);
-        ((ShaderMaterial)icon.Material).SetShaderParameter(FlatColor, TimerColor);
+        LicensedArt.Cover(icon, LicensedArt.Time, TileSize);
         Label label = timer.GetNode<Label>("TimerLabel");
         PrintLight(label, NumberColor);
         label.HorizontalAlignment = HorizontalAlignment.Center;

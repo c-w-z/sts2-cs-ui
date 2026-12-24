@@ -39,7 +39,6 @@ internal static class MenuPapers
     private const string TileName = "CsUiAspect";
     private const float IconScale = 0.74f;
     private static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
-    private static readonly Color HeartColor = new("f2606a");
     private static readonly Color GoldColor = new("e3bd1e");
     private static readonly Color Faint = new("7fa9ad");
     private static readonly Color Light = new("9fdfe2");
@@ -131,7 +130,8 @@ internal static class MenuPapers
         RichTextLabel error = __instance.GetNode<RichTextLabel>("%ErrorLabel");
         Paper.PrintText(error);
         error.AddThemeColorOverride("default_color", Paper.Warning);
-        PutOnTile(__instance.GetNode<TextureRect>("%HealthLabel/../HeartIcon"), HeartColor, Aspects.Pattern.Circle);
+        TextureRect heart = __instance.GetNode<TextureRect>("%HealthLabel/../HeartIcon");
+        LicensedArt.Cover(heart, LicensedArt.Heart, heart.CustomMinimumSize.X);
         PutOnTile(__instance.GetNode<TextureRect>("%GoldIcon"), GoldColor, Aspects.Pattern.Rays);
     }
 
