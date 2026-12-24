@@ -1,54 +1,45 @@
 shader_type canvas_item;
 
-uniform vec4 ground : source_color = vec4(0.18, 0.43, 0.45, 1.0);
-uniform vec4 trim : source_color = vec4(0.64, 0.6, 0.52, 1.0);
+uniform vec4 paper : source_color = vec4(0.96, 0.94, 0.86, 1.0);
 
 const vec2 SIZE = vec2(300.0, 422.0);
-const vec3 INK = vec3(0.055, 0.05, 0.05);
+const vec3 INK = vec3(0.03, 0.05, 0.065);
+// The picture ends here; everything below is paper.
+const float FOLD = -53.0;
 
 float box(vec2 p, vec2 half_size, float radius) {
 	vec2 q = abs(p) - half_size + radius;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
 }
 
-float line(float d, float half_width, float aa) {
-	return 1.0 - smoothstep(half_width - aa, half_width + aa, abs(d));
+float hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
+	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
 }
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;
 	float aa = max(fwidth(p.x), 0.001);
+	float card = box(p, vec2(148.0, 209.0), 9.0);
 
-	float card = box(p, vec2(147.0, 208.0), 8.0);
-	float window = box(p - vec2(0.0, -65.0), vec2(138.0, 84.0), 2.0);
-	float title = box(p - vec2(0.0, -176.0), vec2(138.0, 23.0), 2.0);
-	float text = box(p - vec2(0.0, 111.0), vec2(138.0, 87.0), 2.0);
+	// Paper: faint fibres, slightly dirty towards the edges.
+	vec3 color = paper.rgb * (0.965 + 0.05 * noise(p * vec2(0.12, 0.9)));
+	color *= 1.0 - 0.13 * smoothstep(-26.0, 0.0, card);
 
-	vec3 color = ground.rgb * mix(1.05, 0.7, UV.y);
-	color *= 0.95 + 0.1 * hash(floor(p * 0.75));
+	float is_paper = smoothstep(FOLD - aa, FOLD + aa, p.y);
+	float edge = smoothstep(-2.6 - aa, -2.6 + aa, card);
+	color = mix(color, INK, edge);
 
-	// Dark plates keep the cream vanilla text readable.
-	color = mix(color, INK + ground.rgb * 0.1, 1.0 - smoothstep(-aa, aa, title));
-	color = mix(color, INK + ground.rgb * 0.17, 1.0 - smoothstep(-aa, aa, text));
-
-	float hairline = max(line(window - 1.0, 1.0, aa), line(text, 0.8, aa));
-	hairline = max(hairline, line(title, 0.8, aa));
-	color = mix(color, trim.rgb * 0.8, hairline * 0.85);
-
-	// Diamonds on the lower corners of the text plate.
-	vec2 corner = abs(vec2(abs(p.x) - 138.0, p.y - 198.0));
-	float diamond = corner.x + corner.y - 6.0;
-	color = mix(color, trim.rgb, 1.0 - smoothstep(-aa, aa, diamond));
-
-	color = mix(color, trim.rgb, line(card + 4.0, 1.3, aa));
-	color = mix(color, INK, smoothstep(-2.5 - aa, -2.5 + aa, card));
-
-	float alpha = 1.0 - smoothstep(-aa, aa, card);
-	alpha *= smoothstep(-aa, aa, window);
+	float alpha = (1.0 - smoothstep(-aa, aa, card)) * max(is_paper, edge);
 	COLOR = vec4(color, alpha) * modulate_color;
 }

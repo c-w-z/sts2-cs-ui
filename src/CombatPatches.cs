@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 
 namespace CsUi;
 
-/// <summary>Grades the combat background and lays a table over its lower half, behind every creature.</summary>
+/// <summary>Covers the combat background with a table, behind every creature.</summary>
 [HarmonyPatch(typeof(NCombatRoom), nameof(NCombatRoom.SetUpBackground))]
 internal static class TablePatch
 {
@@ -37,12 +37,15 @@ internal static class TablePatch
     }
 }
 
-/// <summary>Replaces the layered energy orb with a verb tile whose ring shows the remaining energy.</summary>
+/// <summary>Replaces the layered energy orb with a verb block ringed by one orb per point of energy.</summary>
 [HarmonyPatch(typeof(NEnergyCounter))]
 internal static class EnergyPatches
 {
     private const string NodeName = "CsUiVerb";
-    private static readonly StringName Fill = "fill";
+    private const float VerbSize = 208f;
+    private const int MaxOrbs = 16;
+    private static readonly StringName Orbs = "orbs";
+    private static readonly StringName LitOrbs = "lit_orbs";
 
     // Runs before the vanilla body, which ends with a RefreshLabel() that sets the ring.
     [HarmonyPrefix]
@@ -54,16 +57,17 @@ internal static class EnergyPatches
         __instance.GetNode<Control>("%RotationLayers").Visible = false;
 
         ShaderMaterial material = new() { Shader = Skin.EnergyVerb };
-        material.SetShaderParameter("tint", ____player.Character.CardPool.DeckEntryCardColor);
+        material.SetShaderParameter("flat_color", Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
         ColorRect verb = new()
         {
             Name = NodeName,
             Material = material,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            Size = Vector2.One * VerbSize,
+            Position = (__instance.Size - Vector2.One * VerbSize) / 2f,
         };
         __instance.AddChild(verb);
         __instance.MoveChild(verb, layers.GetIndex());
-        verb.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
     }
 
     [HarmonyPostfix]
@@ -71,9 +75,10 @@ internal static class EnergyPatches
     private static void AfterRefreshLabel(NEnergyCounter __instance, Player ____player)
     {
         PlayerCombatState state = ____player.PlayerCombatState!;
-        float fill = state.MaxEnergy > 0 ? Mathf.Clamp((float)state.Energy / state.MaxEnergy, 0f, 1f) : 0f;
         ShaderMaterial material = (ShaderMaterial)__instance.GetNode<ColorRect>(NodeName).Material;
-        material.SetShaderParameter(Fill, fill);
+        // Energy can exceed the maximum, so the ring grows with it.
+        material.SetShaderParameter(Orbs, Mathf.Clamp(Mathf.Max(state.Energy, state.MaxEnergy), 1, MaxOrbs));
+        material.SetShaderParameter(LitOrbs, Mathf.Min(state.Energy, MaxOrbs));
     }
 }
 
@@ -81,12 +86,13 @@ internal static class EnergyPatches
 [HarmonyPatch(typeof(NEndTurnButton), nameof(NEndTurnButton._Ready))]
 internal static class EndTurnPatch
 {
-    private static readonly Color GlowColor = new(1f, 0.78f, 0.36f, 0f);
+    private static readonly Color GlowColor = new(0.72f, 0.96f, 0.98f, 0f);
 
     private static void Postfix(
         TextureRect ____image,
         ref ShaderMaterial ____hsv,
         ref Texture2D ____normalTexture,
+        Label ____label,
         Control ____glow,
         Control ____glowVfx)
     {
@@ -95,7 +101,12 @@ internal static class EndTurnPatch
         ____image.Material = ____hsv;
         ____image.Texture = Skin.BlankSlab;
 
-        ShaderMaterial glow = new() { Shader = Skin.SlabGlow };
+        ____label.Material = Skin.InkText;
+        ____label.AddThemeConstantOverride("outline_size", 0);
+        ____label.AddThemeConstantOverride("shadow_outline_size", 0);
+        ____label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+
+        ShaderMaterial glow = new() { Shader = Skin.PillGlow };
         foreach (Control node in new[] { ____glow, ____glowVfx })
         {
             TextureRect rect = (TextureRect)node;
