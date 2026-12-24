@@ -31,7 +31,14 @@ internal static class MapTable
 
     // Flat emblems look smaller than upright ones.
     private const float PlaceScale = 1.3f;
-    private const float FadeDepth = 60f;
+
+    // The bend at the far edge of the table.
+    private const float Bend = 240f;
+    private const float TopRow = -478.7f;
+    private static readonly float LastTurn = Mathf.Atan(TableView.FlatnessAt(TopRow));
+
+    // Wider than any screen.
+    private const float Reach = 10000f;
 
     private static readonly Dictionary<NMapPoint, (Vector2 Position, Vector2 Scale)> Flat = new();
     private static readonly float EdgeDepth = TableView.DepthAt(EdgeRow, 0f);
@@ -46,13 +53,24 @@ internal static class MapTable
     public static Vector2 ToScreen(Vector2 flat, Vector2 view)
     {
         float depth = DepthOf(flat.Y, view);
-        return new Vector2(((flat.X - view.X / 2f) * Unit - TableView.Pan) * TableView.Focal / depth, 0f)
-            + new Vector2(view.X / 2f, TableView.RowAt(depth, 0f) + view.Y / 2f);
+        float past = depth - EdgeDepth;
+        if (past <= 0f)
+        {
+            return ToScreen(flat.X, depth, 0f, view);
+        }
+        float turn = Mathf.Min(past / Bend, LastTurn);
+        Vector2 bent = ToScreen(flat.X, EdgeDepth + Bend * Mathf.Sin(turn), Bend * (Mathf.Cos(turn) - 1f), view);
+        return bent - new Vector2(0f, Mathf.Max(past - LastTurn * Bend, 0f) * 0.5f);
     }
 
+    private static Vector2 ToScreen(float x, float depth, float height, Vector2 view) => view / 2f + new Vector2(
+        ((x - view.X / 2f) * Unit - TableView.Pan) * TableView.Focal / depth,
+        TableView.RowAt(depth, height));
+
+    /// <summary>Pointers behind the edge of the table count as being on it.</summary>
     public static Vector2 ToFlat(Vector2 screen, Vector2 view)
     {
-        float depth = TableView.DepthAt(screen.Y - view.Y / 2f, 0f);
+        float depth = TableView.DepthAt(Mathf.Max(screen.Y - view.Y / 2f, EdgeRow), 0f);
         return new Vector2(
             ((screen.X - view.X / 2f) * depth / TableView.Focal + TableView.Pan) / Unit + view.X / 2f,
             view.Y - (depth - NearDepth) / Unit);
@@ -72,7 +90,7 @@ internal static class MapTable
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
-    private static void AfterProcess(NMapScreen __instance, Control ____mapContainer)
+    private static void AfterProcess(NMapScreen __instance, Control ____mapContainer, Control ____points)
     {
         Vector2 view = __instance.GetViewportRect().Size;
         if (__instance.IsVisibleInTree()
@@ -83,6 +101,7 @@ internal static class MapTable
             {
                 Lay(point);
             }
+            CutOff(____points);
         }
     }
 
@@ -92,15 +111,23 @@ internal static class MapTable
         Vector2 origin = point.GetParent<Control>().GlobalPosition;
         Vector2 flat = origin + position + point.PivotOffset;
         float depth = DepthOf(flat.Y, _laidView);
-        Vector2 middle = ToScreen(flat, _laidView);
+        // Large emblems are not bent. Most of what is visible of them is still on the table.
+        Vector2 middle = point is NNormalMapPoint ? ToScreen(flat, _laidView) : ToScreen(flat.X, depth, 0f, _laidView);
         float size = Unit * TableView.Focal / depth * (point is NNormalMapPoint ? PlaceScale : 1f);
         point.Position = middle - origin - point.PivotOffset;
         point.Scale = scale * TableView.Lying(size, middle.Y - _laidView.Y / 2f);
 
         // What hangs behind the edge can neither be seen nor chosen.
-        float inside = Mathf.Clamp((EdgeDepth - depth - point.Size.Y * 0.3f * Unit) / FadeDepth, 0f, 1f);
-        point.Visible = inside > 0f;
-        point.Modulate = new Color(1f, 1f, 1f, inside);
+        point.Visible = middle.Y + point.Size.Y / 2f * point.Scale.Y > TopRow + _laidView.Y / 2f;
+    }
+
+    /// <summary>Cuts the places off where the sheet bends out of sight.</summary>
+    private static void CutOff(Control places)
+    {
+        Rid item = places.GetCanvasItem();
+        Vector2 top = new(-Reach, TopRow + places.GetViewportRect().Size.Y / 2f - places.GlobalPosition.Y);
+        RenderingServer.CanvasItemSetCustomRect(item, true, new Rect2(top, 2f * Reach, 2f * Reach));
+        RenderingServer.CanvasItemSetClip(item, true);
     }
 
     /// <summary>The marker of the player stands on the table, so only its foot follows the sheet.</summary>
@@ -111,12 +138,14 @@ internal static class MapTable
         Vector2 foot = origin + flat * new Vector2(marker.Size.X / 2f, marker.Size.Y);
         flat.Origin += ToScreen(foot, _laidView) - foot;
         RenderingServer.CanvasItemSetTransform(marker.GetCanvasItem(), flat);
+        RenderingServer.CanvasItemSetVisible(marker.GetCanvasItem(), DepthOf(foot.Y, _laidView) < EdgeDepth);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
-    private static void AfterReady(NMapScreen __instance, NMapMarker ____marker)
+    private static void AfterReady(NMapScreen __instance, NMapMarker ____marker, Control ____points)
     {
+        ____points.Draw += () => CutOff(____points);
         TablePan.Listen(__instance);
         void Update()
         {

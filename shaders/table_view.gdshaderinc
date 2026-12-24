@@ -82,12 +82,33 @@ const float SHEET_UNIT = 0.85;
 const float SHEET_NEAR = 5713.0;
 const float SHEET_EDGE = -448.0;
 
+// At the far edge of the table the sheet bends down with this radius. The bend hides the rest above the row SHEET_TOP.
+const float SHEET_BEND = 240.0;
+const float SHEET_TOP = -478.7;
+const float SHEET_BENT = FOCAL * CAMERA / (SHEET_EDGE - HORIZON);
+
 vec2 sheet_to_screen(vec2 at, vec2 view) {
 	vec3 place = vec3((at.x - view.x * 0.5) * SHEET_UNIT - csui_pan, SHEET_NEAR + (view.y - at.y) * SHEET_UNIT, 0.0);
+	float past = place.y - SHEET_BENT;
+	if (past > 0.0) {
+		float last = atan((SHEET_TOP - HORIZON) / FOCAL);
+		float turn = min(past / SHEET_BEND, last);
+		place.yz = vec2(SHEET_BENT + SHEET_BEND * sin(turn), SHEET_BEND * (cos(turn) - 1.0));
+		// What is out of sight goes on upwards, where it is cut off.
+		return to_screen(place) + view * 0.5 - vec2(0.0, max(past - last * SHEET_BEND, 0.0) * 0.5);
+	}
 	return to_screen(place) + view * 0.5;
 }
 
 vec2 screen_to_sheet(vec2 at, vec2 view) {
 	vec2 place = on_plane(at - view * 0.5, 0.0);
+	float row = max(at.y - view.y * 0.5, SHEET_TOP);
+	if (row < SHEET_EDGE) {
+		float slope = (row - HORIZON) / FOCAL;
+		float side = (CAMERA + SHEET_BEND - slope * SHEET_BENT) / SHEET_BEND;
+		float turn = atan(slope) - acos(min(side / sqrt(1.0 + slope * slope), 1.0));
+		place.x = (at.x - view.x * 0.5) * (SHEET_BENT + SHEET_BEND * sin(turn)) / FOCAL;
+		place.y = SHEET_BENT + SHEET_BEND * turn;
+	}
 	return vec2((place.x + csui_pan) / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
 }

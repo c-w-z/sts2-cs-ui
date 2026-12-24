@@ -29,5 +29,5 @@ void fragment() {
 	vec4 result = vec4(0.0);
 	over(result, BLUE_INK, 0.9 * fill(abs(d + 1.2) - half_width - 0.9, aa));
 	over(result, paint, fill(abs(d - 0.6) - half_width, aa));
-	COLOR = vec4(result.rgb, result.a * COLOR.a * step(SHEET_EDGE, row));
+	COLOR = vec4(result.rgb, result.a * COLOR.a * step(SHEET_TOP, row));
 }

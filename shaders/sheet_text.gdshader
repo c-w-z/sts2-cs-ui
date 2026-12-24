@@ -14,5 +14,5 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR.a *= step(SHEET_EDGE, row);
+	COLOR.a *= step(SHEET_TOP, row);
 }
