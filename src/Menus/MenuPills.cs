@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -40,11 +42,28 @@ internal static class HangingPill
         };
         on.AddChild(image);
         image.SetAnchorsPreset(Control.LayoutPreset.Center);
+        PutInMiddle(image, size);
+        return image;
+    }
+
+    private static void PutInMiddle(Control image, Vector2 size)
+    {
         image.OffsetLeft = -size.X / 2f;
         image.OffsetTop = -size.Y / 2f;
         image.OffsetRight = size.X / 2f;
         image.OffsetBottom = size.Y / 2f;
-        return image;
+    }
+
+    public static bool IsOn(Control on) => on.HasNode(Pill);
+
+    public static void Resize(Control on, Vector2 size)
+    {
+        foreach (string name in new[] { Pill, Glow })
+        {
+            TextureRect image = on.GetNode<TextureRect>(name);
+            PutInMiddle(image, size);
+            PaperButton.Resize(image, new Rect2(Vector2.Zero, size));
+        }
     }
 
     /// <summary>Whether the pointer or the controller is on the pill, which stays true while it is pressed.</summary>
@@ -70,14 +89,29 @@ internal static class HangingPill
     }
 }
 
-/// <summary>The entries of the main menu as pills of paper, hanging behind their labels.</summary>
+/// <summary>
+/// The entries of the main menu as pills of paper, hanging behind their labels. Other mods add entries, so the rows get
+/// lower when there are many. They always fit into the height that RitsuLib shows without scrolling.
+/// </summary>
 [HarmonyPatch]
 internal static class MenuPills
 {
     private const float RowHeight = 58f;
     private const int FontSize = 29;
     private const float TextWidth = 252f;
-    public static readonly Vector2 Size = new(292f, 47f);
+    private const float MinRowHeight = 34f;
+    private const float RowGap = 11f;
+    private const float TextPart = 0.9f;
+    private const float MaxHeight = 474f;
+    // Fewer entries are in the middle of this.
+    private const float MinHeight = 464f;
+
+    // From the middle of the screen.
+    private const float Bottom = 526f;
+
+    public static readonly Vector2 Size = new(292f, RowHeight - RowGap);
+
+    private static float _scale = 1f;
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMainMenu), nameof(NMainMenu._Ready))]
@@ -86,19 +120,68 @@ internal static class MenuPills
         // Vanilla's marks point at the text, inside of the pill.
         __instance.GetNode<CanvasItem>("%ButtonReticleLeft").Visible = false;
         __instance.GetNode<CanvasItem>("%ButtonReticleRight").Visible = false;
-        foreach (Node child in __instance.GetNode("MainMenuTextButtons").GetChildren())
+        Control entries = __instance.GetNode<Control>("MainMenuTextButtons");
+        _scale = 1f;
+        foreach (NMainMenuTextButton button in entries.GetChildren().OfType<NMainMenuTextButton>())
         {
-            if (child is NMainMenuTextButton button)
-            {
-                button.CustomMinimumSize = new Vector2(Size.X, RowHeight);
-                Label label = button.GetChild<Label>(0);
-                PrintEntry(label);
-                HangingPill.Hang(label, Size);
-            }
+            HangOn(button, entries);
         }
+        entries.ChildEnteredTree += child =>
+        {
+            if (child is NMainMenuTextButton)
+            {
+                ArrangeLater(entries);
+            }
+        };
+        ArrangeLater(entries);
         Control dot = __instance.GetNode<Control>("%TimelineNotificationDot");
         dot.SetAnchorsPreset(Control.LayoutPreset.Center);
         dot.Position += new Vector2(Size.X / 2f - 34f, 0f);
+    }
+
+    private static void HangOn(NMainMenuTextButton button, Control entries)
+    {
+        PrintEntry(button.GetChild<Label>(0));
+        HangingPill.Hang(button.GetChild<Label>(0), Size);
+        button.VisibilityChanged += () => ArrangeLater(entries);
+    }
+
+    // Vanilla shows and hides several entries at once.
+    private static void ArrangeLater(Control entries) => Callable.From(() => Arrange(entries)).CallDeferred();
+
+    private static void Arrange(Control entries)
+    {
+        if (!GodotObject.IsInstanceValid(entries) || !entries.IsInsideTree())
+        {
+            return;
+        }
+        List<NMainMenuTextButton> buttons = [.. entries.GetChildren().OfType<NMainMenuTextButton>()];
+        int count = buttons.Count(button => button.Visible);
+        float height = Mathf.Clamp(MaxHeight / Mathf.Max(count, 1), MinRowHeight, RowHeight);
+        _scale = (height - RowGap * height / RowHeight) / Size.Y;
+        foreach (NMainMenuTextButton button in buttons)
+        {
+            Label label = button.GetChild<Label>(0);
+            if (!HangingPill.IsOn(label))
+            {
+                HangOn(button, entries);
+            }
+            button.CustomMinimumSize = new Vector2(Size.X, height);
+            HangingPill.Resize(label, new Vector2(Size.X, Size.Y * _scale));
+            PrintEntry(label);
+            // Labels never get lower by themselves, and one of them has a height of its own.
+            label.CustomMinimumSize = Vector2.Zero;
+            (label.AnchorTop, label.AnchorBottom) = (0.5f, 0.5f);
+            label.OffsetTop = -height * TextPart / 2f;
+            label.OffsetBottom = height * TextPart / 2f;
+            label.PivotOffset = label.Size / 2f;
+        }
+        // RitsuLib replaces the container with one that places itself.
+        if (entries is VBoxContainer)
+        {
+            entries.OffsetBottom = Bottom;
+            entries.OffsetTop = Bottom - Mathf.Max(count * height, MinHeight);
+        }
     }
 
     [HarmonyPostfix]
@@ -117,7 +200,7 @@ internal static class MenuPills
         // Abandoning a run destroys it.
         Paper.PrintTitle(label, label.GetParent().Name == "AbandonRunButton" ? Paper.Warning : Skin.Ink);
         float width = label.GetThemeFont("font").GetStringSize(label.Text, fontSize: FontSize).X;
-        label.AddThemeFontSizeOverride("font_size", Mathf.FloorToInt(FontSize * Mathf.Min(1f, TextWidth / width)));
+        label.AddThemeFontSizeOverride("font_size", Mathf.FloorToInt(FontSize * Mathf.Min(_scale, TextWidth / width)));
     }
 
     [HarmonyPostfix]

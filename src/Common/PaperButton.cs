@@ -26,6 +26,10 @@ internal static class PaperButton
         image.Material = MakeMaterial(pill, isGlow: false);
     }
 
+    /// <summary>Changes the place of a pill or a glow.</summary>
+    public static void Resize(TextureRect image, Rect2 pill) =>
+        ((ShaderMaterial)image.Material).SetShaderParameter(Pill, ToVector(pill));
+
     /// <summary>
     /// Turns the outline of a button into a glow around its pill. Vanilla keeps fading it in and out. The place is
     /// measured in the outline, which often is not where the image is.
@@ -49,10 +53,12 @@ internal static class PaperButton
         label.VerticalAlignment = VerticalAlignment.Center;
     }
 
+    private static Vector4 ToVector(Rect2 pill) => new(pill.Position.X, pill.Position.Y, pill.Size.X, pill.Size.Y);
+
     private static ShaderMaterial MakeMaterial(Rect2 pill, bool isGlow)
     {
         ShaderMaterial material = new() { Shader = Skin.PaperButton };
-        material.SetShaderParameter(Pill, new Vector4(pill.Position.X, pill.Position.Y, pill.Size.X, pill.Size.Y));
+        material.SetShaderParameter(Pill, ToVector(pill));
         material.SetShaderParameter("glow", isGlow ? 1f : 0f);
         return material;
     }
