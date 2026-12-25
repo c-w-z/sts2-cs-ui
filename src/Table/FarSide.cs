@@ -49,6 +49,12 @@ internal static class FarSide
     private const float CreatureGap = 26f;
     private const float SettleTime = 0.3f;
 
+    // Next to the Kaiser Crab there is only room for one row, between the bases and the hand. It begins next to the energy
+    // and ends at the map. Measured from the sides of the screen.
+    private const float RowAtCrab = -250f;
+    private const float LeftAtCrab = 180f;
+    private const float RightAtCrab = 430f;
+
     // How much darker everything gets behind a few things to choose from, and how fast.
     public const float Shade = 0.66f;
     private const float ShadeSpeed = 3.5f;
@@ -70,8 +76,8 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, bool IsEvent, int Belongings, int Relics, int Counters, int Players, float Marks,
-        float Head, int Version);
+        Vector2 View, bool IsFight, bool IsCrab, bool IsEvent, int Belongings, int Relics, int Counters, int Players,
+        float Marks, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
 
@@ -143,7 +149,7 @@ internal static class FarSide
             || isRoom
             || isEnding
             || CardSpread.IsShown
-            || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
+            || (NCombatRoom.Instance is { } room && TablePatch.TableOf(room) != null
                 && (isInFront || screen == room || screen is NEventRoom));
         if (isOnTable)
         {
@@ -164,6 +170,7 @@ internal static class FarSide
             PotionCards.SetOnTable(ui.TopBar, isOnTable);
             things.SetOnTable(isOnTable);
         }
+        things.SetInFront(isOnTable && _crowd.IsCrab);
         LayOnTable(ui.TopBar, isOnTable);
         LayOnTable(ui.MultiplayerPlayerContainer, isOnTable);
         LayOnTable(ui.DebugInfo, isOnTable);
@@ -266,6 +273,7 @@ internal static class FarSide
         Crowd crowd = new(
             ui.GetViewportRect().Size,
             isFight,
+            isFight && NCombatRoom.Instance is { } room && TablePatch.CrabIn(room) != null,
             isEvent,
             1 + ui.TopBar.PotionContainer.Holders.Count,
             ui.RelicInventory.RelicNodes.Count,
@@ -280,21 +288,17 @@ internal static class FarSide
         }
         _crowd = crowd;
         Places.Clear();
-        float row = Top - crowd.View.Y / 2f;
-        row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
-        // Relics go on in the row of the gold and the potions during fights and events.
-        CardRows.Region region = isFight || isEvent
-            ? new(
-                row, isFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
-                Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
-            : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
-        IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
-        if (IsPiled)
+        if (crowd.IsCrab)
         {
-            CardRows.Lay(Places, 1 + crowd.Counters, region, minPitch: 4f);
+            LayInFrontOfCrab(crowd);
         }
-        float bottom = 0f;
-        foreach (Vector2 place in Places)
+        else
+        {
+            LayInRows(crowd);
+        }
+        // The list of the players begins at the top when no cards lie on the left side.
+        float bottom = Top;
+        foreach (Vector2 place in crowd.IsCrab ? [] : Places)
         {
             bottom = Mathf.Max(bottom, crowd.View.Y / 2f + place.Y + CardRows.HeightAt(place.Y) / 2f);
         }
@@ -302,6 +306,39 @@ internal static class FarSide
         {
             Bottom = bottom;
             ui.RelicInventory.EmitSignal(NRelicInventory.SignalName.RelicsChanged);
+        }
+    }
+
+    private static void LayInRows(Crowd crowd)
+    {
+        float row = Top - crowd.View.Y / 2f;
+        row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
+        // Relics go on in the row of the gold and the potions during fights and events.
+        CardRows.Region region = crowd.IsFight || crowd.IsEvent
+            ? new(
+                row, crowd.IsFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
+                Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
+            : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
+        IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
+        if (IsPiled)
+        {
+            CardRows.Lay(Places, 1 + crowd.Counters, region, minPitch: 4f);
+        }
+    }
+
+    private static void LayInFrontOfCrab(Crowd crowd)
+    {
+        float half = SmallCard.Size.X / 2f;
+        float row = crowd.View.Y / 2f + RowAtCrab;
+        CardRows.Region region = new(
+            row, row + SmallCard.Size.Y / 2f, _ => LeftAtCrab - crowd.View.X / 2f + half,
+            _ => crowd.View.X / 2f - RightAtCrab - half);
+        CardRows.Lay(Places, crowd.Belongings, region);
+        region = region with { FirstLeft = Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch) };
+        IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
+        if (IsPiled)
+        {
+            CardRows.Lay(Places, 1 + crowd.Counters, region, minPitch: 4f);
         }
     }
 

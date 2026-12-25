@@ -141,7 +141,7 @@ internal static class TablePan
         {
             (_room, _creatureShift, HandShift) = (room, 0f, 0f);
         }
-        if (room == null || !room.IsNodeReady() || !TablePatch.HasFarSide(room))
+        if (room == null || !room.IsNodeReady() || TablePatch.TableOf(room) == null)
         {
             return;
         }
@@ -170,6 +170,11 @@ internal static class TablePan
         room.BackCombatVfxContainer.Position += step;
         room.GetNode<Control>("%AllyContainer").Position += step;
         room.GetNode<Control>("%EnemyContainer").Position += step;
+        if (TablePatch.CrabIn(room) is { } crab)
+        {
+            crab.GlobalPosition += step * room.SceneContainer.Scale;
+        }
+        TablePatch.Slide(room);
         CreatureBases.MarkDirty();
     }
 

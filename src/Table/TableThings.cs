@@ -13,7 +13,8 @@ namespace CsUi;
 /// What replaces the vanilla bar while the table is on the screen. The deck and the map are things on the right side of
 /// the table, which are still the vanilla buttons. The base of the player stands on the left while there is no fight.
 /// Room, floor and boss hang below the map with the modifiers next to them, the ascension is a flame next to the health
-/// of the player, and the clock is below the settings in the corner.
+/// of the player, and the clock is below the settings in the corner. In the fight
+/// with the Kaiser Crab, which covers the far side, the deck and the map lie in front of its right claw.
 /// </summary>
 internal sealed class TableThings
 {
@@ -31,6 +32,12 @@ internal sealed class TableThings
     // Vanilla hangs it on the lower right corner of the portrait. Here it is in the middle.
     private static readonly Vector4 FlameOffsets = new(15f, 13f, -15f, -13f);
 
+    private static readonly Vector2 DeckPlace = new(752f, -470f);
+    private static readonly Vector2 MapPlace = new(596f, -470f);
+    // From the lower right corner of the screen.
+    private static readonly Vector2 DeckInFront = new(-90f, -316f);
+    private static readonly Vector2 MapInFront = new(-310f, -278f);
+
     private const float ClockScale = 0.8f;
     private const float ClockTop = 56f;
 
@@ -45,7 +52,8 @@ internal sealed class TableThings
     private readonly PlayerToken _token;
     private readonly List<CanvasItem> _hidden = new();
     private bool _isOnTable;
-    private float _pan;
+    private bool _areInFront;
+    private (float Pan, Vector2 View) _placed;
 
     public TableThings(NGlobalUi ui)
     {
@@ -55,8 +63,8 @@ internal sealed class TableThings
         _portrait = _bar.LeftContainer.GetNode<Control>("PortraitContainer");
         _flame = _bar.GetNode<Control>("%AscensionIcon");
         _flameInBar = OffsetsOf(_flame);
-        _deck = new TableThing(_bar.Deck, TableThing.Kind.Deck, new Vector2(752f, -470f), new Vector2(46f, 62f), 30f);
-        _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(596f, -470f), new Vector2(72f, 17f), 34f);
+        _deck = new TableThing(_bar.Deck, TableThing.Kind.Deck, new Vector2(46f, 62f), 30f);
+        _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(72f, 17f), 34f);
         _token = new PlayerToken(ui);
         _bar.RightContainer.SortChildren += Place;
         _bar.LeftContainer.SortChildren += PlaceIcons;
@@ -108,6 +116,16 @@ internal sealed class TableThings
         _bar.RightContainer.QueueSort();
     }
 
+    /// <summary>Lays the deck and the map near the player, or back at the far edge.</summary>
+    public void SetInFront(bool areInFront)
+    {
+        if (_areInFront != areInFront)
+        {
+            _areInFront = areInFront;
+            Place();
+        }
+    }
+
     private void Hide(CanvasItem? part)
     {
         if (part is { Visible: true })
@@ -125,12 +143,11 @@ internal sealed class TableThings
         _token.IsShown = hasToken;
         _token.Update(delta);
         PlaceFlame();
-        if (_pan != TableView.Pan)
+        (float Pan, Vector2 View) now = (TableView.Pan, _bar.GetViewportRect().Size);
+        if (_placed != now)
         {
-            _pan = TableView.Pan;
-            _deck.Place();
-            _map.Place();
-            PlaceIcons();
+            _placed = now;
+            Place();
         }
     }
 
@@ -162,10 +179,10 @@ internal sealed class TableThings
         {
             return;
         }
-        Vector2 at = _map.Below + new Vector2(0f, IconsGap);
         // Vanilla stretches it over the rest of the bar, where it would take the pointer from the cards.
         _icons.Size = new Vector2(_icons.GetCombinedMinimumSize().X, BarHeight);
         Vector2 half = _icons.Size * IconScale / 2f;
+        Vector2 at = _map.Below + new Vector2(0f, IconsGap);
         _icons.Scale = Vector2.One * IconScale;
         _icons.GlobalPosition = at - half;
 
@@ -185,8 +202,9 @@ internal sealed class TableThings
         {
             return;
         }
-        _deck.Place();
-        _map.Place();
+        Vector2 corner = _bar.GetViewportRect().Size / 2f;
+        _deck.Place(_areInFront ? corner + DeckInFront : DeckPlace);
+        _map.Place(_areInFront ? corner + MapInFront : MapPlace);
         PlaceIcons();
         Control clock = _bar.Timer;
         clock.Scale = Vector2.One * ClockScale;
@@ -213,18 +231,16 @@ internal sealed class TableThing
     private readonly Control _holder;
     private readonly ColorRect _thing;
     private readonly ShaderMaterial _material;
-    private readonly Vector2 _place;
     private readonly Vector2 _extent;
     private readonly float _height;
     private readonly MegaLabel? _count;
     private readonly Vector2 _leastSize;
     private Vector4 _countOffsets;
 
-    /// <summary>The place is the middle of the thing on the stage, the extent is half of its size on the table.</summary>
-    public TableThing(NTopBarButton button, Kind kind, Vector2 place, Vector2 extent, float height)
+    /// <summary>The extent is half of its size on the table.</summary>
+    public TableThing(NTopBarButton button, Kind kind, Vector2 extent, float height)
     {
         _button = button;
-        _place = place;
         _extent = extent;
         _height = height;
         _holder = button.GetNode<Control>("Control");
@@ -270,14 +286,15 @@ internal sealed class TableThing
         }
     }
 
-    public void Place()
+    /// <summary>Puts the middle of the thing somewhere on the stage.</summary>
+    public void Place(Vector2 place)
     {
         Vector2 view = _button.GetViewportRect().Size;
-        float depth = TableView.DepthAt(_place.Y, 0f);
+        float depth = TableView.DepthAt(place.Y, 0f);
         float unit = depth / TableView.Focal;
         float far = TableView.RowAt(depth + _extent.Y, _height);
         float near = TableView.RowAt(depth - _extent.Y, 0f);
-        float x = _place.X * unit - TableView.Pan;
+        float x = place.X * unit - TableView.Pan;
         Rect2 body = new((x - _extent.X) / unit, far, _extent.X * 2f / unit, near - far);
         Below = view / 2f + new Vector2(body.GetCenter().X, body.End.Y);
         Rect2 area = body.Grow(Margin);

@@ -34,13 +34,14 @@
 - 滚动：长地图和长桌布都放平，拉动时两端从桌沿垂下去
 - 查看牌组时牌全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
 - 抽牌堆、弃牌堆、消耗堆，以及所有要玩家选的页面，战斗内外都一样（卡牌奖励、三选一、卡包、遗物，以及升级、移除、变化、附魔等从很多牌里选）：立着悬浮在画面中间，桌子不滑动，后面的东西只变暗
+- 帝王蟹趴在远端桌沿上，钳子占住左右两边，所以这一战整个画面比原版高一截（`TablePatch.CrabLift`），小卡在底座和手牌之间排成一排，地图和牌组在右钳前面
 - 一局结束时桌子和上面的东西都留在原处，只变暗，结局卡和结算纸立在前面（`EndingPage`）；在没有桌子的地方死亡，也铺上同一张桌子
-- 事件的插画、故事纸和选项是一页，立在桌子前面，正对玩家；角色站在页面左边，第一排小卡沿远端桌沿铺开，放不下的只排在角色上方（`EventPage`）。Ancient、水晶球和自带场景的事件保留全屏原画和顶栏。主菜单、设置、弹窗不放在桌上
+- 事件的插画、故事纸和选项是一页，立在桌子前面，正对玩家；角色站在页面左边，第一排小卡沿远端桌沿铺开，放不下的只排在角色上方（`EventPage`）。假商人和商店一样摆在桌上（`FakeMerchantTable`）。Ancient、水晶球保留全屏原画和顶栏。主菜单、设置、弹窗不放在桌上
 
 | 步骤 | 状态 |
 | --- | --- |
 | 地图、战斗、查看牌堆 | 完成 |
-| 商店（`ShopTable`、`RoomTable`） | 完成 |
+| 商店和假商人（`ShopTable`、`FakeMerchantTable`、`RoomTable`） | 完成 |
 | 休息处（`RestTable`）、宝箱（`TreasureTable`） | 完成 |
 | 奖励、选牌（`CardSpread`），三选一（`FarSide.Darken`） | 完成 |
 | 手牌小卡上的类型图案，地图上的角色棋子（`MapPawn`） | 完成 |
@@ -73,7 +74,6 @@
 ## 待做
 
 - `RitsuLib` 的自定义资源做成能量小卡，它们现在是 `RitsuLib` 自己的样子
-- 帝王蟹战的专用布局
 - 玩家自由摆放桌上的卡牌和底座
 - Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认
 
@@ -130,6 +130,8 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
 | `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战 |
+| `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
+| `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |
 | `Events` | `only=<类名,…>` 指定事件，`pages=1` 点进下一页，`lang=deu` 换语言，`relics=25`、`view=1680x1260` 检查拥挤和窄屏，`more=1` 扣血、牌组、地图和从事件开战 |
 | 其他 | 参数见 `kit/regress.py` |
 
