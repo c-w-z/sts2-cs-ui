@@ -58,7 +58,6 @@ internal static class LookingUp
     public static void Lay(Control screen, int index)
     {
         _holder = new Control { Name = "CsUiStrip", MouseFilter = Control.MouseFilterEnum.Ignore };
-        // The surface only gets the size of the holder if it is there first.
         _table = RoomTable.LayIn(_holder, 0);
         screen.AddChild(_holder);
         screen.MoveChild(_holder, index);

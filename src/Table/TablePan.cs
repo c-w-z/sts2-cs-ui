@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 using MegaCrit.Sts2.Core.Nodes.TopBar;
 
 namespace CsUi;
@@ -77,6 +78,17 @@ internal static class TablePan
                     Flick(isToCards: way.X < 0f);
                 }
                 break;
+        }
+    }
+
+    // The layouts of the relics are as large as the middle of the table.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NTreasureRoomRelicCollection), nameof(NTreasureRoomRelicCollection._Ready))]
+    private static void AfterRelicsReady(NTreasureRoomRelicCollection __instance)
+    {
+        foreach (Node layout in __instance.GetNode("Container").GetChildren())
+        {
+            ((Control)layout).MouseFilter = Control.MouseFilterEnum.Ignore;
         }
     }
 

@@ -100,6 +100,13 @@ internal static class EventPage
             Page page = PrintPage(__instance, column);
             __instance.MoveChild(page.Sheet, 0);
             ClipPicture(__instance, portrait, 1);
+            // They cover the table, which the player can flick wherever there is nothing to press.
+            __instance.MouseFilter = Control.MouseFilterEnum.Ignore;
+            __instance.GetParent<Control>().MouseFilter = Control.MouseFilterEnum.Ignore;
+            if (__instance.GetNodeOrNull<Control>("%VfxContainer") is { } effects)
+            {
+                effects.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled;
+            }
             Pages.Add(__instance, page);
             _layout = __instance;
             _view = Vector2.Zero;
@@ -143,6 +150,7 @@ internal static class EventPage
         column.Position = new Vector2(ColumnLeft, ColumnTop) - LayoutOffset;
         column.Size = new Vector2(ColumnWidth, 0f);
         column.AddThemeConstantOverride("separation", Separation);
+        column.MouseFilter = Control.MouseFilterEnum.Ignore;
 
         MegaLabel title = column.GetNode<MegaLabel>("%Title");
         Paper.PrintTitle(title, Skin.Ink);
@@ -157,6 +165,7 @@ internal static class EventPage
         Paper.PrintText(text);
         text.HorizontalAlignment = HorizontalAlignment.Left;
         text.VerticalAlignment = VerticalAlignment.Top;
+        text.MouseFilter = Control.MouseFilterEnum.Ignore;
         text.CustomMinimumSize = new Vector2(TextWidth, MinTextHeight);
         text.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
 
@@ -165,8 +174,11 @@ internal static class EventPage
         shared.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         shared.HorizontalAlignment = start;
 
-        column.GetNode<Control>("Spacer").CustomMinimumSize = new Vector2(0f, SheetBottom + OptionGap - Separation * 2f);
+        Control spacer = column.GetNode<Control>("Spacer");
+        spacer.CustomMinimumSize = new Vector2(0f, SheetBottom + OptionGap - Separation * 2f);
+        spacer.MouseFilter = Control.MouseFilterEnum.Ignore;
         Control options = column.GetNode<Control>("%OptionsContainer");
+        options.MouseFilter = Control.MouseFilterEnum.Ignore;
         options.AddThemeConstantOverride("separation", Separation);
 
         ColorRect sheet = Paper.Make();
@@ -197,7 +209,7 @@ internal static class EventPage
         {
             Name = "CsUiPrint",
             Material = PrintSheet,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
+            MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled,
             Position = Print.Position - LayoutOffset,
             Size = Print.Size,
             PivotOffset = Print.Size / 2f,
@@ -311,6 +323,7 @@ internal static class EventPage
         RichTextLabel text = layout.GetNode<RichTextLabel>("%EventDescription");
         Paper.PrintText(text);
         text.HorizontalAlignment = HorizontalAlignment.Left;
+        text.MouseFilter = Control.MouseFilterEnum.Ignore;
         text.CustomMinimumSize = new Vector2(StoryWidth, 0f);
         text.OffsetLeft = StoryMiddle - StoryWidth / 2f;
         text.OffsetRight = StoryMiddle + StoryWidth / 2f;

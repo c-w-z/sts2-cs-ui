@@ -6,6 +6,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom;
@@ -51,6 +52,7 @@ internal static class ShopTable
     // The merchant is behind the far edge. Potions can be thrown there, and a click makes him talk.
     private const float MerchantReach = 330f;
     private const float MerchantRow = -448f;
+    private const float HotkeySize = 48f;
 
     /// <summary>In front of what is picked up, for the parts of a shop.</summary>
     public const int InFront = 2;
@@ -97,16 +99,19 @@ internal static class ShopTable
     }
 
     /// <summary>Whether a part of a shop belongs to a room with a table.</summary>
-    public static bool IsOnTable(Node part)
+    public static bool IsOnTable(Node part) => RoomOf(part) != null;
+
+    /// <summary>The room with a table that a part of a shop belongs to.</summary>
+    public static Control? RoomOf(Node part)
     {
         for (Node? node = part; node != null; node = node.GetParent())
         {
             if (node is NStandardMerchantRoom or NFakeMerchant)
             {
-                return true;
+                return (Control)node;
             }
         }
-        return false;
+        return null;
     }
 
     public static RemovalVerb? VerbOf(NMerchantSlot slot) => Wares.TryGetValue(slot, out Ware? ware) ? ware.Verb : null;
@@ -118,6 +123,43 @@ internal static class ShopTable
         TextureRect rug = shop.GetNode<TextureRect>("%SlotsContainer");
         rug.Texture = null;
         rug.MouseFilter = Control.MouseFilterEnum.Ignore;
+    }
+
+    /// <summary>
+    /// The merchant comes in front of the table, because vanilla puts what he says and what is thrown at him next to him,
+    /// and the table takes the pointer. Call it before the room is in the tree.
+    /// </summary>
+    public static void BringMerchant(Control room)
+    {
+        NMerchantButton merchant = room.GetNode<NMerchantButton>("%MerchantButton");
+        merchant.Reparent(room, keepGlobalTransform: false);
+        room.MoveChild(merchant, room.GetNode("SceneContainer").GetIndex() + 1);
+        // Vanilla has it next to his feet, where the wares are.
+        Control hotkey = merchant.GetNode<Control>("%HotkeyIcon");
+        hotkey.OffsetLeft = hotkey.OffsetTop = -HotkeySize / 2f;
+        hotkey.OffsetRight = hotkey.OffsetBottom = HotkeySize / 2f;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom.Create))]
+    private static void AfterCreate(NStandardMerchantRoom? __result)
+    {
+        if (__result != null)
+        {
+            BringMerchant(__result);
+        }
+    }
+
+    /// <summary>Vanilla shows the hit at the corner of the merchant, which is far from his hand.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(FoulPotion), "ShowPotionVfx")]
+    private static void AfterHit(NMerchantButton? merchantButton)
+    {
+        if (merchantButton != null && RoomOf(merchantButton)?.GetChild(-1) is Node2D splash)
+        {
+            splash.GlobalPosition = merchantButton.GetGlobalRect().GetCenter();
+            splash.ZIndex = InFront;
+        }
     }
 
     [HarmonyPostfix]

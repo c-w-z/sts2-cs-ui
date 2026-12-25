@@ -3,11 +3,9 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models.Events;
-using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
-using MegaCrit.Sts2.Core.Nodes.Vfx;
 
 namespace CsUi;
 
@@ -27,26 +25,9 @@ internal static class FakeMerchantTable
     private const float Scale = 1.2f;
     private const float HeldScale = 1.35f;
 
-    private const float HotkeySize = 48f;
-
-    private static NSpeechBubbleVfx? _words;
-
-    /// <summary>
-    /// The merchant comes in front of the table, because vanilla puts what he says and what is thrown at him next to him.
-    /// Runs before the event is in the tree.
-    /// </summary>
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NFakeMerchant), nameof(NFakeMerchant.Initialize))]
-    private static void AfterInitialize(NFakeMerchant __instance)
-    {
-        NMerchantButton merchant = __instance.GetNode<NMerchantButton>("%MerchantButton");
-        merchant.Reparent(__instance, keepGlobalTransform: false);
-        __instance.MoveChild(merchant, __instance.GetNode("SceneContainer").GetIndex() + 1);
-        // Vanilla has it next to his feet, where the wares are.
-        Control hotkey = merchant.GetNode<Control>("%HotkeyIcon");
-        hotkey.OffsetLeft = hotkey.OffsetTop = -HotkeySize / 2f;
-        hotkey.OffsetRight = hotkey.OffsetBottom = HotkeySize / 2f;
-    }
+    private static void AfterInitialize(NFakeMerchant __instance) => ShopTable.BringMerchant(__instance);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NFakeMerchant), nameof(NFakeMerchant._Ready))]
@@ -58,8 +39,6 @@ internal static class FakeMerchantTable
         shop.Visible = !____event.StartedFight;
         ShopTable.Open(__instance, __instance.MerchantButton, shop, ____event.StartedFight ? new() : Place(shop));
         LinkFocus(shop);
-        // The hand comes before it in the tree, and does not cover it.
-        shop.GetNode<CanvasItem>("%Dialogue").ZIndex = ShopTable.InFront;
     }
 
     private static List<ShopTable.Ware> Place(NMerchantInventory shop) => shop.GetAllSlots()
@@ -100,46 +79,4 @@ internal static class FakeMerchantTable
     [HarmonyPatch(typeof(NFakeMerchant), nameof(NFakeMerchant.FoulPotionThrown))]
     private static void BeforeFight(NFakeMerchant __instance) =>
         __instance.Inventory.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled;
-
-    /// <summary>Vanilla shows the hit at the corner of the merchant, which is far from his hand.</summary>
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(FoulPotion), "ShowPotionVfx")]
-    private static void AfterHit(NMerchantButton? merchantButton)
-    {
-        if (merchantButton?.GetParent() is NFakeMerchant room && room.GetChild(-1) is Node2D splash)
-        {
-            splash.GlobalPosition = merchantButton.GetGlobalRect().GetCenter();
-            splash.ZIndex = ShopTable.InFront;
-        }
-    }
-
-    /// <summary>What he says without being asked is written on the same slip as the rest.</summary>
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMerchantButton), nameof(NMerchantButton.PlayDialogue))]
-    private static void AfterSpeech(NMerchantButton __instance, NSpeechBubbleVfx? __result)
-    {
-        if (__result == null || __instance.GetParent() is not NFakeMerchant room)
-        {
-            return;
-        }
-        RichTextLabel text = __result.GetNode<RichTextLabel>("%Text");
-        MerchantWords.PrintSlip(__result.GetNode<Sprite2D>("%Bubble"), text, text);
-        __result.GetNode<Control>("%Container").Position = Vector2.Zero;
-        __result.GlobalPosition = new Vector2(room.GetViewportRect().Size.X / 2f, 0f) + MerchantWords.AcrossTable;
-        __result.ZIndex = ShopTable.InFront;
-        room.Inventory.GetNode<CanvasItem>("%Dialogue").Visible = false;
-        _words = __result;
-    }
-
-    /// <summary>Only the latest slip is on the screen.</summary>
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMerchantDialogue), "ShowRandom")]
-    private static void AfterShow(NMerchantDialogue __instance)
-    {
-        __instance.Visible = true;
-        if (GodotObject.IsInstanceValid(_words))
-        {
-            _words!.Visible = false;
-        }
-    }
 }

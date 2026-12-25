@@ -1,9 +1,13 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.Fonts;
+using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
@@ -184,9 +188,11 @@ internal static class MerchantWords
     private const float VanillaWidth = 1000f;
 
     /// <summary>The middle of the slip on the table, from the middle of the upper side of the screen.</summary>
-    public static readonly Vector2 AcrossTable = new(290f, 48f);
+    private static readonly Vector2 AcrossTable = new(290f, 48f);
     private const float Left = -60f;
     private const float Width = 470f;
+
+    private static NSpeechBubbleVfx? _words;
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NMerchantDialogue._Ready))]
@@ -196,12 +202,14 @@ internal static class MerchantWords
         ____label.OffsetTop = 0f;
         ____label.OffsetBottom = 0f;
         __instance.Position = __instance.Position with { Y = SlipY };
+        // The hand comes before it in the tree, and does not cover it.
+        ((CanvasItem)__instance).ZIndex = ShopTable.InFront;
     }
 
     /// <summary>
     /// Turns a vanilla speech bubble into a slip around the origin of its parent. The box is what limits the text.
     /// </summary>
-    public static void PrintSlip(Sprite2D bubble, RichTextLabel label, Control box)
+    private static void PrintSlip(Sprite2D bubble, RichTextLabel label, Control box)
     {
         bubble.SelfModulate = Colors.Transparent;
         bubble.GetNode<CanvasItem>("Shadow").Visible = false;
@@ -222,15 +230,53 @@ internal static class MerchantWords
 
     [HarmonyPostfix]
     [HarmonyPatch("ShowRandom")]
-    private static void AfterShow(NMerchantDialogue __instance)
+    private static void AfterShow(NMerchantDialogue __instance, IEnumerable<LocString> lines)
     {
+        // He has nothing to say when the usual shop opens.
+        if (!lines.Any())
+        {
+            return;
+        }
         float middle = __instance.GetViewportRect().Size.X / 2f;
         if (ShopTable.IsOnTable(__instance))
         {
             __instance.Position = new Vector2(middle, 0f) + AcrossTable;
+            // Only the latest slip is on the screen.
+            __instance.Visible = true;
+            if (GodotObject.IsInstanceValid(_words))
+            {
+                _words!.Visible = false;
+            }
             return;
         }
         float part = (__instance.Position.X - VanillaLeft) / VanillaWidth;
         __instance.Position = __instance.Position with { X = middle + Left + Mathf.Clamp(part, 0f, 1f) * Width };
+    }
+
+    /// <summary>
+    /// What he says without being asked is written on the same slip. Vanilla puts it next to the merchant, who is behind
+    /// the table.
+    /// </summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMerchantButton), nameof(NMerchantButton.PlayDialogue))]
+    private static void AfterSpeech(NMerchantButton __instance, NSpeechBubbleVfx? __result)
+    {
+        NMerchantInventory? shop = ShopTable.RoomOf(__instance) switch
+        {
+            NMerchantRoom room => room.Inventory,
+            NFakeMerchant room => room.Inventory,
+            _ => null,
+        };
+        if (__result == null || shop == null)
+        {
+            return;
+        }
+        RichTextLabel text = __result.GetNode<RichTextLabel>("%Text");
+        PrintSlip(__result.GetNode<Sprite2D>("%Bubble"), text, text);
+        __result.GetNode<Control>("%Container").Position = Vector2.Zero;
+        __result.GlobalPosition = new Vector2(__instance.GetViewportRect().Size.X / 2f, 0f) + AcrossTable;
+        __result.ZIndex = ShopTable.InFront;
+        shop.GetNode<CanvasItem>("%Dialogue").Visible = false;
+        _words = __result;
     }
 }

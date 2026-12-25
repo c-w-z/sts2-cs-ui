@@ -15,15 +15,23 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class CrystalSphere
 {
-    private const float ButtonHeight = 96f;
+    private const float ButtonHeight = 80f;
     private const float TileSize = 66f;
     private const float TileTilt = -4f;
     private const float IconShare = 0.74f;
     private const float PlatePadding = 22f;
 
-    // The count is below the instructions.
+    // Vanilla puts the button that skips the rewards at this part of the height of the screen. The column ends above its
+    // pill, and the count is below it.
+    private const float SkipRow = 764f / 1080f;
+    private const float SkipTop = 24f;
+    private const float SkipBottom = 88f;
+    private const float SkipGap = 12f;
+    private const float ColumnHeight = 649f;
+    private const int ColumnSeparation = 14;
+    private const float DescriptionHeight = 360f;
     private const float CountHeight = 41f;
-    private const float CountGap = 23f;
+    private const float PlateRise = 8f;
 
     // Vanilla grows the bubble to this size.
     private const float BubbleScale = 0.75f;
@@ -52,7 +60,9 @@ internal static class CrystalSphere
         title.Material = EventOptions.Text;
         // Becomes ink through the material.
         title.AddThemeColorOverride("default_color", new Color("505050"));
-        Paper.PrintText(instructions.GetNode<RichTextLabel>("%InstructionsDescription"));
+        RichTextLabel description = instructions.GetNode<RichTextLabel>("%InstructionsDescription");
+        description.CustomMinimumSize = new Vector2(0f, DescriptionHeight);
+        Paper.PrintText(description);
 
         RichTextLabel count = __instance.GetNode<RichTextLabel>("%DivinationsLeft");
         count.AddThemeColorOverride("default_color", CountColor);
@@ -62,15 +72,20 @@ internal static class CrystalSphere
         plate.AddThemeStyleboxOverride("panel", Skin.Plate);
         count.AddChild(plate);
         Control column = __instance.GetNode<Control>("Ui/RightUi");
-        (count.AnchorLeft, count.AnchorTop, count.AnchorRight, count.AnchorBottom) = (1f, column.AnchorBottom, 1f, column.AnchorBottom);
+        column.AddThemeConstantOverride("separation", ColumnSeparation);
+        (column.AnchorTop, column.AnchorBottom) = (SkipRow, SkipRow);
+        // The button does not move up with the painting.
+        column.OffsetBottom = LookingUp.Lift + SkipTop - SkipGap;
+        column.OffsetTop = column.OffsetBottom - ColumnHeight;
+        (count.AnchorLeft, count.AnchorTop, count.AnchorRight, count.AnchorBottom) = (1f, SkipRow, 1f, SkipRow);
         (count.OffsetLeft, count.OffsetRight) = (column.OffsetLeft + PlatePadding, column.OffsetRight);
-        (count.OffsetTop, count.OffsetBottom) = (column.OffsetBottom - CountHeight, column.OffsetBottom);
-        column.OffsetBottom -= CountHeight + CountGap;
+        count.OffsetTop = LookingUp.Lift + SkipBottom + SkipGap + PlateRise;
+        count.OffsetBottom = count.OffsetTop + CountHeight;
         // The label is as wide as the screen allows, but the plate is only as wide as the text.
         count.Finished += () =>
         {
-            plate.Position = new Vector2(-PlatePadding, -8f);
-            plate.Size = new Vector2(count.GetContentWidth() + PlatePadding * 2f, count.GetContentHeight() + 16f);
+            plate.Position = new Vector2(-PlatePadding, -PlateRise);
+            plate.Size = new Vector2(count.GetContentWidth() + PlatePadding * 2f, count.GetContentHeight() + PlateRise * 2f);
         };
     }
 

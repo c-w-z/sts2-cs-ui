@@ -53,7 +53,7 @@ internal static class RoomTable
         TablePan.Listen(surface);
         parent.AddChild(surface);
         parent.MoveChild(surface, index + 1);
-        surface.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        surface.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         surface.AnchorTop = 0.5f;
         surface.OffsetTop = TableView.FarEdge;
         return material;

@@ -65,6 +65,8 @@ internal sealed class PlayerToken
         _holder = new Control { Name = "CsUiPlayer", Visible = false };
         ui.RelicInventory.AddSibling(_holder);
         _holder.AddChild(_block.Node);
+        // Tweens need a value to start from.
+        _block.Material.SetShaderParameter("lit", 0f);
         _number = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center,
