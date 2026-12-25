@@ -9,10 +9,10 @@ namespace CsUi;
 [HarmonyPatch(typeof(NActBanner), nameof(NActBanner._Ready))]
 internal static class ActTitle
 {
-    private static readonly Color NameColor = new("f1ecd9");
-    private static readonly Color NumberColor = new("9fdfe2");
+    public static readonly Color NameColor = new("f1ecd9");
+    public static readonly Color NumberColor = new("9fdfe2");
 
-    private static readonly ShaderMaterial Band = new() { Shader = Skin.LoadShader("act_title") };
+    public static readonly ShaderMaterial Band = new() { Shader = Skin.LoadShader("act_title") };
 
     private static void Prefix(NActBanner __instance)
     {
