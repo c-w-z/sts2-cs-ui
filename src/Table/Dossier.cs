@@ -80,6 +80,7 @@ internal sealed class Dossier
     private readonly RunHistory _run;
     private readonly RunState _state;
     private readonly List<Control> _faces = [];
+    private readonly List<Control> _rules = [];
     private readonly List<Control> _floors = [];
     private Control? _relics;
 
@@ -189,6 +190,10 @@ internal sealed class Dossier
     {
         Control sorter = _screen.GetNode<Control>("%AlphabeticalSorter");
         List<List<Control>> rows = [.. FocusRows.In(_relics!), .. _floors.Select(floor => new List<Control> { floor })];
+        if (_rules.Count > 0)
+        {
+            rows.Insert(0, _rules);
+        }
         if (_faces.Count > 0)
         {
             rows.Insert(0, _faces);
@@ -208,6 +213,7 @@ internal sealed class Dossier
             old.QueueFree();
         }
         _faces.Clear();
+        _rules.Clear();
         _floors.Clear();
         if (_state.Players.Count > 1)
         {
@@ -218,6 +224,12 @@ internal sealed class Dossier
             _content.AddChild(name);
         }
         _content.AddChild(MakeNumbers(player));
+        if (_state.Modifiers.Count > 0)
+        {
+            Control rules = RunRules.MakeRow(_state.Modifiers);
+            _content.AddChild(rules);
+            _rules.AddRange(rules.GetChildren().Cast<Control>());
+        }
         AddRelics(player);
         AddFloors(player);
         _relics!.Connect(Container.SignalName.SortChildren, Callable.From(LinkFocus));

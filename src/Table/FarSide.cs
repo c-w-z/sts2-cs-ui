@@ -87,7 +87,7 @@ internal static class FarSide
 
     public static bool IsOnTable { get; private set; }
 
-    /// <summary>Whether the run is over. Its last page lies on the same table.</summary>
+    /// <summary>Whether the run is over. Its last page covers the table.</summary>
     public static bool IsEnding => EndingPage.Current is { } page && GodotObject.IsInstanceValid(page) && page.IsInsideTree();
 
     /// <summary>Whether everything lies on the strip of the table in front of a painting: <see cref="LookingUp"/>.</summary>

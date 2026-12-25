@@ -24,7 +24,7 @@ namespace CsUi;
 
 /// <summary>
 /// The second page of the sheet at the end of a run: the relics and the deck, printed like in the run history. A button
-/// in the foot of the sheet turns the page.
+/// below the sheet turns the page.
 /// </summary>
 internal sealed class EndingBelongings
 {
@@ -43,12 +43,11 @@ internal sealed class EndingBelongings
     private const float CardTipGap = 22f;
     private const float ScreenMargin = 24f;
 
-    private const float ButtonGap = 8f;
     private const float FadeOut = 0.1f;
     private const float FadeIn = 0.16f;
 
-    // The mean color of tip_paper.gdshader.
-    private static readonly Color PaperColor = new(0.968f, 0.953f, 0.898f);
+    // The mean color of an old sheet in tip_paper.gdshader.
+    private static readonly Color PaperColor = new(0.916f, 0.886f, 0.807f);
 
     private static EndingBelongings? _current;
 
@@ -109,7 +108,7 @@ internal sealed class EndingBelongings
 
     private static Rect2 PageRect() => new(
         EndingPage.Sheet.Position + new Vector2(SideMargin, Top),
-        new Vector2(EndingPage.Sheet.Size.X - 2f * SideMargin, EndingPage.Sheet.Size.Y - EndingPage.FootHeight - Top));
+        new Vector2(EndingPage.Sheet.Size.X - 2f * SideMargin, EndingPage.Sheet.Size.Y - EndingPage.FootMargin - Top));
 
     /// <summary>
     /// Vanilla has a button for the run history that it never shows. A copy of it has a hotkey that no other button of
@@ -121,19 +120,13 @@ internal sealed class EndingBelongings
         NViewRunButton toggle = (NViewRunButton)original.Duplicate();
         toggle.Name = "CsUiTurnPage";
         toggle.FocusMode = Control.FocusModeEnum.All;
-        EndingPage.PlaceButton(toggle, ".", TogglePlace(_mainMenu.Size));
+        EndingPage.PlaceButton(toggle, ".", EndingPage.RightButton);
         original.GetParent().AddChild(toggle);
         toggle.Disable();
         toggle.Visible = false;
         toggle.Connect(NClickableControl.SignalName.Released, Callable.From<NButton>(_ => Turn(!_isOpen)));
         return toggle;
     }
-
-    private static Rect2 TogglePlace(Vector2 size) => new(
-        EndingPage.Sheet.GetCenter().X + size.X / 2f + ButtonGap,
-        EndingPage.Sheet.End.Y - (EndingPage.FootHeight + size.Y) / 2f,
-        size.X,
-        size.Y);
 
     private static void AddBelow(Control layer, Node above)
     {
@@ -146,7 +139,7 @@ internal sealed class EndingBelongings
     {
         PrintLabel();
         // Vanilla lets this button slide in from the side and hides it.
-        EndingPage.Place(_toggle, TogglePlace(_toggle.Size));
+        EndingPage.Place(_toggle, EndingPage.RightButton);
         _toggle.Enable();
         _toggle.Visible = true;
 
@@ -167,7 +160,7 @@ internal sealed class EndingBelongings
         LinkButtons();
     }
 
-    /// <summary>The button in the middle of the foot. Daily runs lead to the leaderboard first.</summary>
+    /// <summary>The button on the left. Daily runs lead to the leaderboard first.</summary>
     private NButton FrontButton => _mainMenu.IsEnabled ? _mainMenu : _leaderboard;
 
     private void PrintLabel()
@@ -198,7 +191,7 @@ internal sealed class EndingBelongings
         bool isFocusKept = focused == _toggle || focused == FrontButton;
         _page.Visible = _isOpen;
         _score.Visible = _quote.Visible = !_isOpen;
-        // Select belongs to the entries here, and vanilla shows it on the button in the middle.
+        // Select belongs to the entries here, and vanilla shows it on the left button.
         FrontButton.GetNode<CanvasItem>("%HotkeyIcon").Modulate = _isOpen ? Colors.Transparent : Colors.White;
         LinkButtons();
         if (!isFocusKept)
@@ -396,7 +389,7 @@ internal sealed class EndingBelongings
         }
 
         /// <summary>
-        /// The button in the middle is also pressed by the select key, wherever the focus is. An entry that has the focus
+        /// The button on the left is also pressed by the select key, wherever the focus is. An entry that has the focus
         /// keeps the key for itself.
         /// </summary>
         [HarmonyPostfix]

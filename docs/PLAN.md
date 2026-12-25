@@ -20,7 +20,7 @@
 | --- | --- |
 | 左侧 | 遗物、药水、金币，战斗时沿远端桌沿铺开；角色底座，圆环是血量 |
 | 中间，会更换 | 地图、敌人、商品、宝箱、牌组 |
-| 右侧 | 图例和说明纸、一叠牌组、卷起的地图；房间、楼层和首领的图标放在卷起的地图上，点它们也会打开地图；modifier 排在地图左边 |
+| 右侧 | 图例和说明纸、一叠牌组、卷起的地图；房间、楼层和首领的图标放在卷起的地图上，指着或点它们等于指着或点地图；modifier 排在地图左边 |
 | 画面以外的右边 | 这一局的档案：摊开的牌组，旁边的纸上是血量、金币、药水、全部遗物和每一层的日志 |
 | 远端桌沿后面 | 看不清的房间。房间里的人不露面，商人只伸手过来 |
 | 屏幕右上角 | 设置，下面是计时器和“游戏已保存” |
@@ -38,14 +38,15 @@
 - 抽牌堆、弃牌堆、消耗堆，以及所有要玩家选的页面，战斗内外都一样（卡牌奖励、三选一、卡包、遗物，以及升级、移除、变化、附魔等从很多牌里选）：立着悬浮在画面中间，桌子不滑动，后面的东西只变暗
 - Ancient 和水晶球保留全屏原画，像是从桌边抬头看：画面下沿只露出一条远端桌面，角色、金币、药水、遗物、地图和牌组都在上面；打开地图、牌组或遗物堆时低头，桌子升回原位（`LookingUp`）
 - 帝王蟹趴在远端桌沿上，钳子占住左右两边，所以这一战整个画面比原版高一截（`TablePatch.CrabLift`），小卡在底座和手牌之间接着能量排成一排（`EnergyCards.PlaceAt`），地图和牌组在右钳前面
-- 一局结束时桌子和上面的东西都留在原处，只变暗，结局卡和结算纸立在前面（`EndingPage`）；在没有桌子的地方死亡，也铺上同一张桌子
+- 一局结束时离开那张斜的桌子，换成正俯视的平桌面（`ending_ground.gdshader`），盖住原来的一切：左边是微微歪着的黑边塔罗牌，右边是旧纸，两个按钮在纸的下面（`EndingPage`）
+- modifier 在结局牌、档案和历史记录里都显示成一排性相方块，悬停看说明（`RunRules`）。原版把它们存进了历史记录，但从不显示
 - 事件的插画、故事纸和选项是一页，立在桌子前面，正对玩家；角色站在页面左边，第一排小卡沿远端桌沿铺开，放不下的只排在角色上方（`EventPage`）。假商人和商店一样摆在桌上（`FakeMerchantTable`）。主菜单、设置、弹窗不放在桌上
 
 | 步骤 | 状态 |
 | --- | --- |
 | 地图、战斗、查看牌堆 | 完成 |
 | 商店和假商人（`ShopTable`、`FakeMerchantTable`、`RoomTable`） | 完成 |
-| 休息处（`RestTable`）、宝箱（`TreasureTable`） | 完成 |
+| 休息处（`RestTable`），宝箱房的“钥”方块（`TreasureTable`、`TreasureVerb`）：金币在打开时自动飞到左上角，遗物平放在桌上等玩家选 | 完成 |
 | 奖励、选牌（`CardSpread`），三选一（`FarSide.Darken`） | 完成 |
 | 手牌小卡上的类型图案，地图上的角色棋子（`MapPawn`） | 完成 |
 | 角色立绘站在底座上（`PlayerToken`）：看地图、在房间里时在左下，开战时滑到战斗位置（`PlayerEntrance`）；回血时健康小卡从刚才按下的东西里升起来，飞到角色头顶再落进去（`FlyingCard`）。多人联机时只有底座和头像，位置留给队友列表 | 完成 |
@@ -132,7 +133,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
 | `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=corner` 桌角的图标、保存提示和返回按钮（`mode=Dread`、`mode=Blitz`、`locked=1`），`part=faces` 卡面在大小版面之间切换（`from=Jinxi mods=3747602295,3848530421`），`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
-| `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战 |
+| `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战，`rules=7` modifier |
 | `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
 | `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |

@@ -10,14 +10,18 @@
 
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
-| 桌子 | 灰蓝绿的旧绒面：斜向的笔触、磨亮的云斑和几道划痕，没有图案，四周是同色系的深色木边；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
+| 桌子 | 灰蓝绿的旧绒面：斜向的笔触、磨亮的云斑和几道划痕，没有图案，四周是同色系的深色木边，最外面一道受光的圆棱就是桌沿，外面几乎全黑；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
+| 结局的桌面 | 从正上方看的绒面，没有边和透视，角落有大块墨渍；上面的东西平放，投影窄而有边，可以稍微歪一点 | `ending_ground.gdshader`、`ending_print.gdshader` |
+| 旧纸 | 更黄，边上有污渍和较大的缺口，只用于结局 | `tip_paper.gdshader` 的 `aged` |
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
 | 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
-| Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环 | `StoneBlock` |
-| 石头 | 手绘的斑驳石面：受光面偏青，背光面偏深蓝，棱边有柔光，几处磕痕；花纹是刻出来的凹线，不镶铜线 | `rock`、`carved`（`table_view.gdshaderinc`） |
+| Verb 方块（平放） | 石质方块加深色圆盘，外圈是比例环；底部有一圈矮的垂直边，上面是平缓的斜面，然后是黑框和图案 | `StoneBlock` |
+| 石头 | 手绘的斑驳石面：受光面偏青，背光面偏深蓝，四角是圆的，斜面之间柔和过渡，没有转折线和黑色轮廓；每边最多两处又短又淡的缺口 | `rock`、`bevel`、`dents`（`table_view.gdshaderinc`） |
+| 桌面上的空位 | 绒面上的浅凹坑，左上在阴影里，只有近处的边缘受光；坑底压出放在这里的东西的形状 | `SmallCard.PrintEmpty` |
+| 打开东西 | 点 verb 方块，外圈闭合，里面的东西是小卡，飞出来平放在桌上等玩家选；还没用过的方块会缓慢发光 | `TreasureVerb`、`TreasureRelics` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
 | 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
@@ -58,7 +62,7 @@
 - 桌子可以左右移动（`TablePan`）。放在桌上的东西按所在的行加上 `TableView.PanAt(row)`；角落里的控件不动
 - 抬头看原画时桌子整体下移 `TableView.Drop`（`LookingUp`）；桌上的东西照原来的行计算位置，最后再加上它
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`，线条粗细略有不匀（`map_emblem.gdshader`）
-- 地图在远端桌沿是弯折下去的（`SHEET_BEND`）：内容跟着压缩，纸面转暗，超出 `SHEET_TOP` 的部分直接裁掉，不要淡出；印在地图上的小图案用 `bend_shift` 跟着弯
+- 地图在远端桌沿是弯折下去的（`SHEET_BEND`）：内容跟着压缩，纸面和上面印的东西一起转暗（`bend_shade`），超出 `SHEET_TOP` 的部分直接裁掉，不要淡出；印在地图上的小图案用 `bend_shift` 跟着弯
 - 一局之内的前后顺序只由 `Layers` 决定，从后到前：`Table`（桌子、角色、房间，以及躺在桌上的一切）、`Windows`（格子窗口和里面的牌、能量）、`Effects`（特效、数字、效果名称）、`Screens`（手牌、地图和所有页面）、`Falling`（正在落回桌上或进牌堆）、`Held`（拿起来的东西）、`Tips`（词条纸、刚得到的东西）
   - 桌上的东西分散在很多原版容器里，所以用 `Layers.Put` 直接放到某一层，不看父节点；还给原版时用 `Layers.Return`。不要自己写 `ZIndex` 数字
   - 地图打开时它就是桌面上的纸，躺着的小卡跟着移到它前面（`Layers.Lying`）

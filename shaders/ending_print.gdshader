@@ -2,13 +2,14 @@ shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
 
-// The picture card of an ending: a large flat print with a wide paper edge, and a strip of paper for the name. A sun or
-// a covered moon stands over the hills, behind the character. The quad is enlarged to make room for the shadow.
+// The picture card of an ending, like a black tarot card: a thin pale frame around a large flat print, with a strip for
+// the name below it. A sun or a covered moon stands over the hills, behind the character. The quad is enlarged to make
+// room for the shadow.
 uniform bool won = false;
-uniform float foot = 84.0;
+uniform float foot = 72.0;
 
 const float MARGIN = 24.0;
-const float EDGE = 15.0;
+const float EDGE = 26.0;
 const vec3 PAPER = vec3(0.965, 0.945, 0.87);
 
 varying vec2 at;
@@ -91,13 +92,15 @@ void fragment() {
 	float card = box(at - size * 0.5, size * 0.5, 7.0);
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.7 * (1.0 - smoothstep(-6.0, 14.0, box(at - size * 0.5 - vec2(7.0, 9.0), size * 0.5, 9.0))));
-	over(result, INK, fill(card - 3.0, aa));
-	over(result, PAPER, fill(card, aa));
-	vec2 extent = size - vec2(2.0 * EDGE, EDGE + foot);
+	// It lies flat, so its shadow is narrow and has an edge.
+	over(result, STONE * 0.16, 0.62 * fill(box(at - size * 0.5 - vec2(9.0, 11.0), size * 0.5, 7.0), 2.0));
+	over(result, INK, fill(card, aa));
+	vec2 extent = size - vec2(2.0 * EDGE, 2.0 * EDGE + foot);
 	vec2 p = at - EDGE;
-	float inside = box(p - extent * 0.5, extent * 0.5, 2.0);
-	over(result, picture(p, extent, aa), fill(inside, aa));
-	over(result, INK, line(inside, 1.2, aa));
+	vec2 whole = size * 0.5 - EDGE;
+	float frame = box(at - size * 0.5, whole, 6.0);
+	over(result, picture(p, extent, aa), fill(max(frame, p.y - extent.y), aa));
+	float lines = max(line(frame, 1.5, aa), line(p.y - extent.y, 1.3, aa) * fill(frame, aa));
+	over(result, PAPER, lines);
 	COLOR = result * modulate_color;
 }

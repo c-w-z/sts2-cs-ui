@@ -6,6 +6,7 @@ using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Badges;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -17,23 +18,30 @@ using MegaCrit.Sts2.Core.Runs.History;
 namespace CsUi;
 
 /// <summary>
-/// The end of a run as an ending: the table with everything on it gets dark. The character stands in a large picture card
-/// in front of it, and a sheet of paper next to it tells what happened. The sheet unrolls when the run is counted.
+/// The end of a run as an ending, on a table that is seen straight from above: a large black card with the character in its
+/// picture, and an old sheet of paper next to it that tells what happened. The sheet unrolls when the run is counted.
 /// </summary>
 [HarmonyPatch(typeof(NGameOverScreen))]
 internal static class EndingPage
 {
     private static readonly Vector2 Stage = new(1920f, 1080f);
-    private static readonly Rect2 Picture = new(116f, 102f, 660f, 940f);
-    private const float PictureFoot = 84f;
+    private static readonly Rect2 Picture = new(130f, 66f, 640f, 930f);
+    private const float PictureEdge = 26f;
+    private const float PictureFoot = 72f;
+    // The card was not put down quite straight.
+    private const float PictureTurn = -0.036f;
+    // Larger than any screen.
+    private static readonly Vector2 GroundSize = new(3200f, 1600f);
     // Where the feet of the character are, and how far a party may spread.
-    private static readonly Vector2 Ground = new(446f, 858f);
+    private static readonly Vector2 Ground = new(450f, 802f);
     private const float PartyWidth = 400f;
+    private const float RulesInset = 44f;
+    private const float RulesGap = 14f;
 
-    internal static readonly Rect2 Sheet = new(838f, 102f, 966f, 940f);
-    private const float ShortLost = 372f;
-    private const float ShortWon = 520f;
-    internal const float FootHeight = 96f;
+    internal static readonly Rect2 Sheet = new(838f, 62f, 966f, 868f);
+    private const float ShortLost = 296f;
+    private const float ShortWon = 440f;
+    internal const float FootMargin = 22f;
     internal const float Inset = 58f;
     internal const float InnerWidth = 850f;
 
@@ -47,14 +55,21 @@ internal static class EndingPage
 
     private const float ArriveTime = 1.5f;
     private const string SheetName = "CsUiSheet";
-    private const string TableName = "CsUiNight";
-    private const string ShadeName = "CsUiShade";
+    private const string GroundName = "CsUiGround";
 
     private static readonly Color InkText = new("2a5c61");
-    private static readonly Color FootColor = new(0.62f, 0.55f, 0.42f, 0.34f);
     private static readonly Color Filled = new("18a5b4");
     private static readonly Color FilledShade = new("117782");
+    private static readonly Color CardText = new("f6f0de");
     internal static readonly Shader Print = Skin.LoadShader("ending_print");
+    private static readonly Shader GroundLook = Skin.LoadShader("ending_ground");
+
+    // Two buttons below the sheet are as wide as it.
+    private const float ButtonGap = 20f;
+    private const float ButtonHeight = 68f;
+    internal static readonly Rect2 LeftButton = new(
+        Sheet.Position.X, Sheet.End.Y + ButtonGap, (Sheet.Size.X - ButtonGap) / 2f, ButtonHeight);
+    internal static readonly Rect2 RightButton = LeftButton with { Position = LeftButton.Position + new Vector2(LeftButton.Size.X + ButtonGap, 0f) };
 
     /// <summary>The last page that was opened. It may be gone already.</summary>
     public static NGameOverScreen? Current { get; private set; }
@@ -74,15 +89,12 @@ internal static class EndingPage
         banner.CustomMinimumSize = Vector2.Zero;
         Place(banner, new Rect2(Sheet.Position.X, Sheet.Position.Y + 12f - TitleTop + Rise, Sheet.Size.X, 162f));
 
-        Vector2 pill = new(280f, 62f);
-        float middle = Sheet.GetCenter().X - pill.X / 2f;
-        float shortFoot = Sheet.Position.Y + (hasWon ? ShortWon : ShortLost) - 82f;
-        float foot = Sheet.End.Y - (FootHeight + pill.Y) / 2f;
-        PlaceButton(__result, "%ContinueButton", new Rect2(new Vector2(middle, shortFoot), pill));
-        PlaceButton(__result, "%LeaderboardButton", new Rect2(new Vector2(middle, foot), pill));
+        float shortFoot = Sheet.Position.Y + (hasWon ? ShortWon : ShortLost) + ButtonGap;
+        PlaceButton(__result, "%ContinueButton", LeftButton with { Position = new Vector2(Sheet.GetCenter().X - LeftButton.Size.X / 2f, shortFoot) });
+        PlaceButton(__result, "%LeaderboardButton", LeftButton);
         // NReturnToMainMenuButton subtracts 140 from its resting position in _Ready.
-        PlaceButton(__result, "%MainMenuButton", new Rect2(new Vector2(middle + 140f, foot), pill));
-        PlaceButton(__result, "%ViewRunButton", new Rect2(new Vector2(middle - pill.X - 8f, foot), pill));
+        PlaceButton(__result, "%MainMenuButton", LeftButton with { Position = LeftButton.Position + new Vector2(140f, 0f) });
+        PlaceButton(__result, "%ViewRunButton", RightButton);
     }
 
     private static bool IsVictory(NGameOverScreen screen) =>
@@ -116,23 +128,19 @@ internal static class EndingPage
         screen.GetNode<ColorRect>("%SummaryBackstop").Color = Colors.Transparent;
         Control stage = screen.GetNode<Control>("%ScreenshakeContainer");
 
-        // The table is the same one, without the creatures, or covers a room that has none. Small cards lie in front of it.
-        ColorRect table = Backdrop.LayTable(stage);
-        Backdrop.Widen((ShaderMaterial)table.Material);
-        table.Name = TableName;
-        table.Modulate = Colors.Transparent;
-        Layers.Put(table, Layers.Table);
-        Layers.Put(NRun.Instance!.GetNode<CanvasItem>("%RoomContainer"), Layers.Table);
-        ColorRect shade = new()
+        // It covers the table with everything on it, also for the pointer. Vanilla has another cover above the picture.
+        screen.GetNode<Control>("%SummaryBackstop").MouseFilter = Control.MouseFilterEnum.Ignore;
+        NRun.Instance!.GlobalUi.TopBar.Pause.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled;
+        ColorRect ground = new()
         {
-            Name = ShadeName,
-            Color = new Color(0f, 0f, 0f, FarSide.Shade),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Name = GroundName,
+            Material = new ShaderMaterial { Shader = GroundLook },
             Modulate = Colors.Transparent,
         };
-        stage.AddChild(shade);
-        stage.MoveChild(shade, 1);
-        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        stage.AddChild(ground);
+        stage.MoveChild(ground, 0);
+        Place(ground, new Rect2((Stage - GroundSize) / 2f, GroundSize));
+        Layers.Put(NRun.Instance.GetNode<CanvasItem>("%RoomContainer"), Layers.Table);
 
         ShaderMaterial print = new() { Shader = Print };
         bool won = IsVictory(__instance);
@@ -146,8 +154,11 @@ internal static class EndingPage
             Modulate = Colors.Transparent,
         };
         stage.AddChild(picture);
-        stage.MoveChild(picture, 2);
+        stage.MoveChild(picture, 1);
         Place(picture, Picture);
+        picture.PivotOffset = Picture.Size / 2f;
+        picture.Rotation = PictureTurn;
+        AddRules(picture, RunStateOf(__instance).Modifiers);
 
         LaySheet(stage, won);
         PrintBanner(screen);
@@ -155,20 +166,30 @@ internal static class EndingPage
         PrintLeaderboard(screen.GetNode<Control>("%DailyRunLeaderboard"));
     }
 
+    /// <summary>The modifiers of the run are printed at the lower edge of the picture.</summary>
+    private static void AddRules(Control picture, IReadOnlyList<ModifierModel> modifiers)
+    {
+        if (modifiers.Count == 0)
+        {
+            return;
+        }
+        HFlowContainer rules = RunRules.MakeRow(modifiers);
+        rules.Alignment = FlowContainer.AlignmentMode.Center;
+        picture.AddChild(rules);
+        rules.Size = new Vector2(Picture.Size.X - 2f * RulesInset, 0f);
+        rules.Resized += () => rules.Position = new Vector2(
+            RulesInset, Picture.Size.Y - PictureEdge - PictureFoot - RulesGap - rules.Size.Y);
+    }
+
     private static void LaySheet(Control stage, bool hasWon)
     {
         ColorRect sheet = Paper.Make();
         sheet.Name = SheetName;
+        ((ShaderMaterial)sheet.Material).SetShaderParameter("aged", 1f);
         sheet.Modulate = Colors.Transparent;
         stage.AddChild(sheet);
         stage.MoveChild(sheet, stage.GetNode("%SummaryBackstop").GetIndex() + 1);
         Place(sheet, Sheet with { Size = new Vector2(Sheet.Size.X, hasWon ? ShortWon : ShortLost) });
-        ColorRect foot = new() { Color = FootColor, MouseFilter = Control.MouseFilterEnum.Ignore };
-        sheet.AddChild(foot);
-        foot.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
-        foot.OffsetLeft = 4f;
-        foot.OffsetRight = foot.OffsetBottom = -4f;
-        foot.OffsetTop = -FootHeight;
     }
 
     private static void PrintBanner(Node screen)
@@ -199,13 +220,13 @@ internal static class EndingPage
         MegaRichTextLabel damage = screen.GetNode<MegaRichTextLabel>("%VictoryDamageLabel");
         Paper.PrintText(damage);
         damage.AddThemeColorOverride("default_color", InkText);
-        Place(damage, new Rect2(Sheet.Position + new Vector2(Inset, 136f), new Vector2(InnerWidth, ShortWon - 136f - FootHeight - 14f)));
+        Place(damage, new Rect2(Sheet.Position + new Vector2(Inset, 136f), new Vector2(InnerWidth, ShortWon - 136f - FootMargin)));
     }
 
     private static void PrintSummary(Node screen, bool hasWon)
     {
         float top = hasWon ? 126f : 216f;
-        Vector2 size = new(Sheet.Size.X, Sheet.Size.Y - FootHeight - top);
+        Vector2 size = new(Sheet.Size.X, Sheet.Size.Y - FootMargin - top);
         Place(screen.GetNode<Control>("%RunSummaryContainer").GetParent<Control>(), new Rect2(Sheet.Position + new Vector2(0f, top), size));
         Control summary = screen.GetNode<Control>("%RunSummaryContainer");
         summary.CustomMinimumSize = size;
@@ -313,9 +334,9 @@ internal static class EndingPage
         };
         name.AddThemeFontOverride("font", __instance.GetNode<Label>("%Banner/%Label").GetThemeFont("font"));
         __instance.GetNode("%ScreenshakeContainer/CsUiPicture").AddChild(name);
-        Paper.PrintTitle(name, Skin.Ink);
-        name.Position = new Vector2(30f, Picture.Size.Y - PictureFoot + 6f);
-        name.Size = new Vector2(Picture.Size.X - 60f, PictureFoot - 12f);
+        Paper.PrintTitle(name, CardText);
+        name.Position = new Vector2(PictureEdge + 16f, Picture.Size.Y - PictureEdge - PictureFoot + 6f);
+        name.Size = new Vector2(Picture.Size.X - 2f * PictureEdge - 32f, PictureFoot - 12f);
         name.SetTextAutoSize(____localPlayer.Character.Title.GetFormattedText());
     }
 
@@ -356,8 +377,7 @@ internal static class EndingPage
             }
         }
         Node stage = __instance.GetNode("%ScreenshakeContainer");
-        tween.TweenProperty(stage.GetNode(TableName), "modulate", Colors.White, ArriveTime * 0.5f);
-        tween.TweenProperty(stage.GetNode(ShadeName), "modulate", Colors.White, ArriveTime);
+        tween.TweenProperty(stage.GetNode(GroundName), "modulate", Colors.White, ArriveTime * 0.6f);
         tween.TweenProperty(stage.GetNode("CsUiPicture"), "modulate", Colors.White, ArriveTime * 0.6f).SetDelay(ArriveTime * 0.4f);
         tween.TweenProperty(stage.GetNode(SheetName), "modulate", Colors.White, 0.25f).SetDelay(ArriveTime);
     }
