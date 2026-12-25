@@ -2,7 +2,7 @@
 
 所有页面都要像同一张密教桌子上的东西。设计每个页面前，先打开参考截图，看完再动手：
 
-- 《Cultist Simulator》：`%TEMP%/sts2-cs-ui-work/ref/s1.jpg`–`s12.jpg`，放大细节 `aspects.png`、`tips.png`、`verbs.png`、`cardzoom_cs.png`
+- 《Cultist Simulator》：`../sts2-cs-ui-work/ref/s1.jpg`–`s12.jpg`，放大细节 `aspects.png`、`tips.png`、`verbs.png`、`cardzoom_cs.png`
 - 《BOOK OF HOURS》：`boh1.jpg`–`boh12.jpg`，总览 `boh_all.png`
 - 《Travelling at Night》：`tan1.jpg`–`tan10.jpg`，只参考氛围，不得使用它的美术、角色或文字
 

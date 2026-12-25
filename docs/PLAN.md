@@ -94,10 +94,10 @@
 
 ## 测试环境
 
-位于 `%TEMP%/sts2-cs-ui-work`，不在 git 里，系统清理临时文件时会丢失。它在独立的存档目录里运行真实的游戏代码，不碰玩家存档。
+位于仓库旁边的 `../sts2-cs-ui-work`（`D:/GitHub/sts2-cs-ui-work`）。里面有反编译的游戏代码，不能放进仓库，也没有别的备份。它在独立的存档目录里运行真实的游戏代码，不碰玩家存档。
 
 ```sh
-cd "$TEMP/sts2-cs-ui-work/kit"
+cd D:/GitHub/sts2-cs-ui-work/kit
 bash new.sh <名字> <仓库路径>       # 建立自己的一份，编辑其中的 Area.cs
 bash run.sh <名字> "room=Shop" 90   # 编译 mod 和测试，运行并列出结果
 uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mod 兼容检查，约 10 分钟
