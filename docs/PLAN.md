@@ -63,7 +63,7 @@
 | 设置、模组页面、弹窗、通用控件 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `Menus/SettingsWindow`、`Menus/ModdingWindow`、`Menus/PopupSheets`、`Common/PaperWidgets` |
 | 角色选择、自定模式、每日挑战 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | `Menus/LegacySheet`、`Menus/CharacterCards`、`Menus/AscensionWindow`、`Menus/CustomRunTable`、`Records/DailyLedger` |
 | 百科全书 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab`、`screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | `Records/`、`Common/SortPills` |
-| 结局、时间线、解锁 | `screens/game_over_screen`、`timeline_screen` | `Records/EndingPage`、`Records/TimelineAtlas`、`Records/EpochPage`、`Records/UnlockPages` |
+| 结局、时间线、解锁 | `screens/game_over_screen`、`timeline_screen` | `Records/EndingPage`、`Records/EndingBelongings`、`Records/TimelineAtlas`、`Records/EpochPage`、`Records/UnlockPages` |
 | Blitz、Dread、反馈、制作人员名单、加入好友、教程 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`ftue` | `Records/BlitzSheet`、`Records/DreadLedger`、`Records/TutorialSheets`、`Menus/FeedbackLetter`、`Menus/CreditsLedger`、`Menus/FriendLedger` |
 | 多人联机 | `screens/multiplayer_load_game_screen`、`screens/remote_*`，以及队友列表、等待和断线提示、表情轮盘 | `Table/PlayerPlates`、`Table/ReactionDial`、`Menus/ConnectionNotices`、`Menus/LobbyRoster`、`Menus/PlayerLedger` |
 
@@ -126,6 +126,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
 | `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
+| `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战 |
 | 其他 | 参数见 `kit/regress.py` |
 
 | 其他工具和资料 | 用途 |

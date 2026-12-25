@@ -30,12 +30,12 @@ internal static class EndingPage
     private static readonly Vector2 Ground = new(446f, 858f);
     private const float PartyWidth = 400f;
 
-    private static readonly Rect2 Sheet = new(838f, 102f, 966f, 940f);
+    internal static readonly Rect2 Sheet = new(838f, 102f, 966f, 940f);
     private const float ShortLost = 372f;
     private const float ShortWon = 520f;
-    private const float FootHeight = 96f;
-    private const float Inset = 58f;
-    private const float InnerWidth = 850f;
+    internal const float FootHeight = 96f;
+    internal const float Inset = 58f;
+    internal const float InnerWidth = 850f;
 
     // The banner is the origin of the title and of the quote. Vanilla moves it up by Rise when the run is counted, and
     // drops the quote to QuoteTop below it.
@@ -91,7 +91,7 @@ internal static class EndingPage
     private static readonly AccessTools.FieldRef<NGameOverScreen, RunState> RunStateOf =
         AccessTools.FieldRefAccess<NGameOverScreen, RunState>("_runState");
 
-    private static void PlaceButton(Node screen, string path, Rect2 rect)
+    internal static void PlaceButton(Node screen, string path, Rect2 rect)
     {
         Control button = screen.GetNode<Control>(path);
         Place(button, rect);
@@ -372,7 +372,7 @@ internal static class EndingPage
     }
 
     /// <summary>Places something on the 16:9 stage in the middle of the screen, whatever the size of the window.</summary>
-    private static void Place(Control control, Rect2 rect)
+    internal static void Place(Control control, Rect2 rect)
     {
         control.SetAnchorsPreset(Control.LayoutPreset.Center);
         control.OffsetLeft = rect.Position.X - Stage.X / 2f;

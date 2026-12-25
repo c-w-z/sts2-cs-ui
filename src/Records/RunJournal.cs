@@ -80,20 +80,23 @@ internal static class RunJournal
         {
             Paper.PrintText(__instance.GetNode<RichTextLabel>(name));
         }
-        foreach (string list in new[] { "%RelicHistory", "%DeckHistory" })
-        {
-            RichTextLabel header = __instance.GetNode<RichTextLabel>(list + "/Header");
-            Paper.PrintText(header);
-            header.ApplyLocaleFontSubstitution(FontType.Bold, "bold_font");
-            ColorRect line = Paper.MakeLine(default);
-            header.AddChild(line);
-            line.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
-            line.OffsetTop = 2f;
-            line.OffsetBottom = 3.5f;
-        }
-        __instance.GetNode<Control>("%RelicHistory/MarginContainer").AddThemeConstantOverride("margin_top", 6);
-        __instance.GetNode<Control>("%DeckHistory/MarginContainer").AddThemeConstantOverride("margin_top", 14);
+        PrintList(__instance.GetNode("%RelicHistory"), 6);
+        PrintList(__instance.GetNode("%DeckHistory"), 14);
         PrintStamp(__instance.GetNode<Label>("%OutOfDateVisual/Label"));
+    }
+
+    /// <summary>Prints the header of the relics or of the deck, with a line under it and a gap before the entries.</summary>
+    internal static void PrintList(Node list, int gap)
+    {
+        RichTextLabel header = list.GetNode<RichTextLabel>("Header");
+        Paper.PrintText(header);
+        header.ApplyLocaleFontSubstitution(FontType.Bold, "bold_font");
+        ColorRect line = Paper.MakeLine(default);
+        header.AddChild(line);
+        line.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.BottomWide);
+        line.OffsetTop = 2f;
+        line.OffsetBottom = 3.5f;
+        list.GetNode<Control>("MarginContainer").AddThemeConstantOverride("margin_top", gap);
     }
 
     private static void PrintNumbers(Control row)
