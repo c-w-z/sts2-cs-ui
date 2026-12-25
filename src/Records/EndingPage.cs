@@ -144,7 +144,9 @@ internal static class EndingPage
         ColorRect ink = LayGround(stage, MakeInk(InkBelow));
         ink.Name = InkName;
         stage.MoveChild(ink, 1);
-        LayGround(screen, MakeInk(InkAbove)).Name = InkName;
+        ShaderMaterial above = MakeInk(InkAbove);
+        above.SetShaderParameter("left", Sheet.Position.X - 40f - Stage.X / 2f);
+        LayGround(screen, above).Name = InkName;
         Layers.Put(NRun.Instance.GetNode<CanvasItem>("%RoomContainer"), Layers.Table);
 
         ShaderMaterial print = new() { Shader = Print };

@@ -7,6 +7,8 @@ render_mode blend_mul;
 // that lies there, so the same stain goes on from the cloth to the paper.
 uniform vec2 size = vec2(3200.0, 1600.0);
 uniform float strength = 0.4;
+// The ink begins to the right of this, so that the picture card stays clean.
+uniform float left = -10000.0;
 
 // How far a point is inside of a spill: 1 in the middle, 0 at the border.
 float spill(vec2 at, vec2 middle, vec2 reach, float turn) {
@@ -34,6 +36,6 @@ void fragment() {
 	float ink = 0.5 * smoothstep(0.0, 0.11, edge) + 0.5 * smoothstep(0.03, 0.3, edge);
 	// It dried unevenly.
 	ink *= 0.66 + 0.6 * smoothstep(0.3, 0.7, 0.6 * dabbed(p * 0.019 + 33.0) + 0.4 * dabbed(p * 0.06 + 5.0));
-	ink = clamp(ink, 0.0, 1.0) * strength * COLOR.a;
+	ink = clamp(ink, 0.0, 1.0) * strength * COLOR.a * smoothstep(left, left + 40.0, p.x);
 	COLOR = vec4(mix(vec3(1.0), vec3(0.02, 0.04, 0.05), ink), 1.0);
 }

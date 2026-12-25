@@ -65,10 +65,10 @@ vec3 picture(vec2 spot, vec2 extent, float aa) {
 	float stroke = abs(fract(turn * 72.0) - 0.5) * r * TAU / 72.0;
 	float reach = orb + mix(16.0, 30.0, step(0.5, fract(turn * 36.0)));
 	tone = mix(tone, PAPER, fill(stroke - 1.3, aa) * step(orb + 7.0, r) * fill(r - reach, aa));
-	float shade = 0.7 + 0.42 * wash + 0.2 * brush;
+	float shade = 0.9 + 0.14 * wash + 0.08 * brush;
 	// Yellow gets warmer in the shade, not greener.
 	tone *= won ? pow(vec3(shade), vec3(0.25, 0.8, 1.3)) : vec3(shade);
-	tone = mix(tone, disc * (won ? 0.92 + 0.1 * brush : 1.0), fill(r - orb, aa));
+	tone = mix(tone, disc, fill(r - orb, aa));
 	tone = mix(tone, PAPER, line(r - orb, 2.6, aa));
 	// The rest of the moon, or the ring in the sun.
 	if (won) {
@@ -105,10 +105,6 @@ vec3 picture(vec2 spot, vec2 extent, float aa) {
 		float blade = abs((fract(p.x / 7.0) - 0.5) * 7.0 - lean * 0.4) - 1.3 * (1.0 - up / max(tall, 1.0));
 		tone = mix(tone, mix(far, pale, 0.3), 0.75 * fill(blade, aa) * step(0.0, up) * step(up, tall));
 	}
-	// The dark closes in from the frame, with ragged borders.
-	vec2 rim = min(spot, extent - spot);
-	float closing = min(rim.x, rim.y * 0.8) - 78.0 * dabbed(spot * 0.017 + 25.0) + 14.0;
-	tone = mix(tone, INK, 0.72 * (1.0 - smoothstep(-16.0, 10.0, closing)) + 0.2 * (1.0 - smoothstep(0.0, 90.0, closing)));
 	return tone;
 }
 
