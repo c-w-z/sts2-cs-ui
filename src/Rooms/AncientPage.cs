@@ -9,8 +9,9 @@ using MegaCrit.Sts2.Core.Nodes.Events;
 namespace CsUi;
 
 /// <summary>
-/// The Ancients keep their painting. What is said lies in front of it on strips of paper, with the speaker as an aspect
-/// that is clipped to the side that the words come from.
+/// The Ancients keep their painting, which the player looks up at from the table: <see cref="LookingUp"/>. What is said
+/// lies in front of it on strips of paper, with the speaker as an aspect that is clipped to the side that the words come
+/// from.
 /// </summary>
 [HarmonyPatch]
 internal static class AncientPage
@@ -30,6 +31,12 @@ internal static class AncientPage
 
     private const float NameOffset = -58f;
 
+    // The name ends up in the upper left corner of the screen. The base of the player is in the lower one.
+    private const float NameTop = 14f;
+    private const float NameSpace = 8f;
+    // Vanilla leaves half of it.
+    private const float NameAlpha = 1.8f;
+
     private static readonly Color NameColor = new("f6f0de");
     private static readonly Color EpithetColor = new("9fdfe2");
     private static readonly StringName Pill = "pill";
@@ -38,6 +45,7 @@ internal static class AncientPage
     [HarmonyPatch(typeof(NAncientEventLayout), nameof(NAncientEventLayout._Ready))]
     private static void BeforeReady(NAncientEventLayout __instance)
     {
+        LookingUp.Lay(__instance, __instance.GetChildCount());
         __instance.GetNode<Control>("%DialogueContainer").AddThemeConstantOverride("separation", Separation / 2);
         __instance.GetNode<Control>("%OptionsContainer").AddThemeConstantOverride("separation", Separation);
 
@@ -122,5 +130,34 @@ internal static class AncientPage
         Label epithet = __instance.GetNode<Label>("%Epithet");
         epithet.AddThemeColorOverride("font_color", EpithetColor);
         epithet.AddThemeColorOverride("font_outline_color", Skin.Ink);
+
+        // Vanilla prints it smaller in the lower left corner after a while, which changes the theme of both labels.
+        void MoveUp()
+        {
+            if (!__instance.IsInsideTree() || name.HorizontalAlignment != HorizontalAlignment.Left
+                || epithet.HorizontalAlignment != HorizontalAlignment.Left)
+            {
+                return;
+            }
+            name.VerticalAlignment = VerticalAlignment.Top;
+            epithet.VerticalAlignment = VerticalAlignment.Top;
+            float height = name.GetThemeFont("normal_font").GetHeight(name.GetThemeFontSize("normal_font_size")) - NameSpace;
+            name.Position = new Vector2(0f, -height);
+            __instance.Position = __instance.Position with { Y = LookingUp.Lift + NameTop + height - epithet.Position.Y };
+            name.SelfModulate = epithet.SelfModulate = new Color(1f, 1f, 1f, NameAlpha);
+            KeepOutline(name);
+            KeepOutline(epithet);
+        }
+        name.ThemeChanged += MoveUp;
+        epithet.ThemeChanged += MoveUp;
+    }
+
+    private static void KeepOutline(Control label)
+    {
+        // Tells about a new theme again.
+        if (label.GetThemeColor("font_outline_color") != Skin.Ink)
+        {
+            label.AddThemeColorOverride("font_outline_color", Skin.Ink);
+        }
     }
 }

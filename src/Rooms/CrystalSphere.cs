@@ -8,8 +8,9 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The crystal sphere stays a painting. What belongs to the player is paper in front of it: the instructions are a
-/// sheet, the two kinds of divination are strips with an aspect, and the fortune teller speaks on a slip.
+/// The crystal sphere stays a painting, which the player looks up at from the table: <see cref="LookingUp"/>. What belongs
+/// to the player is paper in front of it: the instructions are a sheet, the two kinds of divination are strips with an
+/// aspect, and the fortune teller speaks on a slip.
 /// </summary>
 [HarmonyPatch]
 internal static class CrystalSphere
@@ -19,6 +20,10 @@ internal static class CrystalSphere
     private const float TileTilt = -4f;
     private const float IconShare = 0.74f;
     private const float PlatePadding = 22f;
+
+    // The count is below the instructions.
+    private const float CountHeight = 41f;
+    private const float CountGap = 23f;
 
     // Vanilla grows the bubble to this size.
     private const float BubbleScale = 0.75f;
@@ -32,7 +37,9 @@ internal static class CrystalSphere
     [HarmonyPatch(typeof(NCrystalSphereScreen), nameof(NCrystalSphereScreen._Ready))]
     private static void BeforeReady(NCrystalSphereScreen __instance)
     {
-        __instance.GetNode<CanvasItem>("%Bg").SelfModulate = RoomTint;
+        CanvasItem painting = __instance.GetNode<CanvasItem>("%Bg");
+        painting.SelfModulate = RoomTint;
+        LookingUp.Lay(__instance, painting.GetIndex() + 1);
 
         Control instructions = __instance.GetNode<Control>("%Instructions");
         instructions.GetNode<CanvasItem>("NinePatchRect").Visible = false;
@@ -54,6 +61,11 @@ internal static class CrystalSphere
         Panel plate = new() { ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         plate.AddThemeStyleboxOverride("panel", Skin.Plate);
         count.AddChild(plate);
+        Control column = __instance.GetNode<Control>("Ui/RightUi");
+        (count.AnchorLeft, count.AnchorTop, count.AnchorRight, count.AnchorBottom) = (1f, column.AnchorBottom, 1f, column.AnchorBottom);
+        (count.OffsetLeft, count.OffsetRight) = (column.OffsetLeft + PlatePadding, column.OffsetRight);
+        (count.OffsetTop, count.OffsetBottom) = (column.OffsetBottom - CountHeight, column.OffsetBottom);
+        column.OffsetBottom -= CountHeight + CountGap;
         // The label is as wide as the screen allows, but the plate is only as wide as the text.
         count.Finished += () =>
         {
