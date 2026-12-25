@@ -134,15 +134,13 @@ internal static class UnlockPages
         Center(print, 724f, 930f, -455f);
         Center(____spineAnchor, 0f, 0f, 145f);
         __instance.GetNode<GpuParticles2D>("%RareGlow").Hide();
-        Center(____topLabel, 648f, 78f, 228f);
-        Center(____bottomLabel, 648f, 68f, 306f);
+        Center(____topLabel, 596f, 78f, 228f);
+        Center(____bottomLabel, 596f, 68f, 306f);
         ____bottomLabel.VerticalAlignment = VerticalAlignment.Center;
         ____topLabel.MaxFontSize = 36;
         ____bottomLabel.MinFontSize = 18;
-        Paper.PrintText(____topLabel);
-        Paper.PrintText(____bottomLabel);
-        ____topLabel.AddThemeColorOverride("default_color", Skin.Ink);
-        ____bottomLabel.AddThemeColorOverride("default_color", Teal);
+        SettingsWindow.PrintLight(____topLabel, EndingPage.CardText);
+        SettingsWindow.PrintLight(____bottomLabel, EndingPage.CardText);
     }
 
     [HarmonyPostfix]

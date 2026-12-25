@@ -131,12 +131,15 @@ void roll(inout vec4 result, vec2 p, vec2 ground) {
 	over(result, INK, 0.87 * fill(contact - 3.0, 15.0));
 	vec2 pixel = vec2(dFdx(p.x), dFdy(p.y)) / 3.0;
 	float unit = footprint.y / FOCAL;
-	float center = (local * footprint.xy).x;
+	// It is drawn as if it lay in the middle of the screen. From the side, the view would turn the ribbons and the ends
+	// upright although the roll is slanted, which looks like a mistake.
+	float middle = footprint.x / unit;
+	float center = axis.y * footprint.y;
 	float toward = abs(center) > footprint.z ? -sign(center) : 0.0;
 	vec4 roll_color = vec4(0.0);
 	for (int i = 0; i < 9; i++) {
 		vec2 sample_at = p + pixel * vec2(float(i % 3) - 1.0, float(i / 3) - 1.0);
-		vec3 ray = vec3(local * vec2(sample_at.x, FOCAL), HORIZON - sample_at.y);
+		vec3 ray = vec3(local * vec2(sample_at.x - middle, FOCAL), HORIZON - sample_at.y);
 		vec3 at = vec3(local * vec2(sample_at.x * unit - footprint.x, 0.0), height_at(sample_at, footprint.y) - height * 0.5);
 		vec4 ink = winding(at, ray, unit * 0.58, toward);
 		roll_color += vec4(ink.rgb * ink.a, ink.a);

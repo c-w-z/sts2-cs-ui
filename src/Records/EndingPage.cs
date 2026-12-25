@@ -26,7 +26,7 @@ internal static class EndingPage
 {
     private static readonly Vector2 Stage = new(1920f, 1080f);
     private static readonly Rect2 Picture = new(130f, 66f, 640f, 930f);
-    private const float PictureEdge = 26f;
+    private const float PictureEdge = 44f;
     private const float PictureFoot = 72f;
     // The card was not put down quite straight.
     private const float PictureTurn = -0.036f;
@@ -35,7 +35,7 @@ internal static class EndingPage
     // Where the feet of the character are, and how far a party may spread.
     private static readonly Vector2 Ground = new(450f, 802f);
     private const float PartyWidth = 400f;
-    private const float RulesInset = 44f;
+    private const float RulesInset = 60f;
     private const float RulesGap = 14f;
 
     internal static readonly Rect2 Sheet = new(838f, 62f, 966f, 868f);
@@ -56,13 +56,19 @@ internal static class EndingPage
     private const float ArriveTime = 1.5f;
     private const string SheetName = "CsUiSheet";
     private const string GroundName = "CsUiGround";
+    private const string InkName = "CsUiInk";
 
     private static readonly Color InkText = new("2a5c61");
     private static readonly Color Filled = new("18a5b4");
     private static readonly Color FilledShade = new("117782");
-    private static readonly Color CardText = new("f6f0de");
+    internal static readonly Color CardText = new("f6f0de");
     internal static readonly Shader Print = Skin.LoadShader("ending_print");
     private static readonly Shader GroundLook = Skin.LoadShader("ending_ground");
+    private static readonly Shader InkLook = Skin.LoadShader("ending_ink");
+    private static readonly Shader SheetLook = Skin.LoadShader("old_paper");
+    // The ink is dark on the cloth, and only a shade on what lies there.
+    private const float InkBelow = 0.56f;
+    private const float InkAbove = 0.3f;
 
     // Two buttons below the sheet are as wide as it.
     private const float ButtonGap = 20f;
@@ -131,15 +137,14 @@ internal static class EndingPage
         // It covers the table with everything on it, also for the pointer. Vanilla has another cover above the picture.
         screen.GetNode<Control>("%SummaryBackstop").MouseFilter = Control.MouseFilterEnum.Ignore;
         NRun.Instance!.GlobalUi.TopBar.Pause.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled;
-        ColorRect ground = new()
-        {
-            Name = GroundName,
-            Material = new ShaderMaterial { Shader = GroundLook },
-            Modulate = Colors.Transparent,
-        };
-        stage.AddChild(ground);
+        ColorRect ground = LayGround(stage, new ShaderMaterial { Shader = GroundLook });
+        ground.Name = GroundName;
+        ground.MouseFilter = Control.MouseFilterEnum.Stop;
         stage.MoveChild(ground, 0);
-        Place(ground, new Rect2((Stage - GroundSize) / 2f, GroundSize));
+        ColorRect ink = LayGround(stage, MakeInk(InkBelow));
+        ink.Name = InkName;
+        stage.MoveChild(ink, 1);
+        LayGround(screen, MakeInk(InkAbove)).Name = InkName;
         Layers.Put(NRun.Instance.GetNode<CanvasItem>("%RoomContainer"), Layers.Table);
 
         ShaderMaterial print = new() { Shader = Print };
@@ -154,7 +159,7 @@ internal static class EndingPage
             Modulate = Colors.Transparent,
         };
         stage.AddChild(picture);
-        stage.MoveChild(picture, 1);
+        stage.MoveChild(picture, 2);
         Place(picture, Picture);
         picture.PivotOffset = Picture.Size / 2f;
         picture.Rotation = PictureTurn;
@@ -164,6 +169,22 @@ internal static class EndingPage
         PrintBanner(screen);
         PrintSummary(screen, won);
         PrintLeaderboard(screen.GetNode<Control>("%DailyRunLeaderboard"));
+    }
+
+    private static ShaderMaterial MakeInk(float strength)
+    {
+        ShaderMaterial ink = new() { Shader = InkLook };
+        ink.SetShaderParameter("strength", strength);
+        return ink;
+    }
+
+    /// <summary>Adds something above the others that covers the whole table.</summary>
+    private static ColorRect LayGround(Node parent, ShaderMaterial look)
+    {
+        ColorRect ground = new() { Material = look, MouseFilter = Control.MouseFilterEnum.Ignore, Modulate = Colors.Transparent };
+        parent.AddChild(ground);
+        Place(ground, new Rect2((Stage - GroundSize) / 2f, GroundSize));
+        return ground;
     }
 
     /// <summary>The modifiers of the run are printed at the lower edge of the picture.</summary>
@@ -183,10 +204,13 @@ internal static class EndingPage
 
     private static void LaySheet(Control stage, bool hasWon)
     {
-        ColorRect sheet = Paper.Make();
-        sheet.Name = SheetName;
-        ((ShaderMaterial)sheet.Material).SetShaderParameter("aged", 1f);
-        sheet.Modulate = Colors.Transparent;
+        ColorRect sheet = new()
+        {
+            Name = SheetName,
+            Material = new ShaderMaterial { Shader = SheetLook },
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = Colors.Transparent,
+        };
         stage.AddChild(sheet);
         stage.MoveChild(sheet, stage.GetNode("%SummaryBackstop").GetIndex() + 1);
         Place(sheet, Sheet with { Size = new Vector2(Sheet.Size.X, hasWon ? ShortWon : ShortLost) });
@@ -377,7 +401,10 @@ internal static class EndingPage
             }
         }
         Node stage = __instance.GetNode("%ScreenshakeContainer");
-        tween.TweenProperty(stage.GetNode(GroundName), "modulate", Colors.White, ArriveTime * 0.6f);
+        foreach (Node cover in new[] { stage.GetNode(GroundName), stage.GetNode(InkName), __instance.GetNode(InkName) })
+        {
+            tween.TweenProperty(cover, "modulate", Colors.White, ArriveTime * 0.6f);
+        }
         tween.TweenProperty(stage.GetNode("CsUiPicture"), "modulate", Colors.White, ArriveTime * 0.6f).SetDelay(ArriveTime * 0.4f);
         tween.TweenProperty(stage.GetNode(SheetName), "modulate", Colors.White, 0.25f).SetDelay(ArriveTime);
     }
