@@ -49,10 +49,8 @@ internal static class FarSide
     private const float CreatureGap = 26f;
     private const float SettleTime = 0.3f;
 
-    // Next to the Kaiser Crab there is only room for one row, between the bases and the hand. It begins next to the energy
-    // and ends at the map. Measured from the sides of the screen.
-    private const float RowAtCrab = -250f;
-    private const float LeftAtCrab = 180f;
+    // Next to the Kaiser Crab there is only room for one row, between the bases and the hand. It goes on from the energy to
+    // the map, this far from the right side of the screen.
     private const float RightAtCrab = 430f;
 
     // How much darker everything gets behind a few things to choose from, and how fast.
@@ -76,8 +74,8 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, bool IsCrab, bool IsEvent, int Belongings, int Relics, int Counters, int Players,
-        float Marks, float Head, int Version);
+        Vector2 View, bool IsFight, bool IsCrab, bool IsEvent, int Energies, int Belongings, int Relics, int Counters,
+        int Players, float Marks, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
 
@@ -275,6 +273,7 @@ internal static class FarSide
             isFight,
             isFight && NCombatRoom.Instance is { } room && TablePatch.CrabIn(room) != null,
             isEvent,
+            isFight ? EnergyCards.Count : 0,
             1 + ui.TopBar.PotionContainer.Holders.Count,
             ui.RelicInventory.RelicNodes.Count,
             RelicCards.CountersIn(ui.RelicInventory),
@@ -328,11 +327,11 @@ internal static class FarSide
 
     private static void LayInFrontOfCrab(Crowd crowd)
     {
-        float half = SmallCard.Size.X / 2f;
-        float row = crowd.View.Y / 2f + RowAtCrab;
+        Vector2 first = EnergyCards.PlaceAt(crowd.Energies, crowd.View);
+        float row = first.Y;
         CardRows.Region region = new(
-            row, row + SmallCard.Size.Y / 2f, _ => LeftAtCrab - crowd.View.X / 2f + half,
-            _ => crowd.View.X / 2f - RightAtCrab - half);
+            row, row + SmallCard.Size.Y / 2f, _ => first.X,
+            _ => crowd.View.X / 2f - RightAtCrab - SmallCard.Size.X / 2f);
         CardRows.Lay(Places, crowd.Belongings, region);
         region = region with { FirstLeft = Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch) };
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);

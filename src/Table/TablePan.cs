@@ -174,7 +174,6 @@ internal static class TablePan
         {
             crab.GlobalPosition += step * room.SceneContainer.Scale;
         }
-        TablePatch.Slide(room);
         CreatureBases.MarkDirty();
     }
 

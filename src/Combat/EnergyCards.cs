@@ -22,10 +22,19 @@ internal static class EnergyCards
 {
     // The middle of the first card, from the bottom left corner of the screen: above the draw pile.
     private static readonly Vector2 Corner = new(104f, 268f);
-    private const float Pitch = 104f;
 
     // Seconds that a card needs to get back when the player did not play after all.
     private const float ReturnTime = 0.35f;
+
+    /// <summary>How many places the energy takes in its row. Other cards can follow in the same row.</summary>
+    public static int Count => Kinds.Count(kind => kind.IsAlive && kind.IsShown);
+
+    /// <summary>The middle of a place in the row of the energy, in stage pixels.</summary>
+    public static Vector2 PlaceAt(int index, Vector2 view)
+    {
+        float row = view.Y / 2f - Corner.Y;
+        return new Vector2(Corner.X - view.X / 2f + index * CardRows.PitchAt(row, CardRows.Pitch), row);
+    }
 
     private static readonly List<EnergyKind> Kinds = new();
     private static readonly List<(PaidCard Card, float TimeLeft)> Returning = new();
@@ -129,13 +138,14 @@ internal static class EnergyCards
         }
         Vector2 view = _counter.GetViewportRect().Size;
         // Vanilla slides its counter in and out.
-        Vector2 place = new Vector2(Corner.X, view.Y - Corner.Y) + _counter.Position;
+        Vector2 origin = view / 2f + _counter.Position;
+        int index = 0;
         foreach (EnergyKind kind in Kinds)
         {
             if (kind.IsAlive)
             {
-                kind.Update(place, delta);
-                place.X += kind.IsShown ? Pitch : 0f;
+                kind.Update(origin + PlaceAt(index, view), delta);
+                index += kind.IsShown ? 1 : 0;
             }
         }
         for (int i = Returning.Count - 1; i >= 0; i--)
