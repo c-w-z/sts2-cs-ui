@@ -11,20 +11,20 @@ namespace CsUi;
 
 /// <summary>
 /// Hover tips as sheets of paper: a black title over dark teal text, and the icon as an aspect that is clipped to the
-/// left edge. What they say and where they open stays vanilla.
+/// left edge. What they say stays vanilla. <see cref="TipStack"/> arranges them.
 /// </summary>
 [HarmonyPatch]
 internal static class PaperTips
 {
-    // The width of a vanilla tip without its shadow.
-    private const float Width = 352f;
     private const int Left = 24;
     private const int LeftOfIconText = 58;
     private const int Top = 13;
     private const int Right = 22;
     private const int Bottom = 16;
 
-    private const int TitleSize = 24;
+    public const int TitleSize = 24;
+    // Matches hover_tip.tscn.
+    public const int TextSize = 22;
     private const float TileSize = 54f;
     private const float TileTilt = -4f;
     private const float IconShare = 0.74f;
@@ -34,12 +34,7 @@ internal static class PaperTips
     private static readonly Vector2 ClipPosition = new(18f, -11f);
     private const float MinHeightWithIcon = TileSize + 26f;
 
-    private const int Spacing = 8;
-    // Room for the icons of the next column.
-    private const int ColumnSpacing = 18;
-    private const float ScreenMargin = 50f;
-
-        private const string IntentTitle = "Title=intents.";
+    private const string IntentTitle = "Title=intents.";
 
     // The tips are counted again after vanilla is done with them.
     [HarmonyPrefix]
@@ -66,35 +61,18 @@ internal static class PaperTips
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NHoverTipSet), "Init")]
     private static void AfterInit(
-        NHoverTipSet __instance, IEnumerable<IHoverTip> hoverTips, VFlowContainer ____textHoverTipContainer)
+        NHoverTipSet __instance, Control owner, IEnumerable<IHoverTip> hoverTips, VFlowContainer ____textHoverTipContainer,
+        Control ____cardHoverTipContainer)
     {
-        VFlowContainer container = ____textHoverTipContainer;
-        float height = 0f;
-        float limit = __instance.GetViewportRect().Size.Y - ScreenMargin;
-        container.Alignment = FlowContainer.AlignmentMode.Begin;
-        container.AddThemeConstantOverride("v_separation", Spacing);
-        container.AddThemeConstantOverride("h_separation", ColumnSpacing);
         int index = 0;
         foreach (HoverTip tip in hoverTips.OfType<HoverTip>())
         {
-            MarginContainer sheet = container.GetChild<MarginContainer>(index++);
-            Restyle(sheet, tip);
-            if (height + sheet.Size.Y + Spacing < limit)
-            {
-                height += sheet.Size.Y + Spacing;
-            }
-            else
-            {
-                container.Alignment = FlowContainer.AlignmentMode.Center;
-            }
+            Restyle(____textHoverTipContainer.GetChild<MarginContainer>(index++), tip);
         }
-        if (index > 0)
-        {
-            container.Size = new Vector2(NHoverTipSet.hoverTipWidth, height);
-        }
+        TipStack.Add(__instance, owner, ____textHoverTipContainer, ____cardHoverTipContainer);
     }
 
-    private static void Restyle(MarginContainer sheet, HoverTip tip)
+    public static void Restyle(MarginContainer sheet, HoverTip tip = default)
     {
         int left = tip.Icon == null ? Left : LeftOfIconText;
         ColorRect paper = LayPaper(sheet, left);
@@ -105,7 +83,7 @@ internal static class PaperTips
 
         RichTextLabel description = sheet.GetNode<RichTextLabel>("%Description");
         Paper.PrintText(description);
-        description.CustomMinimumSize = new Vector2(Width - left - Right, 0f);
+        description.CustomMinimumSize = new Vector2(TipStack.SheetWidth - left - Right, 0f);
         // The height of the text depends on its width, which the containers only set later in the frame.
         description.Size = description.CustomMinimumSize;
         description.UpdateMinimumSize();

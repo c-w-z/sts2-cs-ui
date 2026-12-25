@@ -29,6 +29,11 @@ internal static class TipPlace
         Control cards = tips.GetChild<Control>(1);
         Rect2 place = owner.GetGlobalRect();
         float bottom = (row ?? place.Position.Y) - Gap;
+        if (TipStack.Of(tips) is { } stack && !stack.FitInto(bottom - ScreenMargin))
+        {
+            stack.MoveBeside(place.Expand(new Vector2(place.Position.X, bottom)));
+            return;
+        }
         float width = text.Size.X + (cards.GetChildCount() > 0 ? cards.Size.X : 0f);
         float right = owner.GetViewportRect().Size.X - ScreenMargin - width;
         text.GlobalPosition = new Vector2(
