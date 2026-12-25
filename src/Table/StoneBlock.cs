@@ -2,14 +2,14 @@ using Godot;
 
 namespace CsUi;
 
-/// <summary>A stone block on a disc on the table: the base of a creature or the energy counter.</summary>
+/// <summary>A stone block on a disc on the table: the base of a creature, a pile of cards or an option of the rest site.</summary>
 internal sealed class StoneBlock
 {
     /// <summary>The corners of the foot almost touch the rim of the disc.</summary>
     private const float DiscToFoot = 1.52f;
     private const float HeightToFoot = 0.2f;
 
-    // Room for the rings, the beads and the glow around the disc.
+    // Room for the rings and the glow around the disc.
     private const float Margin = 40f;
 
     private static readonly StringName Origin = "origin";

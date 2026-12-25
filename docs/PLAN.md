@@ -14,7 +14,7 @@
 
 ## 一张桌子
 
-从进入一局到结束，画面始终是同一张桌子，只换中间的东西。桌子比画面宽，右半边用来摊开牌。版面由主会话制作。
+从进入一局到结束，画面始终是同一张桌子，只换中间的东西。桌子比画面宽，右半边用来摊开牌。
 
 | 位置 | 东西 |
 | --- | --- |
@@ -49,41 +49,62 @@
 
 ## 页面
 
-每个区域由一个 subagent 在隔离副本里完成，每次最多派 3 个，避免用尽额度：2 个 Opus 做版面和桌面设计，1 个 `openai-codex/gpt-6.3-astra:medium` 做图片处理和大量零碎页面。改动合并、检查并提交之后，状态才改为“完成”。“独占组件”只能由该区域修改，其他区域等它合并后自然生效。
+所有页面都已完成。`scenes/` 是游戏里的场景，代码在 `src/`。
 
-| 区域 | 状态 | 场景（`scenes/`） | 独占组件 |
-| --- | --- | --- | --- |
-| MapTopBar | 完成 | `screens/map`、`ui/*map_point`、`ui/act_banner`、`ui/top_bar*` | 顶栏、地图点、`NActBanner` |
-| RewardsCards | 完成 | `screens/rewards_screen`、`rewards`、`screens/card_selection`、`screens/card_pile_screen`、`screens/deck_view_screen`、`screens/simple_cards_view_screen`、`screens/inspect_*`、`screens/choose_a_relic_selection_screen` | `NCommonBanner` |
-| Rooms | 完成 | `rooms/*merchant*`、`merchant`、`rest_site`、`rooms/treasure_room`、`rooms/chest` | 商店、休息处、宝箱 |
-| Events | 完成 | `events`、`rooms/event_room` | 事件选项、Ancient 对话 |
-| MainMenu | 完成 | `screens/main_menu*`、`screens/singleplayer_submenu`、`screens/multiplayer*`、`screens/pause_menu`、`pause_menu`、`screens/profiles`、`screens/patch_notes_screen` | 主菜单、`submenu_button_short`、暂停菜单 |
-| Settings | 完成 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `NTickbox`、下拉框、滑块、滚动条、翻页器、弹窗 |
-| CharacterSelect | 完成 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | 角色按钮、进阶面板 |
-| CompendiumCards | 完成 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab` | `NCardViewSortButton`、`NSearchBar` |
-| CompendiumRecords | 完成 | `screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | 统计条目、历史条目 |
-| MapArt | 完成 | `screens/map` 的底图 | `MapChart` |
-| Endings | 完成 | `screens/game_over_screen`、`timeline_screen`（含解锁画面） | 时间线格子、分数条目 |
-| Extras | 完成 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`screens/multiplayer_load_game_screen`、`screens/remote_*`、`ftue` 教程 | 教程纸片 |
-| Multiplayer | 完成 | 只在多人联机出现的界面：玩家状态列表、超时和等待的遮罩、表情轮盘；Blitz 选人页 | 玩家名牌 |
+| 页面 | 场景（`scenes/`） | 代码 |
+| --- | --- | --- |
+| 地图、act 标题 | `screens/map`、`ui/*map_point`、`ui/act_banner` | `Map/` |
+| 顶栏 | `ui/top_bar*` | `Table/StatusBar`、`Table/TableThings` |
+| 奖励、选牌、查看牌堆和遗物 | `screens/rewards_screen`、`rewards`、`screens/card_selection`、`screens/card_pile_screen`、`screens/deck_view_screen`、`screens/simple_cards_view_screen`、`screens/inspect_*`、`screens/choose_a_relic_selection_screen` | `Rooms/RewardRows`、`Cards/CardTables`、`Cards/InspectSheets`、`Table/CardSpread` |
+| 商店、休息处、宝箱 | `rooms/*merchant*`、`merchant`、`rest_site`、`rooms/treasure_room`、`rooms/chest` | `Rooms/Shop*`、`Rooms/Merchant*`、`Rooms/Rest*`、`Rooms/Treasure*` |
+| 事件、Ancient、水晶球 | `events`、`rooms/event_room` | `Rooms/Event*`、`Rooms/AncientPage`、`Rooms/CrystalSphere` |
+| 主菜单、存档、暂停菜单、更新说明 | `screens/main_menu*`、`screens/singleplayer_submenu`、`screens/multiplayer*`、`screens/pause_menu`、`screens/profiles`、`screens/patch_notes_screen` | `Menus/Menu*`、`Menus/ProfileCards`、`Menus/PauseWindow`、`Menus/PatchNotesSheet` |
+| 设置、模组页面、弹窗、通用控件 | `screens/settings_*`、`screens/modding`、`ui/*popup*`、`ui/*dropdown*` | `Menus/SettingsWindow`、`Menus/ModdingWindow`、`Menus/PopupSheets`、`Common/PaperWidgets` |
+| 角色选择、自定模式、每日挑战 | `screens/character_select_screen`、`screens/char_select`、`screens/ascension_panel`、`screens/custom_run`、`screens/daily_run` | `Menus/LegacySheet`、`Menus/CharacterCards`、`Menus/AscensionWindow`、`Menus/CustomRunTable`、`Records/DailyLedger` |
+| 百科全书 | `screens/compendium_submenu`、`screens/card_library`、`screens/relic_collection`、`screens/potion_lab`、`screens/bestiary`、`screens/stats_screen`、`screens/run_history_screen` | `Records/`、`Common/SortPills` |
+| 结局、时间线、解锁 | `screens/game_over_screen`、`timeline_screen` | `Records/EndingPage`、`Records/TimelineAtlas`、`Records/EpochPage`、`Records/UnlockPages` |
+| Blitz、Dread、反馈、制作人员名单、加入好友、教程 | `screens/blitz`、`screens/dread`、`screens/feedback_screen`、`screens/credits_screen`、`screens/join_friend_submenu`、`ftue` | `Records/BlitzSheet`、`Records/DreadLedger`、`Records/TutorialSheets`、`Menus/FeedbackLetter`、`Menus/CreditsLedger`、`Menus/FriendLedger` |
+| 多人联机 | `screens/multiplayer_load_game_screen`、`screens/remote_*`，以及队友列表、等待和断线提示、表情轮盘 | `Table/PlayerPlates`、`Table/ReactionDial`、`Menus/ConnectionNotices`、`Menus/LobbyRoster`、`Menus/PlayerLedger` |
 
-## 之后
+## 待做
 
-- 待做：帝王蟹战的专用布局；玩家自由摆放桌上的卡牌和底座
-- 待做：真实连线的多人联机、与玩家常用的其他 mod 同时运行的检查。手柄检查在 `kit/PadArea.cs`，覆盖战斗、奖励、商店、休息处、地图和查看牌组
-- 已知：测试在退出进程的最后一步偶尔崩溃（约 1/50），发生在所有检查和存档之后，原因未明；`kit/helpers.py` 会把当时的日志留成 `crash_*.log`
-- 待做：Workshop 上架（封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认）
+- `RitsuLib` 的自定义资源做成能量小卡，它们现在是 `RitsuLib` 自己的样子
+- 帝王蟹战的专用布局
+- 玩家自由摆放桌上的卡牌和底座
+- Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认
+
+## 没有验证过
+
+- 真实连线的多人联机。只检查过放进假队友时的画面
+- 和玩家的全部 mod 同时运行
+- 侵蚀者（Morimens）：第二能量用的是原版的星星计数器，应该和储君一样变成小卡，但没有载入这个 mod 检查过
+- 1920×1080 以外的分辨率
+
+## 已知问题
+
+- 测试在退出进程的最后一步偶尔崩溃，发生在所有检查和存档之后，原因未明。很短的测试带 mod 和不带 mod 各跑 40 次都不崩，所以还不能确定是不是 mod 造成的。`kit/helpers.py` 会把当时的日志留成 `kit/runs/<名字>/crash_*.log`
+- 兼容检查里的“all patches applied”写死了旧数量，一定显示 FAIL
+
+## 协作方式
+
+- 用户在游戏里试玩并给反馈。改动检查通过、提交之后就安装到游戏，安装前确认游戏没有在运行
+- 只提交到本地，push 和上架要先问用户
+- 新页面设计前先看 `ref/` 的参考截图，凭印象画的东西会被退回
+- 用 subagent 时每次最多 3 个，避免用尽额度：2 个 Opus 做版面和桌面设计，1 个 `openai-codex/gpt-6.3-astra:medium` 做图片处理和零碎页面。每个都要隔离（`isolated: true`），各自只改自己的文件，说明书是 `kit/BRIEF.md`
 
 ## 测试环境
 
-位于 `%TEMP%/sts2-cs-ui-work/kit`，在独立的存档目录里运行真实的游戏代码，不碰玩家存档。
+位于 `%TEMP%/sts2-cs-ui-work`，不在 git 里，系统清理临时文件时会丢失。它在独立的存档目录里运行真实的游戏代码，不碰玩家存档。
 
 ```sh
-bash "$TEMP/sts2-cs-ui-work/kit/new.sh" <名字> <仓库路径>       # 建立自己的一份，编辑其中的 Area.cs
-bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod 和测试，运行并列出结果
+cd "$TEMP/sts2-cs-ui-work/kit"
+bash new.sh <名字> <仓库路径>       # 建立自己的一份，编辑其中的 Area.cs
+bash run.sh <名字> "room=Shop" 90   # 编译 mod 和测试，运行并列出结果
+uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mod 兼容检查，约 10 分钟
 ```
 
-游戏按每帧 1/60 秒推进，但以最快速度渲染，单组检查约 30 秒；测帧率时加 `REALTIME=1`。`kit/helpers.py` 供 eval 使用：`many((名字, 参数), …)` 只编译一次并行运行，`shared()` 跑完改动共用代码后需要的整套回归，约 3 分半。
+游戏按每帧 1/60 秒推进，但以最快速度渲染，单组检查约 30 秒；测帧率时加 `REALTIME=1`。`kit/helpers.py` 供 eval 使用：`many((名字, 参数), …)` 只编译一次并行运行，`shared()` 跑改动共用代码后需要的几组，约 3 分钟。整套回归的输出很长，会被工具截断，要按 `BAD` 过滤，确认每一组都有结果。
+同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 
 | 参数 | 打开的画面 |
 | --- | --- |
@@ -94,6 +115,22 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-`uv run regress.py --compat`（在 `kit/`）编译一次并跑所有页面的检查。战斗的完整检查在 `kit/runs/main`（另有 `lay=1` 小卡排版、`energy=1` 能量、`gold=1` 金币、`room=Unassigned walk=1` 立绘、入场和地图的返回按钮、`char=Defect pick=9` 战斗中选牌），大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
-同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
-卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。
+| `kit/runs/` | 检查 |
+| --- | --- |
+| `main`、`mainb`（同一份代码，供并行） | 战斗；`lay=1` 小卡排版，`energy=1` 能量，`gold=1` 金币，`char=Defect pick=9` 战斗中选牌，`room=Unassigned walk=1` 立绘、入场和地图的返回按钮 |
+| `table`、`tableb` | 滑动和摊开的牌：`enc=…` 或 `room=Unassigned cards=70` |
+| `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
+| `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
+| `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
+| 其他 | 参数见 `kit/regress.py` |
+
+| 其他工具和资料 | 用途 |
+| --- | --- |
+| `kit/look.py`、`kit/pck.py` | 显示精简后的游戏代码和场景；列出和取出游戏文件 |
+| `kit/ColorsArea.cs` | 导出 `art/card_colors.txt`，游戏更新卡图后重新运行 |
+| `glyphs/trace.py`、`kit/runs/MapArt/chart.py` | 把授权的小图标描成距离场；生成长地图 |
+| `src/` | 反编译的游戏代码，不能放进仓库 |
+| `libs/` | `BaseLib` v3.4.10、`RitsuLib` 0.6.26 的源码 |
+| `mods_src/Eroder` | 反编译的侵蚀者 |
+| `licensed/gallery.txt`、`licensed/web/` | 授权网页图库的完整清单，以及从网页下载的图；`licensed/set/` 是打包下载的一份，缺少健康等图 |
+| `ref/` | 参考截图 |

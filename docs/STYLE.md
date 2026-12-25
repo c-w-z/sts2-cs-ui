@@ -10,18 +10,18 @@
 
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
-| 桌子 | 深青绿色布面，古铜色星盘细线 | `Backdrop.LayTable`、`table.gdshader` |
+| 桌子 | 深青绿色布面，古铜色星盘细线，四周是带镶线的深色木边；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
 | 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
-| Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
+| Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
 | 很多小卡 | 大小不变；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
 | 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread.Lay` |
-| 从几样里选一样 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
+| 从几样里选一样，战斗中选牌 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
 | 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
@@ -87,7 +87,7 @@
   - `Records/`：时间线、解锁、结局、每日挑战等记录页面
 - 每个页面一个文件，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载。文件名就是里面主要的类名；一个文件管几件不相关的事时就拆开
 - 图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体
-- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
+- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线；健康用整张原画（`LicensedArt.Health`）。清单以授权网页底部的图库为准（`licensed/gallery.txt`），打包下载的 `licensed/set` 不全。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
 - 原版很短的方法可能被内联，patch 不会执行；要在调用它的方法里处理
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
