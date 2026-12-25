@@ -62,7 +62,6 @@ internal static class PotionCards
 
     public static void Update(NTopBar bar, float delta)
     {
-        CloseGap(bar);
         IReadOnlyList<NPotionHolder> holders = bar.PotionContainer.Holders;
         for (int i = 0; i < holders.Count; i++)
         {
@@ -147,22 +146,6 @@ internal static class PotionCards
             potion.Outline.Modulate = VanillaOutline;
         }
         place.Potion = null;
-    }
-
-    /// <summary>Moves the rest of the bar to where the potions were.</summary>
-    private static void CloseGap(NTopBar bar)
-    {
-        Control potions = bar.PotionContainer.GetParent<Control>();
-        float left = potions.Position.X;
-        float separation = bar.LeftContainer.GetThemeConstant("separation");
-        for (int i = potions.GetIndex() + 1; i < bar.LeftContainer.GetChildCount(); i++)
-        {
-            if (bar.LeftContainer.GetChild(i) is Control { Visible: true } part)
-            {
-                part.Position = part.Position with { X = left };
-                left += part.Size.X + separation;
-            }
-        }
     }
 
     private static void StartDragging()

@@ -144,6 +144,7 @@ internal static class EnergyCards
             Returning[i] = (card, timeLeft - delta);
             if (timeLeft <= 0f || !card.Return(delta))
             {
+                card.Land();
                 card.Remove();
                 Returning.RemoveAt(i);
             }
@@ -251,6 +252,8 @@ internal sealed class EnergyKind
 
     public EnergyFace MakeFace() => new(_ui);
 
+    public void Pop() => _face.Card.Pop();
+
     public void Update(Vector2 place, float delta)
     {
         Place = place;
@@ -282,6 +285,7 @@ internal sealed class PaidCard
         _face = kind.MakeFace();
         _face.Print($"{amount}", kind.Icon, kind.Color);
         _face.Card.Lie(kind.Place, 1f, 0f);
+        kind.Pop();
     }
 
     private bool IsAlive => GodotObject.IsInstanceValid(_face.Holder) && _face.Holder.IsInsideTree();
@@ -315,6 +319,15 @@ internal sealed class PaidCard
         _face.Card.Lie(_kind.Place, 1f, delta);
         Layers.Put(_face.Holder, Layers.Windows);
         return true;
+    }
+
+    /// <summary>The energy that it came from takes it back.</summary>
+    public void Land()
+    {
+        if (_kind.IsAlive)
+        {
+            _kind.Pop();
+        }
     }
 
     public void Remove()

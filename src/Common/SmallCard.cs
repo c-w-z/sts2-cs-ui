@@ -26,8 +26,8 @@ internal sealed class SmallCard
     public const float LiftedScale = 1.35f;
     private const float TipGap = 8f;
 
-    // Held cards stay below the top bar, with their border.
-    private const float HeldTop = 95f;
+    // Held cards stay on the screen, with their border.
+    private const float HeldTop = 14f;
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
     private const int NameSize = 22;
@@ -35,7 +35,18 @@ internal sealed class SmallCard
     // It is picked up at once, and falls back onto the table from the size that it was held at.
     private const float FallSpeed = 10f;
     private const float LandedLimit = 0.002f;
-    private const float MoveSpeed = 16f;
+
+    // Cards move like on springs: they go a little too far, and pop when they are picked up or fall onto something.
+    private const float Stiffness = 25f;
+    private const float Damping = 0.78f;
+    private const float PopStiffness = 36f;
+    private const float PopDamping = 0.38f;
+    private const float PickUpPop = 0.12f;
+    private const float LandingPop = 0.16f;
+    // How far away a card has to come from to fall, and when it has arrived.
+    private const float FallDistance = 140f;
+    private const float ArrivedDistance = 10f;
+    private const float LongestStep = 1f / 120f;
 
     private static readonly Color NameColor = new("1c1a16");
     private static readonly StringName Border = "border";
@@ -47,6 +58,10 @@ internal sealed class SmallCard
     private float _lift;
     private bool _hasBorder;
     private Vector2? _at;
+    private Vector2 _speed;
+    private float _pop;
+    private float _popSpeed;
+    private bool _isFalling;
     private Vector2 _slide;
 
     /// <summary>Whether a screen covers all cards, so that none of them can be held up.</summary>
@@ -67,7 +82,7 @@ internal sealed class SmallCard
     public Vector2 BelowHeld => HeldPlace + _slide + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
 
     /// <summary>Whether the card lies where it belongs.</summary>
-    public bool IsAtRest => _lift == 0f && _at is { } at && at.DistanceSquaredTo(Place) < 1f;
+    public bool IsAtRest => _lift == 0f && _speed.LengthSquared() < 1f && _at is { } at && at.DistanceSquaredTo(Place) < 1f;
 
     private Vector2 HeldPlace => Place with { Y = Mathf.Max(Place.Y, HeldTop + Size.Y * LiftedScale / 2f) };
 
@@ -166,6 +181,8 @@ internal sealed class SmallCard
             _face.Visible = value;
             _lift = 0f;
             _at = null;
+            _speed = Vector2.Zero;
+            (_pop, _popSpeed, _isFalling) = (0f, 0f, false);
         }
     }
 
@@ -191,8 +208,13 @@ internal sealed class SmallCard
         _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), 0f);
         if (IsHeld && !AreCovered)
         {
-            _at = _lift < 1f ? HeldPlace : _at;
-            _lift = 1f;
+            if (_lift < 1f)
+            {
+                _at = HeldPlace;
+                _speed = Vector2.Zero;
+                _lift = 1f;
+                Pop(PickUpPop);
+            }
             Layers.Put(_holder, Layers.Held);
             SetBorder(true);
             MoveTo(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
@@ -214,6 +236,18 @@ internal sealed class SmallCard
         MoveTo(at, scale, shear, delta);
     }
 
+    /// <summary>Shows a card at a place without any motion of its own.</summary>
+    public void Put(Vector2 at, Vector2 scale, float shear)
+    {
+        _slide = Vector2.Zero;
+        _at = at;
+        _speed = Vector2.Zero;
+        Show(scale, shear);
+    }
+
+    /// <summary>Grows for a moment, like something that was hit.</summary>
+    public void Pop(float strength = LandingPop) => _popSpeed += strength * PopStiffness;
+
     private void SetBorder(bool hasBorder)
     {
         if (_hasBorder != hasBorder)
@@ -225,14 +259,44 @@ internal sealed class SmallCard
 
     private void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)
     {
-        _at = _at?.Lerp(at, 1f - Mathf.Exp(-MoveSpeed * delta)) ?? at;
+        Spring(at, delta);
+        Show(scale * (1f + _pop), shear);
+    }
+
+    private void Spring(Vector2 target, float delta)
+    {
+        Vector2 at = _at ?? target;
+        int steps = Mathf.CeilToInt(delta / LongestStep);
+        float step = steps > 0 ? delta / steps : 0f;
+        for (int i = 0; i < steps; i++)
+        {
+            _speed += (((target - at) * Stiffness) - (_speed * (2f * Damping))) * (Stiffness * step);
+            at += _speed * step;
+            _popSpeed -= ((_pop * PopStiffness) + (_popSpeed * (2f * PopDamping))) * (PopStiffness * step);
+            _pop += _popSpeed * step;
+        }
+        _at = at;
+        float distance = at.DistanceTo(target);
+        if (distance > FallDistance)
+        {
+            _isFalling = true;
+        }
+        else if (_isFalling && distance < ArrivedDistance)
+        {
+            _isFalling = false;
+            Pop();
+        }
+    }
+
+    private void Show(Vector2 scale, float shear)
+    {
         Vector2 body = KeepsItsPlace ? TableView.Lying(1f, TableView.ToStage(_holder, Place).Y) : scale;
         bool isRedrawn = _holder.Size != Size || _holder.Scale != body;
         _holder.Size = Size;
         _holder.PivotOffset = Size / 2f;
         _holder.Scale = body;
         Transform2D parent = _holder.GetParent<CanvasItem>().GetGlobalTransform().AffineInverse();
-        Vector2 middle = parent * (_at.Value + _slide);
+        Vector2 middle = parent * (_at!.Value + _slide);
         _holder.Position = (KeepsItsPlace ? parent * (Place + _slide) : middle) - Size / 2f;
         Draw(middle, scale, shear);
         if (isRedrawn)

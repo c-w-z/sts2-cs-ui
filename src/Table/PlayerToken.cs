@@ -25,6 +25,9 @@ internal sealed class PlayerToken
     public static readonly Vector2 Top = new(-738f, 262f);
 
     private const float IconSize = 104f;
+    private const float AboveHead = 46f;
+    // Where health comes from when the player pressed nothing.
+    private const float Aside = 170f;
     private static readonly Vector2 PlateSize = new(112f, 30f);
 
     private readonly NTopBar _bar;
@@ -38,6 +41,7 @@ internal sealed class PlayerToken
     // Vanilla plays the animations of creatures with this.
     private CreatureAnimator? _animator;
     private TextureRect? _picture;
+    private Tween? _light;
     private float _radius;
     private Vector2 _view;
     private float _pan;
@@ -87,6 +91,9 @@ internal sealed class PlayerToken
             }
         }
     }
+
+    /// <summary>The middle of the plate with the health on the screen, while it is there.</summary>
+    public Vector2? Plate => _holder.IsVisibleInTree() ? _holder.Position + _number.Position + _number.Size / 2f : null;
 
     /// <summary>The row above the head of the character, in stage pixels.</summary>
     public float Head => _figure == null ? Top.Y : Top.Y + (_figure.Bounds.Position.Y * _figure.Scale.Y);
@@ -157,7 +164,8 @@ internal sealed class PlayerToken
         if (health > _health)
         {
             TextureRect picture = SmallCard.MakePicture(LicensedArt.Health);
-            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.HealthColor, health - _health));
+            Vector2 from = LastClick.Place ?? _view / 2f + Top + new Vector2(Aside, 0f);
+            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.HealthColor, health - _health, from));
         }
         else if (health < _health && health > 0)
         {
@@ -167,30 +175,26 @@ internal sealed class PlayerToken
         Show(health - Heal(delta));
     }
 
-    /// <summary>Health comes as small cards that the base takes in. Returns how much is still on its way.</summary>
+    /// <summary>
+    /// Health comes as small cards that fall into the character from above. Returns how much is still on its way.
+    /// </summary>
     private int Heal(float delta)
     {
         int coming = 0;
-        // The screen is dark and full of smoke while the player sleeps.
-        bool isAsleep = _healing.Count > 0 && NRestSiteRoom.Instance is { } room
-            && room.GetChildren().Any(child => child is NDesaturateTransitionVfx);
-        Vector2 place = _view / 2f + Top + new Vector2(TableView.PanAt(Top.Y), (Head - Top.Y) / 3f);
+        Vector2 head = _view / 2f + Top + new Vector2(TableView.PanAt(Top.Y), Head - Top.Y - AboveHead);
         for (int i = _healing.Count - 1; i >= 0; i--)
         {
-            if (isAsleep)
-            {
-                _healing[i].Wait();
-                coming += _healing[i].Amount;
-            }
-            else if (_healing[i].Bring(place, isAbsorbed: true, delta))
+            if (_healing[i].Fly(head, new Vector2(0f, AboveHead + (Top.Y - Head) / 2f), delta))
             {
                 coming += _healing[i].Amount;
+                continue;
             }
-            else
-            {
-                _healing[i].Remove();
-                _healing.RemoveAt(i);
-            }
+            _healing[i].Remove();
+            _healing.RemoveAt(i);
+            _light?.Kill();
+            _light = _holder.CreateTween();
+            _light.TweenProperty(_block.Material, "shader_parameter/lit", 1f, 0.08);
+            _light.TweenProperty(_block.Material, "shader_parameter/lit", 0f, 0.5);
         }
         return coming;
     }

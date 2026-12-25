@@ -30,11 +30,13 @@ internal sealed class Spread
     private const float Space = 400f;
 
     // Outside of fights and the map the relics and the sort buttons cover the far side of the table.
-    private const float RowsDownBelowRelics = 200f;
+    private const float RowsBelowRelics = 2071f;
     private static readonly float RelicsDepth = TableView.DepthAt(-390f, 0f);
 
     /// <summary>The grid that vanilla works with reaches from the near side of the screen to the edge of the table.</summary>
     public static readonly float GridHeight = (TableView.FarEdgeDepth - TableView.NearDepth) / Unit;
+
+    private static readonly float RowsDownBelowRelics = GridHeight - RowsBelowRelics;
 
     private static readonly AccessTools.FieldRef<NCardGrid, List<List<NGridCardHolder>>> RowsOf =
         AccessTools.FieldRefAccess<NCardGrid, List<List<NGridCardHolder>>>("_cardRows");

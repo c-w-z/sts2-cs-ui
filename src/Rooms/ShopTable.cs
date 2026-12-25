@@ -48,6 +48,7 @@ internal static class ShopTable
 
     // The merchant is behind the far edge. Potions can be thrown there, and a click makes him talk.
     private const float MerchantReach = 330f;
+    private const float MerchantRow = -448f;
 
     // Where the hand waits, out of sight.
     private static readonly Vector2 HandRest = new(960f, -140f);
@@ -56,6 +57,15 @@ internal static class ShopTable
 
     private static readonly AccessTools.FieldRef<NMerchantSlot, Tween?> HoverTween =
         AccessTools.FieldRefAccess<NMerchantSlot, Tween?>(AccessTools.Field(typeof(NMerchantSlot), "_hoverTween"));
+    // The hand points at the upper right part of what is picked up, which has no text on it.
+    private const float PointAside = 0.35f;
+    private const float PointBelowTop = 70f;
+    private const float FingerLeft = 30f;
+
+    private static readonly AccessTools.FieldRef<NMerchantHand, Control?> HandGoal =
+        AccessTools.FieldRefAccess<NMerchantHand, Control?>("_targetNode");
+    private static readonly AccessTools.FieldRef<NMerchantHand, Vector2> HandOffset =
+        AccessTools.FieldRefAccess<NMerchantHand, Vector2>("_targetOffset");
     private static readonly AccessTools.FieldRef<NMerchantHand, Vector2> HandStart =
         AccessTools.FieldRefAccess<NMerchantHand, Vector2>("_startPos");
     private static readonly AccessTools.FieldRef<NMerchantHand, Vector2> HandTarget =
@@ -116,9 +126,11 @@ internal static class ShopTable
         merchant.OffsetLeft = -MerchantReach;
         merchant.OffsetRight = MerchantReach;
         merchant.OffsetTop = 0f;
-        merchant.OffsetBottom = room.GetViewportRect().Size.Y / 2f + TableView.FarEdge;
+        merchant.OffsetBottom = room.GetViewportRect().Size.Y / 2f + MerchantRow;
         NMerchantHand hand = room.Inventory.MerchantHand;
         HandStart(hand) = HandTarget(hand) = HandRest;
+        // In front of what is picked up.
+        hand.GetParent<CanvasItem>().ZIndex = 2;
 
         List<Ware> wares = Place(room.Inventory);
         foreach (Ware ware in wares)
@@ -134,6 +146,7 @@ internal static class ShopTable
                 {
                     Lay(ware);
                 }
+                Point(hand);
             }
         }
         tree.ProcessFrame += Update;
@@ -143,6 +156,17 @@ internal static class ShopTable
         foreach (NMerchantCard card in room.Inventory.GetAllSlots().OfType<NMerchantCard>())
         {
             card.OnInventoryOpened();
+        }
+    }
+
+    private static void Point(NMerchantHand hand)
+    {
+        if (HandGoal(hand) is NMerchantSlot slot && GodotObject.IsInstanceValid(slot)
+            && Wares.TryGetValue(slot, out Ware? ware) && ware.Verb == null)
+        {
+            Vector2 half = ware.Half * slot.Scale;
+            float below = Mathf.Min(PointBelowTop, half.Y);
+            HandOffset(hand) = new Vector2(half.X * PointAside - FingerLeft, below - half.Y);
         }
     }
 

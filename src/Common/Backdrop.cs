@@ -12,9 +12,12 @@ internal static class Backdrop
     private const float LeftSide = -1170f;
     private const float RightSide = TablePan.Station + 1020f;
 
-    /// <summary>Makes a table that of a run, with a second half: <see cref="TablePan"/>.</summary>
+    /// <summary>
+    /// Makes a table that of a run, with a second half: <see cref="TablePan"/>. No bar is above it, so it is also longer.
+    /// </summary>
     public static void Widen(ShaderMaterial table)
     {
+        table.SetShaderParameter("far_edge", TableView.FarEdge);
         table.SetShaderParameter("left_side", LeftSide);
         table.SetShaderParameter("right_side", RightSide);
     }

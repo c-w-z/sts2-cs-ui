@@ -1,95 +1,105 @@
 using Godot;
-using MegaCrit.Sts2.Core.Nodes.CommonUi;
 
 namespace CsUi;
 
 /// <summary>
-/// Something that the player gets or pays, as a small card with its amount. What the player gets is held up at the
-/// pointer for a moment before it goes where it belongs.
+/// Something that the player gets or pays, as a small card with its amount. It comes out of one thing on the table,
+/// lying like everything there, is picked up, flies in an arc to another thing, and falls onto it or into it.
 /// </summary>
 internal sealed class FlyingCard
 {
-    // Seconds that something new is held up, and that a card needs to get where it belongs.
-    private const float HoldTime = 0.3f;
-    private const float WayTime = 0.35f;
+    // Seconds.
+    private const float RiseTime = 0.3f;
+    private const float FlyTime = 0.46f;
+    private const float SinkTime = 0.22f;
+
+    private const float RiseHeight = 62f;
+    private const float SmallestScale = 0.3f;
+    // The height of the arc, as a part of the distance.
+    private const float ArcShare = 0.2f;
+    private const float HighestArc = 130f;
+    private const float FlyingScale = 1.12f;
 
     private const int AmountSize = 36;
-    private const float AbsorbedScale = 0.35f;
 
     private readonly Control _holder;
     private readonly SmallCard _card;
-    private readonly Vector2 _pointer;
+    private readonly Vector2 _from;
     private float _time;
 
     public int Amount { get; }
 
-    /// <summary>The card is added next to a control, and starts at the pointer.</summary>
-    public FlyingCard(Control sibling, Font font, TextureRect picture, Color color, int amount)
+    /// <summary>The card is added next to a control. It waits for some seconds before it appears.</summary>
+    public FlyingCard(Control sibling, Font font, TextureRect picture, Color color, int amount, Vector2 from, float delay = 0f)
     {
-        Amount = amount;
+        (Amount, _from, _time) = (amount, from, -delay);
         (_holder, _card) = Make(sibling, "CsUiFlyingCard", font, picture);
         _holder.MouseFilter = Control.MouseFilterEnum.Ignore;
+        _holder.Visible = false;
         _card.Print(amount > 0 ? $"+{amount}" : $"{amount}", color, SmallCard.Pattern.Sunburst);
-        _pointer = PointerOn(_holder);
     }
 
     /// <summary>A small card with a picture and room for a large number.</summary>
     public static (Control Holder, SmallCard Card) Make(Control sibling, string name, Font font, TextureRect picture)
     {
         Control holder = new() { Name = name };
-        sibling.AddSibling(holder);
+        sibling.AddSibling(holder, forceReadableName: true);
         SmallCard card = new(holder, font, AmountSize) { IsShown = true };
         holder.AddChild(picture);
         return (holder, card);
     }
 
-    /// <summary>What the player just clicked, or chose with a controller.</summary>
-    private static Vector2 PointerOn(Control control) =>
-        NControllerManager.Instance is { IsUsingDirectionalNavigation: true }
-            ? control.GetViewport().GuiGetFocusOwner()?.GetGlobalRect().GetCenter() ?? control.GetViewportRect().GetCenter()
-            : control.GetViewport().GetMousePosition();
-
-    /// <summary>Keeps the card out of sight until it is moved.</summary>
-    public void Wait() => _holder.Visible = false;
-
-    public void StartAt(Vector2 place) => _card.Lie(place, 1f, 0f);
-
     /// <summary>
-    /// Moves something new to a place where it lies, or where it is absorbed. Returns false when it has arrived.
+    /// Moves the card. With a <paramref name="sink"/> it goes on from its goal by that much, while it gets small and
+    /// disappears. Without one it falls flat onto its goal. Returns false when it has arrived.
     /// </summary>
-    public bool Bring(Vector2 place, bool isAbsorbed, float delta)
+    public bool Fly(Vector2 to, Vector2? sink, float delta)
     {
         _time += delta;
+        if (_time < 0f)
+        {
+            return true;
+        }
         _holder.Visible = true;
-        if (_time <= HoldTime)
-        {
-            _card.Carry(_pointer, Vector2.One, 0f, delta);
-        }
-        else if (isAbsorbed)
-        {
-            float way = (_time - HoldTime) / WayTime;
-            _card.Carry(place, Vector2.One * Mathf.Lerp(1f, AbsorbedScale, Mathf.Clamp(way, 0f, 1f)), 0f, delta);
-            Fade(way);
-        }
-        else
-        {
-            _card.Lie(place, 1f, delta);
-        }
         Layers.Put(_holder, Layers.Tips);
-        return _time < HoldTime + WayTime;
+        Vector2 top = _from - new Vector2(0f, RiseHeight);
+        if (_time < RiseTime)
+        {
+            float way = Overshoot(_time / RiseTime);
+            Vector2 stage = TableView.ToStage(_holder, _from);
+            _card.Put(
+                _from.Lerp(top, way),
+                TableView.Lying(Mathf.Lerp(SmallestScale, 1f, way), stage.Y),
+                TableView.ShearAt(stage));
+            return true;
+        }
+        float time = _time - RiseTime;
+        if (time < FlyTime)
+        {
+            float way = Smooth(time / FlyTime);
+            float arc = Mathf.Min(top.DistanceTo(to) * ArcShare, HighestArc) * 4f * way * (1f - way);
+            _card.Put(top.Lerp(to, way) - new Vector2(0f, arc), Vector2.One * FlyingScale, 0f);
+            return true;
+        }
+        if (sink is not { } further)
+        {
+            return false;
+        }
+        float end = Mathf.Min((time - FlyTime) / SinkTime, 1f);
+        _card.Put(to + further * end * end, Vector2.One * Mathf.Lerp(FlyingScale, SmallestScale, end), 0f);
+        _holder.Modulate = new Color(1f, 1f, 1f, Mathf.Clamp(2f - 2f * end, 0f, 1f));
+        return end < 1f;
     }
 
-    /// <summary>Moves something that is paid to the pointer. Returns false when it is gone.</summary>
-    public bool TakeAway(float delta)
+    private static float Smooth(float way) => way * way * (3f - 2f * way);
+
+    /// <summary>Goes a little too far before it comes to rest at 1.</summary>
+    private static float Overshoot(float way)
     {
-        _time += delta;
-        _card.Carry(_pointer, Vector2.One, 0f, delta);
-        Layers.Put(_holder, Layers.Tips);
-        Fade(_time / WayTime);
-        return _time < WayTime;
+        const float more = 1.7f;
+        float left = way - 1f;
+        return 1f + left * left * ((more + 1f) * left + more);
     }
-
-    private void Fade(float way) => _holder.Modulate = new Color(1f, 1f, 1f, Mathf.Clamp(2f - 2f * way, 0f, 1f));
 
     public void Remove() => _holder.QueueFree();
 }

@@ -22,7 +22,7 @@ internal static class MapTable
 
     // Vanilla scrolls until the end of the map is in the middle of the screen. Here the end comes to rest at the far edge.
     private const float VanillaLimit = 1800f;
-    private const float Limit = 1130f;
+    private const float Limit = 962f;
 
     // Pixels on the screen cover more of the sheet than they do in vanilla.
     private const float ExtraDrag = 0.7f;
@@ -32,7 +32,7 @@ internal static class MapTable
 
     // The bend at the far edge of the table.
     private const float Bend = 240f;
-    private const float TopRow = -478.7f;
+    private const float TopRow = -545f;
     private static readonly float LastTurn = Mathf.Atan(TableView.FlatnessAt(TopRow));
 
     // Wider than any screen.

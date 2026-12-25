@@ -22,7 +22,7 @@ namespace CsUi;
 [HarmonyPatch(typeof(NRelicInventory))]
 internal static class FarSide
 {
-    private const float Top = 122f;
+    private const float Top = 54f;
 
     // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck.
     // The gold has the first column for itself, next to the side of the screen.
@@ -70,8 +70,8 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, bool IsEvent, int Belongings, int Relics, int Counters, int Players, float Head,
-        int Version);
+        Vector2 View, bool IsFight, bool IsEvent, int Belongings, int Relics, int Counters, int Players, float Marks,
+        float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
 
@@ -153,7 +153,7 @@ internal static class FarSide
                 MeasureCreatures(NCombatRoom.Instance!, delta);
             }
             bool isEvent = isEnding ? _crowd.IsEvent : (isRoom && EventPage.IsBehind) || screen is NEventRoom;
-            Arrange(ui, isFight, isEvent, things.Head);
+            Arrange(ui, isFight, isEvent, things);
         }
         if (isOnTable != IsOnTable)
         {
@@ -258,7 +258,7 @@ internal static class FarSide
         }
     }
 
-    private static void Arrange(NGlobalUi ui, bool isFight, bool isEvent, float head)
+    private static void Arrange(NGlobalUi ui, bool isFight, bool isEvent, TableThings things)
     {
         Crowd crowd = new(
             ui.GetViewportRect().Size,
@@ -268,7 +268,8 @@ internal static class FarSide
             ui.RelicInventory.RelicNodes.Count,
             RelicCards.CountersIn(ui.RelicInventory),
             ui.MultiplayerPlayerContainer.GetChildCount(),
-            head,
+            things.ModifiersWidth,
+            things.Head,
             isFight ? _crowd.Version : 0);
         if (crowd == _crowd)
         {
@@ -358,7 +359,7 @@ internal static class FarSide
             return PlaceAt(RightAtMap - SmallCard.Size.X, row);
         }
         float height = CardRows.HeightAt(row);
-        float right = IsFirst(row) ? RightAtEdge
+        float right = IsFirst(row) ? RightAtEdge - _crowd.Marks
             : !_crowd.IsEvent ? RightOfNearRows
             : (_crowd.IsFight ? EventPage.LeftOverFight : EventPage.Left) - CardRows.Gap;
         if (!_crowd.IsFight)

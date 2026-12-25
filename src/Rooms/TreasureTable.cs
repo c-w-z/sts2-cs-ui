@@ -17,7 +17,7 @@ internal static class TreasureTable
     private static readonly Vector2 ChestPlace = new(0f, -76f);
 
     // The title stands in the dark behind the far edge.
-    private const float BannerTop = -561f;
+    private const float BannerTop = -507f;
     private const float BannerHeight = 162f;
     private const float EmptyRow = 150f;
 

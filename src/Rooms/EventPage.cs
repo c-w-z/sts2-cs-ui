@@ -32,7 +32,7 @@ internal static class EventPage
     private static readonly Vector2 LayoutOffset = new(0f, -39f);
 
     private static readonly Vector2 Stage = new(1920f, 1080f);
-    private static readonly Rect2 Print = new(Stage.X / 2f + Left, 244f, 552f, 608f);
+    private static readonly Rect2 Print = new(Stage.X / 2f + Left, 176f, 552f, 676f);
     private const float PrintMargin = 13f;
     private const float PrintTilt = -1.2f;
     private const float PictureScale = 0.744f;
@@ -42,7 +42,7 @@ internal static class EventPage
 
     private const float ColumnLeft = 958f;
     // Below the cards at the far edge of the table.
-    private const float ColumnTop = 230f;
+    private const float ColumnTop = 162f;
     private const float ColumnBottom = 1052f;
     private const float ColumnWidth = EventOptions.Width;
     private const float TextWidth = 868f;
@@ -313,7 +313,7 @@ internal static class EventPage
         text.CustomMinimumSize = new Vector2(StoryWidth, 0f);
         text.OffsetLeft = StoryMiddle - StoryWidth / 2f;
         text.OffsetRight = StoryMiddle + StoryWidth / 2f;
-        text.OffsetTop = 240f;
+        text.OffsetTop = 172f;
         text.OffsetBottom = text.OffsetTop;
         ColorRect sheet = Paper.Make();
         sheet.ShowBehindParent = true;

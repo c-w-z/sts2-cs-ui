@@ -11,12 +11,19 @@ using MegaCrit.Sts2.Core.Runs;
 namespace CsUi;
 
 /// <summary>
-/// The player's gold as a small card. What the player gets or pays is a small card of its own, which goes from the
-/// pointer to the gold or back. The number grows when the new gold is there.
+/// The player's gold as a small card. What the player gets or pays are small cards, which fly from what the player pressed
+/// onto the gold, one after the other, or from the gold into it. The number grows with every one that falls onto it.
 /// </summary>
 internal sealed class GoldCard
 {
     private const float CoinSize = 62f;
+
+    // Larger amounts are more cards.
+    private static readonly int[] Steps = [5, 15, 40, 100];
+    private const float Delay = 0.075f;
+    private const float Spread = 26f;
+    // Where gold comes from and goes to when the player pressed nothing, from its card on the table.
+    private static readonly Vector2 Elsewhere = new(150f, 190f);
     private static readonly Color Yellow = new("e3bd1e");
 
     private readonly Control _vanilla;
@@ -25,6 +32,7 @@ internal sealed class GoldCard
     private readonly SmallCard _card;
     private readonly List<FlyingCard> _changes = new();
     private Player? _player;
+    private Vector2 _goal;
     private int _gold;
     private int? _shown;
 
@@ -75,17 +83,17 @@ internal sealed class GoldCard
         for (int i = _changes.Count - 1; i >= 0; i--)
         {
             FlyingCard change = _changes[i];
-            bool isMoving = change.Amount > 0
-                ? change.Bring(FarSide.PlaceOfBelonging(0), isAbsorbed: false, delta)
-                : change.TakeAway(delta);
-            if (isMoving)
+            bool isGain = change.Amount > 0;
+            if (isGain ? change.Fly(Place, null, delta) : change.Fly(_goal, Vector2.Zero, delta))
             {
                 arrived -= Mathf.Max(change.Amount, 0);
+                continue;
             }
-            else
+            change.Remove();
+            _changes.RemoveAt(i);
+            if (isGain)
             {
-                change.Remove();
-                _changes.RemoveAt(i);
+                _card.Pop();
             }
         }
         if (_shown != arrived)
@@ -93,17 +101,31 @@ internal sealed class GoldCard
             _shown = arrived;
             _card.Print($"{arrived}", Yellow, SmallCard.Pattern.Sunburst);
         }
-        _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
+        _card.Lie(Place, 1f, delta);
     }
+
+    private static Vector2 Place => FarSide.PlaceOfBelonging(0);
 
     private void Start(int amount)
     {
-        FlyingCard change = new(_holder, _font, MakeCoin(), Yellow, amount);
+        Vector2 other = LastClick.Place ?? Place + Elsewhere;
+        _goal = amount < 0 ? other : _goal;
+        int size = Mathf.Abs(amount);
+        int count = 1;
+        foreach (int step in Steps)
+        {
+            count += size >= step ? 1 : 0;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            int part = size * (i + 1) / count - size * i / count;
+            Vector2 from = amount < 0 ? Place : other + new Vector2((i - (count - 1) / 2f) * Spread, 0f);
+            _changes.Add(new FlyingCard(_holder, _font, MakeCoin(), Yellow, part * Mathf.Sign(amount), from, i * Delay));
+        }
         if (amount < 0)
         {
-            change.StartAt(FarSide.PlaceOfBelonging(0));
+            _card.Pop();
         }
-        _changes.Add(change);
     }
 
     private void Release()

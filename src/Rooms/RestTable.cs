@@ -30,7 +30,7 @@ internal static class RestTable
     private const float NameGap = 12f;
 
     // The question stands in the dark behind the far edge.
-    private const float HeaderTop = -528f;
+    private const float HeaderTop = -474f;
     private const float HeaderHeight = 64f;
     private const float DescriptionTop = 244f;
 

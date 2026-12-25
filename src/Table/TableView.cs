@@ -11,7 +11,7 @@ internal static class TableView
     public const float Focal = 6176f;
 
     /// <summary>The row of the table's far edge.</summary>
-    public const float FarEdge = -448f;
+    public const float FarEdge = -516f;
 
     /// <summary>The depth at the lower edge of a 16:9 screen.</summary>
     public const float NearDepth = 5713f;

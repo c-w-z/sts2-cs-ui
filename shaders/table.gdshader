@@ -4,7 +4,7 @@ shader_type canvas_item;
 
 uniform vec2 size = vec2(3200.0, 1600.0);
 
-// The row of the table's far edge.
+// The row of the table's far edge, below the bar that most screens have at the top.
 uniform float far_edge = -448.0;
 
 // For parents that never become opaque.

@@ -80,11 +80,11 @@ global uniform float csui_pan;
 
 const float SHEET_UNIT = 0.85;
 const float SHEET_NEAR = 5713.0;
-const float SHEET_EDGE = -448.0;
+const float SHEET_EDGE = -516.0;
 
 // At the far edge of the table the sheet bends down with this radius. The bend hides the rest above the row SHEET_TOP.
 const float SHEET_BEND = 240.0;
-const float SHEET_TOP = -478.7;
+const float SHEET_TOP = -545.0;
 const float SHEET_BENT = FOCAL * CAMERA / (SHEET_EDGE - HORIZON);
 
 vec2 sheet_to_screen(vec2 at, vec2 view) {

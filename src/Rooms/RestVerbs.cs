@@ -112,6 +112,9 @@ internal sealed class RestVerb
         _name.MinFontSize = SmallestName;
     }
 
+    /// <summary>The middle of the top of the block on the screen.</summary>
+    public Vector2 Middle => _top.GlobalPosition;
+
     public void Print(RestSiteOption option)
     {
         _isSpent = !option.IsEnabled;
