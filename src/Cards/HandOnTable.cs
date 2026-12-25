@@ -19,11 +19,12 @@ internal static class HandOnTable
         SceneTree tree = __instance.GetTree();
         void Update()
         {
+            float delta = (float)tree.Root.GetProcessDeltaTime();
             LeanHand(__instance);
             CreatureBases.Update();
-            EnergyPatches.Update();
             PileBlocks.Update();
-            CardSlots.Update((float)tree.Root.GetProcessDeltaTime());
+            CardSlots.Update(delta);
+            EnergyCards.Update(delta);
             CardTilt.EndFrame();
         }
 
@@ -32,6 +33,7 @@ internal static class HandOnTable
         {
             tree.ProcessFrame -= Update;
             CardSlots.Clear();
+            EnergyCards.Clear();
         };
     }
 

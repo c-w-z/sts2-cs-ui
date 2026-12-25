@@ -3,7 +3,7 @@ shader_type canvas_item;
 #include "table_view.gdshaderinc"
 
 // A verb: a square stone block with sloped sides and a black-framed tile, on a dark disc. The rim of the disc shows
-// the health of a creature, or one bead per point of energy.
+// the health of a creature.
 // Set by StoneBlock.
 uniform vec2 origin;
 uniform vec2 size;
@@ -16,10 +16,6 @@ uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 uniform float occupied = 0.0;
 // 1.0 while the block is targeted.
 uniform float lit = 0.0;
-
-// Beads on the rim, of which the first are lit. Without beads the rim shows health.
-uniform int orbs = 0;
-uniform int lit_orbs = 0;
 
 // Fractions of the maximum health: what is left, where the poison starts, the end of the doom and the trail of the
 // last damage. The ring starts at the front and runs clockwise.
@@ -66,28 +62,15 @@ void fragment() {
 	over(result, INK, 0.42 * fill(r - radius, r_aa));
 	over(result, INK, 0.75 * line(r - radius, 4.6, r_aa));
 
-	if (orbs > 0) {
-		float count = float(orbs);
-		float turn = fract(atan(ground.x, ground.y) / TAU + 1.0);
-		float arc = step(turn * count, float(lit_orbs)) * step(1.0, float(lit_orbs));
-		over(result, GLOW, arc * line(r - radius, 2.2, r_aa));
-		float angle = (floor(turn * count) + 0.5) / count * TAU;
-		float bead = length(ground - radius * vec2(sin(angle), cos(angle)));
-		over(result, INK, fill(bead - 10.5, r_aa));
-		vec3 glass = mix(flat_color.rgb, vec3(1.0), 0.75 * smoothstep(7.5, 0.0, bead));
-		float is_lit = step(floor(turn * count) + 0.5, float(lit_orbs));
-		over(result, mix(BRONZE * 0.4, glass, is_lit), fill(bead - 7.5, r_aa));
-	} else {
-		float turn = fract(atan(-ground.x, -ground.y) / TAU + 1.0);
-		vec3 paint = TRAIL;
-		paint = mix(paint, POISON, step(turn, health.x));
-		paint = mix(paint, health_color.rgb, step(turn, min(health.x, health.y)));
-		paint = mix(paint, DOOM, step(turn, health.z));
-		float shown = step(turn, max(max(health.x, health.w), health.z)) * step(0.0001, health.x);
-		over(result, paint, shown * line(r - radius, 3.4, r_aa));
-		over(result, INK, guarded * 0.8 * line(r - radius - 8.0, 3.2, r_aa));
-		over(result, GUARD, guarded * line(r - radius - 8.0, 1.9, r_aa));
-	}
+	float turn = fract(atan(-ground.x, -ground.y) / TAU + 1.0);
+	vec3 paint = TRAIL;
+	paint = mix(paint, POISON, step(turn, health.x));
+	paint = mix(paint, health_color.rgb, step(turn, min(health.x, health.y)));
+	paint = mix(paint, DOOM, step(turn, health.z));
+	float shown = step(turn, max(max(health.x, health.w), health.z)) * step(0.0001, health.x);
+	over(result, paint, shown * line(r - radius, 3.4, r_aa));
+	over(result, INK, guarded * 0.8 * line(r - radius - 8.0, 3.2, r_aa));
+	over(result, GUARD, guarded * line(r - radius - 8.0, 1.9, r_aa));
 
 	// Corners on the screen, clockwise from the far left one: the foot, then the shoulder.
 	float top_half = foot * SHOULDER;

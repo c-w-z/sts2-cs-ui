@@ -43,12 +43,22 @@ internal static class CardSlots
     private const int TitleSize = 26;
     private const int TextSize = 28;
 
-    // Room for the shadow, the corner tile and the lean of the window.
-    private static readonly Vector2 WindowMargin = new(80f, 40f);
+    // The slots for energy are in a column that the window grows by on its right side.
+    private const float ColumnWidth = 104f * WindowScale;
+    private const float ColumnMiddle = 304f * WindowScale;
+    private const float ColumnHeight = 270f * WindowScale;
+    private const float EnergyPitch = 126f * WindowScale;
+    private const float EnergyScale = 0.8f * WindowScale;
+    private const float ColumnSpeed = 9f;
+
+    // Room for the shadow, the corner tile, the lean of the window and the column.
+    private static readonly Vector2 WindowMargin = new(170f, 40f);
 
     private static readonly Color TitleColor = new("9fdfe2");
     private static readonly Color TextColor = new("8fbcc4");
     private static readonly StringName CenterParameter = "center";
+    private static readonly StringName ColumnParameter = "column";
+    private static readonly StringName ColumnSlotsParameter = "column_slots";
 
     private static readonly List<Slot> Slots = new();
     private static TableDrag? _drag;
@@ -62,7 +72,26 @@ internal static class CardSlots
         public NCard? Card { get; set; }
         public double TimeLeft { get; set; }
         public float Openness { get; set; }
+        public Payment? Payment { get; set; }
+
+        /// <summary>How many slots for energy there are, and how much of their column is open.</summary>
+        public int EnergySlots { get; set; }
+        public float Column { get; set; }
     }
+
+    private static Slot? Find(NCreature creature)
+    {
+        foreach (Slot slot in Slots)
+        {
+            if (slot.Creature == creature)
+            {
+                return slot;
+            }
+        }
+        return null;
+    }
+
+    private static float ColumnOf(NCreature creature) => Find(creature) is { EnergySlots: > 0 } ? ColumnWidth : 0f;
 
     /// <summary>The creature whose slot a card belongs in. Null for cards without a single place, such as area attacks.</summary>
     public static NCreature? CreatureFor(CardModel card)
@@ -94,7 +123,7 @@ internal static class CardSlots
             top = Mathf.Min(top, creature.IntentContainer.GlobalPosition.Y - IntentHeight);
         }
         Vector2 half = HalfSizeAt(creature, top);
-        float x = Mathf.Clamp(body.GetCenter().X, half.X + Gap * 2f, width - half.X - Gap * 2f);
+        float x = Mathf.Clamp(body.GetCenter().X, half.X + Gap * 2f, width - half.X - ColumnOf(creature) - Gap * 2f);
         // Only the cards on the far side that are in the same columns are in the way.
         float highest = Mathf.Max(TopMargin, FarSide.IsOnTable ? FarSide.BottomBetween(x - half.X, x + half.X) : 0f) + Gap;
         return new Vector2(x, Mathf.Max(top - half.Y, highest + half.Y));
@@ -108,12 +137,23 @@ internal static class CardSlots
     private static float ShearAt(Vector2 stage) => TableView.ShearAt(stage) * Lean;
 
     /// <summary>Where the card lies in the window.</summary>
-    public static Vector2 CardPositionOf(NCreature creature)
+    public static Vector2 CardPositionOf(NCreature creature) => PlaceIn(creature, SlotCenter);
+
+    /// <summary>A place in the window, measured from its middle before the table's angle flattens it.</summary>
+    private static Vector2 PlaceIn(NCreature creature, Vector2 at)
     {
         Vector2 center = CenterOf(creature);
         Vector2 stage = TableView.ToStage(creature, center);
-        float down = SlotCenter.Y * FlatnessAt(stage.Y);
-        return center + new Vector2(SlotCenter.X + ShearAt(stage + new Vector2(SlotCenter.X, 0f)) * down, down);
+        float down = at.Y * FlatnessAt(stage.Y);
+        return center + new Vector2(at.X + ShearAt(stage + new Vector2(at.X, 0f)) * down, down);
+    }
+
+    /// <summary>Where one of several cards with energy lies in the window. Matches card_slot.gdshader.</summary>
+    public static (Vector2 Place, Vector2 Scale, float Shear) EnergySlotOf(NCreature creature, int slot, int slots)
+    {
+        float pitch = Mathf.Min(EnergyPitch, ColumnHeight / slots);
+        Vector2 place = PlaceIn(creature, new Vector2(ColumnMiddle, SlotCenter.Y + (slot - (slots - 1) / 2f) * pitch));
+        return (place, LyingInWindow(creature, EnergyScale * pitch / EnergyPitch), ShearAt(TableView.ToStage(creature, place)));
     }
 
     public static Vector2 CardScaleOf(NCreature creature) => LyingInWindow(creature, CardScale);
@@ -129,7 +169,8 @@ internal static class CardSlots
     {
         Vector2 center = CenterOf(creature);
         Vector2 half = HalfSizeAt(creature, center.Y);
-        return new Rect2(center - half, half * 2f).Merge(creature.Hitbox.GetGlobalRect());
+        Vector2 size = half * 2f + new Vector2(ColumnOf(creature), 0f);
+        return new Rect2(center - half, size).Merge(creature.Hitbox.GetGlobalRect());
     }
 
     public static void StartDrag(TableDrag drag)
@@ -140,17 +181,58 @@ internal static class CardSlots
 
     public static TableDrag? Drag => _drag;
 
-    /// <summary>Opens a slot, or keeps it open. Closes by itself soon after the last call.</summary>
-    public static void Open(NCreature creature, NCard? card = null)
+    /// <summary>
+    /// Opens a slot, or keeps it open. Closes by itself soon after the last call. A card is either already played, or held
+    /// over the creature and shows what it would cost.
+    /// </summary>
+    public static void Open(NCreature creature, NCard? played = null, CardModel? held = null)
     {
-        Slot? slot = Slots.Find(s => s.Creature == creature);
+        Slot? slot = Find(creature);
         if (slot == null)
         {
             slot = Create(creature);
             Slots.Add(slot);
         }
-        slot.Card = card ?? slot.Card;
+        slot.Card = played ?? slot.Card;
         slot.TimeLeft = Linger;
+        if (held != null && slot.Payment?.Card != held)
+        {
+            SetPayment(slot, TakePayment(held) ?? EnergyCards.Offer(held));
+        }
+        else if (played?.Model is { } model && slot.Payment?.Card != model && EnergyCards.TakeSpent(model) is { } spent)
+        {
+            SetPayment(slot, spent);
+        }
+    }
+
+    private static void SetPayment(Slot slot, Payment payment)
+    {
+        slot.Payment?.End();
+        slot.Payment = payment;
+        slot.EnergySlots = payment.Count > 0 ? payment.Count : slot.EnergySlots;
+    }
+
+    /// <summary>The energy goes along when a card is moved from one creature to another.</summary>
+    private static Payment? TakePayment(CardModel card)
+    {
+        if (Slots.Find(slot => slot.Payment?.Card == card) is not { } old)
+        {
+            return null;
+        }
+        Payment? payment = old.Payment;
+        old.Payment = null;
+        return payment;
+    }
+
+    /// <summary>The energy for a card is spent now. Returns false if none of it lies in a window.</summary>
+    public static bool Pay(CardModel card)
+    {
+        if (Slots.Find(slot => slot.Payment?.Card == card)?.Payment is not { } payment)
+        {
+            return false;
+        }
+        payment.Spend();
+        return true;
     }
 
     private static Slot Create(NCreature creature)
@@ -227,6 +309,7 @@ internal static class CardSlots
             Slot slot = Slots[i];
             if (!GodotObject.IsInstanceValid(slot.Panel))
             {
+                slot.Payment?.End();
                 Slots.RemoveAt(i);
                 continue;
             }
@@ -237,6 +320,12 @@ internal static class CardSlots
             // The card that wins the fight is never taken away. Vanilla only fades it out.
             slot.TimeLeft = slot.Card != null && CombatManager.Instance.IsInProgress ? Linger : slot.TimeLeft - delta;
             slot.Openness = Mathf.MoveToward(slot.Openness, slot.TimeLeft > 0 ? 1f : 0f, delta * OpenSpeed);
+            slot.Column = Mathf.MoveToward(slot.Column, slot.EnergySlots > 0 ? 1f : 0f, delta * ColumnSpeed);
+            if (slot.TimeLeft <= 0)
+            {
+                slot.Payment?.End();
+                slot.Payment = null;
+            }
             if (slot.Openness <= 0f && slot.TimeLeft <= 0)
             {
                 slot.Panel.QueueFree();
@@ -244,6 +333,10 @@ internal static class CardSlots
                 continue;
             }
             Draw(slot);
+            if (GodotObject.IsInstanceValid(slot.Creature) && slot.Creature.IsInsideTree())
+            {
+                slot.Payment?.Update(slot.Creature, delta);
+            }
         }
     }
 
@@ -260,7 +353,10 @@ internal static class CardSlots
         Vector2 center = CenterOf(slot.Creature);
         Vector2 stage = TableView.ToStage(slot.Creature, center);
         slot.Panel.GlobalPosition = center - slot.Panel.Size / 2f * slot.Panel.Scale;
-        ((ShaderMaterial)slot.Panel.Material).SetShaderParameter(CenterParameter, stage);
+        ShaderMaterial material = (ShaderMaterial)slot.Panel.Material;
+        material.SetShaderParameter(CenterParameter, stage);
+        material.SetShaderParameter(ColumnParameter, 1f - Mathf.Pow(1f - slot.Column, 3f));
+        material.SetShaderParameter(ColumnSlotsParameter, slot.EnergySlots);
         LayOnWindow(slot, slot.Title, TitleRect, stage);
         LayOnWindow(slot, slot.Text, TextRect, stage);
         CardTilt.Lean(slot.Card, ShearOf(slot.Creature));

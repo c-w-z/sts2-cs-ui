@@ -134,7 +134,6 @@ internal static class TablePan
             // It waits beyond the right side of the screen until it is needed.
             room.Ui.Hand.GetNode<CanvasItem>("%SelectModeConfirmButton").Visible = shift == 0f || room.Ui.Hand.IsInCardSelection;
             PileBlocks.Lay();
-            EnergyPatches.Lay();
         }
     }
 

@@ -3,6 +3,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -49,6 +50,9 @@ internal abstract class TableDrag
 
     protected static NCreature? Hovered => HoveredNode(NTargetManager.Instance) as NCreature;
 
+    /// <summary>The card that has to be paid for, if it is one.</summary>
+    protected virtual CardModel? Paying => null;
+
     /// <summary>The creature that a drag without a choice of targets would be used on right now.</summary>
     protected abstract NCreature? FindOwner();
 
@@ -70,7 +74,7 @@ internal abstract class TableDrag
         NCreature? creature = IsTargeting ? Hovered : FindOwner();
         if (creature != null)
         {
-            CardSlots.Open(creature);
+            CardSlots.Open(creature, held: Paying);
         }
         Hold(creature, delta);
         return true;
@@ -149,6 +153,8 @@ internal sealed class CardDrag : TableDrag
 
     protected override bool IsActive => GodotObject.IsInstanceValid(_play) && !_play.IsQueuedForDeletion()
         && _play.IsInsideTree() && _holder.CardModel != null;
+
+    protected override CardModel? Paying => _holder.CardModel;
 
     protected override NCreature? FindOwner() =>
         IsCardInPlayZone(_play) ? CardSlots.CreatureFor(_holder.CardModel!) : null;
