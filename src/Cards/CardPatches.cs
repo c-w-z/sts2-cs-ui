@@ -119,6 +119,9 @@ internal static class CardPatches
         TextureRect highlight = __instance.GetNode<TextureRect>("%Highlight");
         highlight.PivotOffset = highlight.Size / 2f;
 
+        // A label that is not in the tree keeps the minimum size of its last text and font, and cannot get smaller than that.
+        title.TreeEntered += () => Callable.From(() => FitTitle(__instance)).CallDeferred();
+
         // Full-art mods hide the portrait, some of them long after Reload(). Deferred, because Reload() itself toggles
         // the portrait before it settles.
         portrait.VisibilityChanged += () =>
@@ -174,6 +177,9 @@ internal static class CardPatches
     private static bool WantsPaper(NCard card) =>
         card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
 
+    private static Layout LayoutOf(NCard card) =>
+        !WantsPaper(card) ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
+
     private static bool IsPaper(NCard card) =>
         card.GetNode<MegaLabel>("%TitleLabel").MaxFontSize != Vanilla.TitleSize;
 
@@ -199,6 +205,14 @@ internal static class CardPatches
         Place(title, layout.Title);
     }
 
+    private static void FitTitle(NCard card)
+    {
+        if (GodotObject.IsInstanceValid(card) && card.IsNodeReady() && card.Model != null)
+        {
+            Place(card.GetNode<Control>("%TitleLabel"), LayoutOf(card).Title);
+        }
+    }
+
     private static void PlaceDescription(MegaRichTextLabel description, Layout layout)
     {
         string text = description.Text;
@@ -212,7 +226,7 @@ internal static class CardPatches
     {
         CardModel model = card.Model!;
         bool paper = WantsPaper(card);
-        Layout layout = !paper ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
+        Layout layout = LayoutOf(card);
 
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
         MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
@@ -288,7 +302,10 @@ internal static class CardPatches
         TextureRect energyIcon = card.GetNode<TextureRect>("%EnergyIcon");
         energyIcon.Texture = Skin.BlankSquare;
         energyIcon.Material = Skin.CostPill;
-        card.GetNode<CanvasItem>("%TypePlaque").Material = null;
+        // Mods whose frames show the type hide it.
+        CanvasItem typePlaque = card.GetNode<CanvasItem>("%TypePlaque");
+        typePlaque.Visible = true;
+        typePlaque.Material = null;
     }
 
     private static void SetOutline(Label label, int size, Color shadow)
