@@ -3,7 +3,6 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -15,8 +14,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// Screens that show cards lay them on the table. Their prompt is a title bar at the lower edge, and the cards that are
-/// about to change are shown in the window of a verb.
+/// The deck and the piles are laid on the table. Cards to choose from are held up in front of it: <see cref="FarSide"/>.
+/// The prompt is a title bar at the lower edge, and the cards that are about to change are shown in the window of a verb.
 /// </summary>
 [HarmonyPatch]
 internal static class CardTables
@@ -67,19 +66,12 @@ internal static class CardTables
         label.AddThemeColorOverride("font_outline_color", Skin.Ink);
     }
 
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
-    private static void BeforeSelectionGrid(NCardGridSelectionScreen __instance, out Spread? __state) =>
-        // During a fight the cards are held up in front of the table: FarSide.
-        __state = CombatManager.Instance.IsInProgress ? null : CardSpread.Lay(__instance);
-
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
-    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread? __state)
+    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance)
     {
-        __state?.Refit();
-        // Hides the cards below the vanilla bar, which is not there. CardSpread does the same.
-        __instance.GetNode<CanvasItem>("%CardGrid/BorderGradient").Visible = false;
+        // Hides the cards below the vanilla bar, which is not there while the table is.
+        __instance.GetNode<CanvasItem>("%CardGrid/BorderGradient").Visible = !FarSide.IsOnTable;
         PrintLabels(__instance);
         foreach (Control container in __instance.GetChildren().OfType<Control>())
         {
@@ -227,7 +219,7 @@ internal static class PreviewWindow
         {
             return;
         }
-        // The window repeats the prompt in its title. The prompt itself fades while the table slides.
+        // The window repeats the prompt in its title.
         foreach (CanvasItem part in prompt.GetChildren().OfType<CanvasItem>())
         {
             part.Modulate = container.Visible ? Colors.Transparent : Colors.White;

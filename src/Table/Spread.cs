@@ -39,9 +39,6 @@ internal sealed class Spread
     private static readonly AccessTools.FieldRef<NCardGrid, List<List<NGridCardHolder>>> RowsOf =
         AccessTools.FieldRefAccess<NCardGrid, List<List<NGridCardHolder>>>("_cardRows");
 
-    private static readonly AccessTools.FieldRef<NCardGrid, bool> NeedsReinit =
-        AccessTools.FieldRefAccess<NCardGrid, bool>("_needsReinit");
-
     public required Control Screen { get; init; }
 
     /// <summary>Whether the cards lie on the table of the run, and not on one of their own.</summary>
@@ -94,16 +91,6 @@ internal sealed class Spread
         scrollbar.AnchorBottom = 0f;
         scrollbar.OffsetTop = ScrollbarMargin;
         scrollbar.OffsetBottom = view.Y - ScrollbarMargin;
-    }
-
-    /// <summary>
-    /// Vanilla has made room for the bar at the top. The cards were created for the size before that, and creating them
-    /// again would lose the focus.
-    /// </summary>
-    public void Refit()
-    {
-        Fit();
-        NeedsReinit(Grid) = false;
     }
 
     /// <summary>Notes where vanilla has the cards, before they are moved.</summary>

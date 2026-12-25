@@ -17,9 +17,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// Opens and closes the screens that lay cards on the table: the deck, the piles, and everything between fights where
-/// the player chooses from many cards. Where the table of the run is on the screen, the cards lie on its right half, and it slides
-/// there and back.
+/// Opens and closes the screens that lay cards on the table: the deck and the piles. Where the table of the run is on the
+/// screen, the cards lie on its right half, and it slides there and back.
 /// </summary>
 [HarmonyPatch]
 internal static class CardSpread
@@ -35,7 +34,7 @@ internal static class CardSpread
     private static readonly AccessTools.FieldRef<NCardPileScreen, string[]> CloseHotkeys =
         AccessTools.FieldRefAccess<NCardPileScreen, string[]>("_closeHotkeys");
 
-    // The last one is on the screen. The player can look at the deck while choosing cards.
+    // The last one is on the screen.
     private static readonly List<Spread> Open = new();
     private static Spread? _leaving;
 
@@ -47,8 +46,8 @@ internal static class CardSpread
     /// <summary>Whether cards lie on the right half, even if the table is already sliding back.</summary>
     public static bool IsShown => IsOpen || _leaving != null;
 
-    /// <summary>Call this at the end of the _Ready of a screen with a grid, or before it fills the grid.</summary>
-    public static Spread Lay(Control screen)
+    /// <summary>Call this at the end of the _Ready of a screen with a grid.</summary>
+    public static void Lay(Control screen)
     {
         NCardGrid grid = screen.GetNode<NCardGrid>("CardGrid");
         Control scroll = grid.GetNode<Control>("%ScrollContainer");
@@ -65,12 +64,11 @@ internal static class CardSpread
         screen.Resized += spread.Fit;
         spread.Fit();
         Add(spread, grid);
-        return spread;
     }
 
     private static IEnumerable<CanvasItem> ControlsIn(Control ui, Control cards) =>
         ui.GetChildren().OfType<CanvasItem>()
-            .Where(part => part != cards && part is not (NPeekButton or NCombatPilesContainer));
+            .Where(part => part != cards);
 
     private static void Add(Spread cards, Control surface)
     {
@@ -104,17 +102,7 @@ internal static class CardSpread
     public static Spread? Find(NCardHolder holder) => Current is { } cards && cards.Owns(holder) ? cards : null;
 
     /// <summary>Does what the button that leads back to the left half does.</summary>
-    public static void Leave()
-    {
-        if (Current!.Screen is ICapstoneScreen)
-        {
-            NCapstoneContainer.Instance!.Close();
-        }
-        else if (Current.Screen.GetNodeOrNull<NBackButton>("%Close") is { IsEnabled: true } close)
-        {
-            close.ForceClick();
-        }
-    }
+    public static void Leave() => NCapstoneContainer.Instance!.Close();
 
     /// <summary>Runs every frame of a run, after the table has moved.</summary>
     public static void Update()
@@ -206,7 +194,6 @@ internal static class CardSpread
         [
             AccessTools.Method(typeof(NCardsViewScreen), nameof(NCardsViewScreen.AfterCapstoneClosed)),
             AccessTools.Method(typeof(NCardPileScreen), nameof(NCardPileScreen.AfterCapstoneClosed)),
-            AccessTools.Method(typeof(NCardGridSelectionScreen), nameof(NCardGridSelectionScreen.AfterOverlayClosed)),
         ];
 
         /// <summary>Vanilla removes the screen at once. Here its cards stay on the table until it has moved back.</summary>

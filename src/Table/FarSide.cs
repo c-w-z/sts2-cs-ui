@@ -135,7 +135,7 @@ internal static class FarSide
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
         // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
         Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
-            or NChooseARelicSelection || (screen is NCardGridSelectionScreen && !CardSpread.IsOpen) ? (Control)screen : null;
+            or NChooseARelicSelection or NCardGridSelectionScreen ? (Control)screen : null;
         bool isInFront = screen is NRewardsScreen || offer != null;
         bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
