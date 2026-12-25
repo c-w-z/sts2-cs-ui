@@ -66,5 +66,5 @@ dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 本项目是独立的同人作品，与 Weather Factory Ltd 和 Mega Crit 无关，也未获其认可。
 依 Weather Factory 的 [Sixth History Community Licence](https://weatherfactory.biz/sixth-history-community-licence/) 发布。
 
-`art/` 里的图片都来自该授权页面底部列出的素材，版权属于 Weather Factory Ltd；图标描成了距离场，健康卡的插画（`health.png`）只缩小了，Mansus 地图去掉了地名和路线并拼成长图；Sixth History logo 只缩小并换了颜色，显示在主菜单左下角。
+`art/` 里的图片都来自该授权页面底部列出的素材，版权属于 Weather Factory Ltd；图标描成了距离场，健康卡的插画（`health.png`）只缩小了，Mansus 地图去掉了地名和路线，改画成长图；Sixth History logo 只缩小并换了颜色，显示在主菜单左下角。
 不得加入清单以外的《Cultist Simulator》《BOOK OF HOURS》美术素材，也不得使用这两个游戏的 logo。
