@@ -94,10 +94,10 @@ internal static class CardSlots
             top = Mathf.Min(top, creature.IntentContainer.GlobalPosition.Y - IntentHeight);
         }
         Vector2 half = HalfSizeAt(creature, top);
-        float highest = (FarSide.IsOnTable ? FarSide.Bottom : TopMargin) + Gap;
-        return new Vector2(
-            Mathf.Clamp(body.GetCenter().X, half.X + Gap * 2f, width - half.X - Gap * 2f),
-            Mathf.Max(top - half.Y, highest + half.Y));
+        float x = Mathf.Clamp(body.GetCenter().X, half.X + Gap * 2f, width - half.X - Gap * 2f);
+        // Only the cards on the far side that are in the same columns are in the way.
+        float highest = Mathf.Max(TopMargin, FarSide.IsOnTable ? FarSide.BottomBetween(x - half.X, x + half.X) : 0f) + Gap;
+        return new Vector2(x, Mathf.Max(top - half.Y, highest + half.Y));
     }
 
     private static Vector2 HalfSizeAt(NCreature creature, float y) =>
