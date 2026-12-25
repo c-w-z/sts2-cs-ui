@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
@@ -19,6 +20,13 @@ internal static class MapChart
 {
     // The chart ends above the drawing tools when the map is scrolled all the way down.
     private static readonly Vector2 ChartSize = new(1220f, 3140f);
+    // From the bottom of the screen to the top of the back button.
+    private const float BackUp = 142f;
+    private static readonly AccessTools.FieldRef<NBackButton, Vector2> BackOffset =
+        AccessTools.FieldRefAccess<NBackButton, Vector2>("_posOffset");
+    private static readonly Action<NBackButton> PlaceBack = AccessTools.MethodDelegate<Action<NBackButton>>(
+        AccessTools.Method(typeof(NBackButton), "OnWindowChange"));
+
     private static readonly Rect2 TitlePlace = new(260f, 40f, 700f, 78f);
     private static readonly Color TitleInk = new("1d4a68");
 
@@ -45,7 +53,7 @@ internal static class MapChart
         backstop.Color = Colors.White;
         backstop.Material = Table;
         Table.SetShaderParameter("gain", 1f / BackstopAlpha);
-        Table.SetShaderParameter("right_side", Backdrop.WideTable);
+        Backdrop.Widen(Table);
         void Fit()
         {
             Vector2 view = __instance.GetViewportRect().Size;
@@ -60,6 +68,7 @@ internal static class MapChart
         LayChart(__instance.GetNode<Control>("%MapBg"), __instance.GetNode<Label>("MapLegend/Header").GetThemeFont("font"));
         MapLegend.Print(__instance.GetNode<TextureRect>("%MapLegend"));
         PrintTools(__instance.GetNode<NinePatchRect>("%DrawingTools"));
+        PlaceBackButton(__instance.GetNode<NBackButton>("Back"));
         PrintShareButton(__instance.GetNode<Control>("%ShareButton"));
         Label toast = __instance.GetNode<Label>("%ShareToast");
         toast.Modulate = Colors.White;
@@ -111,6 +120,14 @@ internal static class MapChart
         Color ink = ____runState.Act.MapBgColor;
         Chart.SetShaderParameter("tint", Color.FromHsv(ink.H, 0.72f, 1f));
         __instance.GetNode<Label>("MapTop/CsUiChart/Title").Text = ____runState.Act.Title.GetFormattedText();
+    }
+
+    /// <summary>In line with the drawing tools, below the base of the player. <see cref="TablePan"/> moves the tools.</summary>
+    private static void PlaceBackButton(NBackButton button)
+    {
+        ref Vector2 offset = ref BackOffset(button);
+        offset.Y = BackUp;
+        PlaceBack(button);
     }
 
     private static void PrintTools(NinePatchRect tools)

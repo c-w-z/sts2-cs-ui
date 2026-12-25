@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -26,13 +27,12 @@ internal static class CardTables
     private static readonly Color TextColor = new("b4e4e6");
     private static readonly Color HintColor = new("8fbcc4");
 
-    /// <summary>Lays the empty table behind a screen. The peek button hides it with the cards.</summary>
-    public static void LayTable(Control screen, NPeekButton? peek = null)
+    /// <summary>Lays the empty table behind a screen.</summary>
+    public static void LayTable(Control screen)
     {
         ColorRect table = Backdrop.LayTable(screen);
         table.Modulate = Colors.Transparent;
         table.CreateTween().TweenProperty(table, "modulate:a", 1f, FadeTime);
-        peek?.AddTargets(table);
     }
 
     /// <summary>Prints the prompt and the labels that most of these screens have.</summary>
@@ -69,14 +69,15 @@ internal static class CardTables
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
-    private static void BeforeSelectionGrid(NCardGridSelectionScreen __instance, out Spread __state) =>
-        __state = CardSpread.Lay(__instance);
+    private static void BeforeSelectionGrid(NCardGridSelectionScreen __instance, out Spread? __state) =>
+        // During a fight the cards are held up in front of the table: FarSide.
+        __state = CombatManager.Instance.IsInProgress ? null : CardSpread.Lay(__instance);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
-    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread __state)
+    private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread? __state)
     {
-        __state.Refit();
+        __state?.Refit();
         PrintLabels(__instance);
         foreach (Control container in __instance.GetChildren().OfType<Control>())
         {

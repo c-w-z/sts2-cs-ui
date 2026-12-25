@@ -27,11 +27,11 @@
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
 - 滑动：桌子只停在左半边或右半边。在空白处往左一划就滑到牌组，往右一划就滑回来，不跟手。所有东西按各自的深度移动，角落里的设置和计时器不动
-- 查看牌组、抽牌堆、弃牌堆，以及从很多牌里选的页面：桌子滑到右边的牌，关闭后滑回来；中间的东西留在原处
+- 查看牌组、抽牌堆、弃牌堆，以及战斗以外从很多牌里选的页面：桌子滑到右边的牌，关闭后滑回来；中间的东西留在原处
 - 换场景（战斗结束、进入房间）：把中间的东西扫走，再摆上新的
 - 滚动：长地图和长桌布都放平，拉动时两端从桌沿垂下去
-- 从很多牌里选、看牌组时全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
-- 从几样东西里挑一样（卡牌奖励、选牌、卡包、遗物）：立着悬浮在画面中间，桌子不滑动，后面的东西只变暗
+- 战斗以外从很多牌里选、看牌组时全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
+- 从几样东西里挑一样（卡牌奖励、选牌、卡包、遗物），以及战斗中的所有选牌：立着悬浮在画面中间，桌子不滑动，后面的东西只变暗
 - 事件的文字是拿在手里的纸，正对玩家。主菜单、设置、弹窗不放在桌上
 
 | 步骤 | 状态 |
@@ -94,6 +94,6 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-`uv run regress.py --compat`（在 `kit/`）编译一次并跑所有页面的检查。战斗的完整检查在 `kit/runs/main`（另有 `lay=1` 小卡排版、`energy=1` 能量、`gold=1` 金币、`room=Unassigned walk=1` 立绘和入场），大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
+`uv run regress.py --compat`（在 `kit/`）编译一次并跑所有页面的检查。战斗的完整检查在 `kit/runs/main`（另有 `lay=1` 小卡排版、`energy=1` 能量、`gold=1` 金币、`room=Unassigned walk=1` 立绘、入场和地图的返回按钮、`char=Defect pick=9` 战斗中选牌），大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。

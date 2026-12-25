@@ -35,6 +35,7 @@ internal static class CardSlots
     // Seconds a slot stays open without a card, which covers the time between letting go of a card and it resolving.
     private const double Linger = 0.25;
     private const float OpenSpeed = 7f;
+    private const float HideSpeed = 8f;
 
     // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
     private static readonly Vector2 WindowSize = new Vector2(520f, 330f) * WindowScale;
@@ -63,6 +64,7 @@ internal static class CardSlots
 
     private static readonly List<Slot> Slots = new();
     private static TableDrag? _drag;
+    private static float _shown = 1f;
 
     private sealed class Slot
     {
@@ -308,11 +310,15 @@ internal static class CardSlots
         }
 
         Control? played = NCombatRoom.Instance?.Ui.PlayContainer;
-        // Windows and played cards are in front of the relics at the far edge, but not of other screens.
-        int layer = NCombatRoom.Instance is { } room && ActiveScreenContext.Instance.IsCurrent(room) ? 1 : 0;
+        bool isHidden = IsHidden();
+        _shown = Mathf.MoveToward(_shown, isHidden ? 0f : 1f, delta * HideSpeed);
+        // Windows and the cards for them are in front of the relics at the far edge, but not of other screens.
+        int layer = isHidden ? 0 : 1;
         if (played != null)
         {
             played.ZIndex = layer;
+            played.Modulate = new Color(1f, 1f, 1f, _shown);
+            NCombatRoom.Instance!.Ui.Hand.ZIndex = Slots.Count > 0 ? layer : 0;
         }
         for (int i = Slots.Count - 1; i >= 0; i--)
         {
@@ -347,15 +353,22 @@ internal static class CardSlots
             Draw(slot);
             if (GodotObject.IsInstanceValid(slot.Creature) && slot.Creature.IsInsideTree())
             {
-                slot.Payment?.Update(slot.Creature, delta);
+                slot.Payment?.Update(slot.Creature, _shown, delta);
             }
         }
     }
 
+    /// <summary>
+    /// Windows and what lies in them make room while the player chooses cards, or looks at something else than the fight.
+    /// </summary>
+    private static bool IsHidden() => NCombatRoom.Instance is not { } room
+        || room.Ui.Hand.IsInCardSelection
+        || !(ActiveScreenContext.Instance.IsCurrent(room) || FarSide.IsPeeking);
+
     private static void Draw(Slot slot)
     {
         float eased = 1f - Mathf.Pow(1f - slot.Openness, 3f);
-        slot.Panel.Modulate = new Color(1f, 1f, 1f, eased);
+        slot.Panel.Modulate = new Color(1f, 1f, 1f, eased * _shown);
         slot.Panel.Scale = Vector2.One * Mathf.Lerp(0.8f, 1f, eased);
         // A creature that dies leaves its slot where it was.
         if (!GodotObject.IsInstanceValid(slot.Creature) || !slot.Creature.IsInsideTree())

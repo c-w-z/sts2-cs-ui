@@ -270,6 +270,9 @@ internal sealed class EnergyKind
 /// <summary>A small card with a part of the energy, on its way to a slot or back.</summary>
 internal sealed class PaidCard
 {
+    // In front of the windows, which are on the same layer but earlier in the tree.
+    private const int Layer = 1;
+
     private readonly EnergyKind _kind;
     private readonly EnergyFace _face;
     private readonly int _amount;
@@ -281,7 +284,6 @@ internal sealed class PaidCard
         kind.Offered += isSpent ? 0 : amount;
         _face = kind.MakeFace();
         _face.Print($"{amount}", kind.Icon, kind.Color);
-        _face.Holder.ZIndex = 1;
         _face.Card.Lie(kind.Place, 1f, 0f);
     }
 
@@ -294,12 +296,14 @@ internal sealed class PaidCard
         _isOffered = false;
     }
 
-    public void Rest(NCreature creature, int slot, int slots, float delta)
+    public void Rest(NCreature creature, int slot, int slots, float shown, float delta)
     {
         if (IsAlive)
         {
+            _face.Holder.Modulate = new Color(1f, 1f, 1f, shown);
             (Vector2 place, Vector2 scale, float shear) = CardSlots.EnergySlotOf(creature, slot, slots);
             _face.Card.Carry(place, scale, shear, delta);
+            _face.Holder.ZIndex = Layer;
         }
     }
 
@@ -311,6 +315,7 @@ internal sealed class PaidCard
             return false;
         }
         _face.Card.Lie(_kind.Place, 1f, delta);
+        _face.Holder.ZIndex = Layer;
         return true;
     }
 
@@ -358,11 +363,11 @@ internal sealed class Payment
         }
     }
 
-    public void Update(NCreature creature, float delta)
+    public void Update(NCreature creature, float shown, float delta)
     {
         for (int i = 0; i < _cards.Count; i++)
         {
-            _cards[i].Rest(creature, i, _cards.Count, delta);
+            _cards[i].Rest(creature, i, _cards.Count, shown, delta);
         }
     }
 

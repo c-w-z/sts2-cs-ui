@@ -50,9 +50,6 @@ internal sealed class Spread
     /// <summary>Buttons and labels, which do not lie on the table.</summary>
     public required CanvasItem[] Controls { get; init; }
 
-    /// <summary>The button that shows the fight, which is on the left half.</summary>
-    public NPeekButton? Peek { get; init; }
-
     public NGridCardHolder? Held { get; set; }
 
     /// <summary>How visible the controls are.</summary>
@@ -62,7 +59,6 @@ internal sealed class Spread
     public required Control Scroll { get; init; }
 
     public bool IsAlive => GodotObject.IsInstanceValid(Screen) && Screen.IsInsideTree();
-    public bool IsPeeking => Peek is { IsPeeking: true };
 
     private float _rowsDown;
 

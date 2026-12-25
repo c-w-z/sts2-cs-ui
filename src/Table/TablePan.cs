@@ -26,6 +26,9 @@ internal static class TablePan
     private const float HandRow = 442f;
     private const float ToolRow = 474f;
 
+    private const float ToolsLeft = 56f;
+    private const float ToolsNextToBack = 170f;
+
     // A flick is this long, and clearly more sideways than the strokes that scroll the map or the cards.
     private const float FlickLength = 50f;
     private const float FlickSlope = 1.7f;
@@ -76,14 +79,7 @@ internal static class TablePan
     private static void Flick(bool isToCards)
     {
         NCapstoneContainer container = NCapstoneContainer.Instance!;
-        if (CardSpread.IsPeeking)
-        {
-            if (isToCards)
-            {
-                CardSpread.TogglePeek();
-            }
-        }
-        else if (CardSpread.IsOpen)
+        if (CardSpread.IsOpen)
         {
             if (!isToCards)
             {
@@ -105,7 +101,7 @@ internal static class TablePan
             _wasMapOpen = isMapOpen;
             _pressedAt = null;
         }
-        float target = CardSpread.IsOpen && !CardSpread.IsPeeking ? Station : 0f;
+        float target = CardSpread.IsOpen ? Station : 0f;
         if (TableView.Pan != target)
         {
             float pan = Mathf.Lerp(TableView.Pan, target, 1f - Mathf.Exp(-Speed * delta));
@@ -113,6 +109,9 @@ internal static class TablePan
         }
         MoveRoom(NCombatRoom.Instance);
         MoveMap(ui.MapScreen);
+        // The back button of the map is only there when there is something to go back to.
+        bool hasBack = ui.MapScreen.GetNode<NBackButton>("Back").IsEnabled;
+        SetX(ui.MapScreen.GetNode<Control>("%DrawingTools"), (hasBack ? ToolsNextToBack : ToolsLeft) + TableView.PanAt(ToolRow));
     }
 
     private static void MoveRoom(NCombatRoom? room)
@@ -184,11 +183,16 @@ internal static class TablePan
         }
         _mapPan = TableView.Pan;
         SetX(map.GetNode<Control>("%MapLegend"), map.Size.X * 0.8f + TableView.PanAt(0f));
-        SetX(map.GetNode<Control>("%DrawingTools"), 56f + TableView.PanAt(ToolRow));
         SetX(map.GetNode<Control>("%ShareButton"), map.Size.X - 220f + TableView.PanAt(ToolRow));
     }
 
-    private static void SetX(Control part, float x) => part.Position = part.Position with { X = x };
+    private static void SetX(Control part, float x)
+    {
+        if (part.Position.X != x)
+        {
+            part.Position = part.Position with { X = x };
+        }
+    }
 
     // Vanilla hides what is behind the map while another screen covers it.
     [HarmonyPostfix]

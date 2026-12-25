@@ -260,6 +260,25 @@ internal static class PlayedCardPatches
     [HarmonyPatch(typeof(NCard), nameof(NCard.AnimCardToPlayPile))]
     private static void AfterAnimCardToPlayPile(NCard __instance) => RestInSlot(__instance.PlayPileTween, __instance);
 
+    /// <summary>
+    /// Vanilla shrinks the played card next to the button while the player looks at the fight before choosing cards. In
+    /// a slot it is not in the way.
+    /// </summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCombatUi), "OnPeekButtonToggled")]
+    private static void AfterPeek(NCombatUi __instance, ref Tween? ____playContainerPeekModeTween)
+    {
+        foreach (Node played in __instance.PlayContainer.GetChildren())
+        {
+            if (CardSlots.CreatureForPlayed(played as NCard) != null)
+            {
+                ____playContainerPeekModeTween?.Kill();
+                ____playContainerPeekModeTween = null;
+                return;
+            }
+        }
+    }
+
     private static void RestInSlot(Tween? tween, NCard card)
     {
         if (CardSlots.CreatureForPlayed(card) is not { } creature)

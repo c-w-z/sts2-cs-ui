@@ -30,7 +30,7 @@ internal static class RoomTable
     public static void Lay(Control room, int index)
     {
         ColorRect table = Backdrop.LayTable(room, index);
-        ((ShaderMaterial)table.Material).SetShaderParameter("right_side", Backdrop.WideTable);
+        Backdrop.Widen((ShaderMaterial)table.Material);
         // The strip behind the far edge belongs to the room.
         Control surface = new() { Name = "CsUiSurface" };
         TablePan.Listen(surface);

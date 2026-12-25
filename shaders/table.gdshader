@@ -10,10 +10,9 @@ uniform float far_edge = -448.0;
 // For parents that never become opaque.
 uniform float gain = 1.0;
 
-// The sides of the table show in the upper corners of a 16:9 screen.
-const float HALF_WIDTH = 1020.0;
-
-// Tables with a second half have their right side here.
+// The sides of the table show in the upper corners of a 16:9 screen. The table of a run has a second half on its right,
+// and room for small cards on its left.
+uniform float left_side = -1020.0;
 uniform float right_side = 1020.0;
 
 // The middle of the second half, which has a chart of its own. Matches TablePan.
@@ -25,6 +24,8 @@ const vec2 MIDDLE = vec2(0.0, -230.0);
 const vec3 ROOM = vec3(0.03, 0.09, 0.1);
 const vec3 CLOTH = vec3(0.105, 0.27, 0.27);
 const vec3 SMOKE = vec3(0.22, 0.44, 0.43);
+const vec3 WOOD = vec3(0.17, 0.165, 0.135);
+const vec3 INLAY = vec3(0.55, 0.47, 0.3);
 const vec3 MOTE = vec3(0.6, 0.85, 0.84);
 
 float noise(vec2 p) {
@@ -80,7 +81,7 @@ void fragment() {
 	// Distance to the table's edge along its surface. Negative means inside.
 	vec2 lamp = q - MIDDLE;
 	q.x += csui_pan;
-	float side = max(-HALF_WIDTH - q.x, q.x - right_side);
+	float side = max(left_side - q.x, q.x - right_side);
 	float edge = max(side, far - q.y);
 	float edge_aa = max(fwidth(edge), 0.001);
 
@@ -92,9 +93,12 @@ void fragment() {
 	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length(lamp / vec2(1250.0, 1000.0)));
 	cloth *= light;
 
-	// Raised rim, then an engraved line further in.
-	cloth *= mix(1.0, 0.6, smoothstep(-60.0 - edge_aa, -60.0 + edge_aa, edge));
-	cloth = mix(cloth, SMOKE * 0.8, 0.6 * line(edge + 62.0, 2.0, edge_aa));
+	// A raised rim of dark wood between two inlaid lines, then an engraved line further in.
+	float rim = smoothstep(-60.0 - edge_aa, -60.0 + edge_aa, edge);
+	cloth *= 1.0 - 0.35 * smoothstep(-96.0, -60.0, edge);
+	cloth = mix(cloth, WOOD * light * (0.85 + 0.3 * noise(q * vec2(0.02, 0.3))), rim);
+	cloth = mix(cloth, INLAY * light, 0.85 * line(edge + 60.0, 2.2, edge_aa));
+	cloth = mix(cloth, INLAY * light, 0.7 * line(edge + 5.0, 2.4, edge_aa));
 	cloth = mix(cloth, SMOKE * 0.9, 0.3 * line(edge + 112.0, 1.5, edge_aa));
 	// Lamplight catches the far lip.
 	cloth = mix(cloth, SMOKE, 0.75 * light * line(p.y - far_edge - 1.5, 1.5, aa) * step(side, 0.0));

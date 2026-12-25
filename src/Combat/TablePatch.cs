@@ -44,7 +44,7 @@ internal static class TablePatch
         }
         ShaderMaterial material = new() { Shader = Skin.Table };
         material.SetShaderParameter("size", TableSize);
-        material.SetShaderParameter("right_side", Backdrop.WideTable);
+        Backdrop.Widen(material);
         ColorRect table = new()
         {
             Name = NodeName,

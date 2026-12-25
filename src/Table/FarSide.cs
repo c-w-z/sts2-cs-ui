@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
+using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 namespace CsUi;
@@ -54,10 +55,6 @@ internal static class FarSide
     // The color of the vanilla backstop.
     private const float BackstopAlpha = 0.85f;
 
-    // What vanilla draws in front of the backstop.
-    private static readonly NodePath[] InFront =
-        ["TopBar", "RelicInventory", "CsUiGold", "CsUiPile", "CsUiPlayer", "MultiplayerPlayerContainer"];
-
     // In stage pixels.
     private static readonly List<Vector2> Places = new();
     private static readonly List<Rect2> Creatures = new();
@@ -74,6 +71,9 @@ internal static class FarSide
         Vector2 View, bool IsFight, int Belongings, int Relics, int Counters, int Players, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
+
+    /// <summary>Whether the player looks at the fight before choosing something.</summary>
+    public static bool IsPeeking { get; private set; }
 
     /// <summary>Whether relics without a counter are in a pile on the first place of the relics.</summary>
     public static bool IsPiled { get; private set; }
@@ -114,12 +114,13 @@ internal static class FarSide
         if (IsOnTable && screen is (NInspectRelicScreen or NInspectCardScreen))
         {
             // It covers everything for a moment.
+            ui.Overlays.ZIndex = 0;
             return;
         }
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
         // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
         Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
-            or NChooseARelicSelection ? (Control)screen : null;
+            or NChooseARelicSelection || (screen is NCardGridSelectionScreen && !CardSpread.IsOpen) ? (Control)screen : null;
         bool isInFront = screen is NRewardsScreen || offer != null;
         bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
@@ -157,28 +158,35 @@ internal static class FarSide
     /// <summary>Screens in front of the table do not darken it, except for those with a few things to choose from.</summary>
     private static void Darken(NGlobalUi ui, Control? offer, float delta)
     {
-        bool isPeeking = offer?.GetNodeOrNull<NPeekButton>("%PeekButton") is { IsPeeking: true };
-        if (isPeeking)
+        IsPeeking = offer?.GetNodeOrNull<NPeekButton>("%PeekButton") is { IsPeeking: true };
+        if (IsPeeking)
         {
-            CardSpread.CoverPiles(offer!);
+            CoverPiles(offer!);
         }
         float shade = !IsOnTable ? 0f
-            : Mathf.MoveToward(_shade, offer != null && !isPeeking ? Shade : 0f, delta * ShadeSpeed);
+            : Mathf.MoveToward(_shade, offer != null && !IsPeeking ? Shade : 0f, delta * ShadeSpeed);
         float backstop = IsOnTable ? shade / BackstopAlpha : 1f;
         if (backstop != _backstop)
         {
             _backstop = backstop;
             ui.Overlays.GetNode<CanvasItem>("OverlayBackstop").SelfModulate = new Color(1f, 1f, 1f, backstop);
         }
-        if (shade != _shade)
+        _shade = shade;
+        // Vanilla draws the bar and the relics in front of its backstop. Here they are on the table, so they get dark
+        // with it. Everything that opens after the overlays has to stay in front of them.
+        bool isLeaving = shade > 0f && ActiveScreenContext.Instance.GetCurrentScreen() is (NCombatRoom or IOverlayScreen);
+        ui.Overlays.ZIndex = IsOnTable && (offer != null || isLeaving) ? 1 : 0;
+    }
+
+    /// <summary>While the player looks at the fight, these screens show piles of their own in front of those of the fight.</summary>
+    private static void CoverPiles(Control screen)
+    {
+        if (NCombatRoom.Instance?.Ui is { } fight
+            && screen.GetNodeOrNull<NCombatPilesContainer>("%CombatPiles") is { } piles)
         {
-            _shade = shade;
-            foreach (NodePath path in InFront)
-            {
-                // Vanilla fades the list of the other players.
-                CanvasItem part = ui.GetNode<CanvasItem>(path);
-                part.Modulate = new Color(1f - shade, 1f - shade, 1f - shade, part.Modulate.A);
-            }
+            piles.DrawPile.GlobalPosition = fight.DrawPile.GlobalPosition;
+            piles.DiscardPile.GlobalPosition = fight.DiscardPile.GlobalPosition;
+            piles.ExhaustPile.GlobalPosition = fight.ExhaustPile.GlobalPosition;
         }
     }
 

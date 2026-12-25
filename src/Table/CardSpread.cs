@@ -17,8 +17,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// Opens and closes the screens that lay cards on the table: the deck, the piles, and everything where the player
-/// chooses from many cards. Where the table of the run is on the screen, the cards lie on its right half, and it slides
+/// Opens and closes the screens that lay cards on the table: the deck, the piles, and everything between fights where
+/// the player chooses from many cards. Where the table of the run is on the screen, the cards lie on its right half, and it slides
 /// there and back.
 /// </summary>
 [HarmonyPatch]
@@ -44,9 +44,6 @@ internal static class CardSpread
     /// <summary>Whether cards on the right half are on the screen, and not covered by the map.</summary>
     public static bool IsOpen => Current is { IsSliding: true, IsAlive: true, Screen.Visible: true };
 
-    /// <summary>Whether the player looks at the fight before choosing cards.</summary>
-    public static bool IsPeeking => IsOpen && Current!.IsPeeking;
-
     /// <summary>Whether cards lie on the right half, even if the table is already sliding back.</summary>
     public static bool IsShown => IsOpen || _leaving != null;
 
@@ -64,7 +61,6 @@ internal static class CardSpread
             Scroll = scroll,
             IsSliding = FarSide.IsOnTable,
             Controls = [.. ControlsIn(screen, grid), grid.GetNode<CanvasItem>("Scrollbar")],
-            Peek = screen.GetNodeOrNull<NPeekButton>("%PeekButton"),
         };
         screen.Resized += spread.Fit;
         spread.Fit();
@@ -88,7 +84,7 @@ internal static class CardSpread
         }
         else
         {
-            CardTables.LayTable(cards.Screen, cards.Peek);
+            CardTables.LayTable(cards.Screen);
         }
     }
 
@@ -118,18 +114,6 @@ internal static class CardSpread
         {
             close.ForceClick();
         }
-        else
-        {
-            TogglePeek();
-        }
-    }
-
-    public static void TogglePeek()
-    {
-        if (Current!.Peek is { IsEnabled: true } peek)
-        {
-            peek.ForceClick();
-        }
     }
 
     /// <summary>Runs every frame of a run, after the table has moved.</summary>
@@ -144,17 +128,10 @@ internal static class CardSpread
         {
             Open.RemoveAt(Open.Count - 1);
         }
-        if (Current is { } cards)
+        if (Current is { IsSliding: true } cards)
         {
-            if (cards.IsSliding)
-            {
-                Fade(cards);
-                LetPointerIn(cards);
-            }
-            if (cards.IsPeeking)
-            {
-                CoverPiles(cards.Screen);
-            }
+            Fade(cards);
+            LetPointerIn(cards);
         }
         if (_leaving == null)
         {
@@ -172,7 +149,7 @@ internal static class CardSpread
     /// <summary>Cards that slide past the pointer are not picked up.</summary>
     private static void LetPointerIn(Spread cards)
     {
-        Control.MouseBehaviorRecursiveEnum behavior = TableView.Pan < ArrivedAt && !cards.IsPeeking
+        Control.MouseBehaviorRecursiveEnum behavior = TableView.Pan < ArrivedAt
             ? Control.MouseBehaviorRecursiveEnum.Disabled
             : Control.MouseBehaviorRecursiveEnum.Inherited;
         if (cards.Screen.MouseBehaviorRecursive == behavior)
@@ -184,7 +161,7 @@ internal static class CardSpread
         {
             return;
         }
-        if (cards.Held is { CardNode: not null } held && !cards.IsPeeking)
+        if (cards.Held is { CardNode: not null } held)
         {
             // A controller has picked it up at once, and its tips are where it was then.
             ShowHover(held, false);
@@ -207,18 +184,6 @@ internal static class CardSpread
             {
                 part.Modulate = part.Modulate with { A = shown };
             }
-        }
-    }
-
-    /// <summary>While the player looks at the fight, these screens show piles of their own in front of those of the fight.</summary>
-    public static void CoverPiles(Control screen)
-    {
-        if (NCombatRoom.Instance?.Ui is { } fight
-            && screen.GetNodeOrNull<NCombatPilesContainer>("%CombatPiles") is { } piles)
-        {
-            piles.DrawPile.GlobalPosition = fight.DrawPile.GlobalPosition;
-            piles.DiscardPile.GlobalPosition = fight.DiscardPile.GlobalPosition;
-            piles.ExhaustPile.GlobalPosition = fight.ExhaustPile.GlobalPosition;
         }
     }
 
@@ -261,7 +226,6 @@ internal static class CardSpread
             }
             Finish();
             cards.Held = null;
-            cards.Peek?.SetPeeking(false);
             cards.Screen.MouseBehaviorRecursive = Control.MouseBehaviorRecursiveEnum.Disabled;
             cards.Screen.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
             // Vanilla hides a screen before it closes it.

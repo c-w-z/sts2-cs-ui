@@ -8,8 +8,16 @@ internal static class Backdrop
     // Larger than the 1920x1080 stage so ultrawide windows never show an edge.
     private static readonly Vector2 Size = new(3200f, 1600f);
 
-    /// <summary>The right side of a table with a second half: <see cref="TablePan"/>.</summary>
-    public const float WideTable = TablePan.Station + 1020f;
+    // The sides of the table of a run.
+    private const float LeftSide = -1110f;
+    private const float RightSide = TablePan.Station + 1020f;
+
+    /// <summary>Makes a table that of a run, with a second half: <see cref="TablePan"/>.</summary>
+    public static void Widen(ShaderMaterial table)
+    {
+        table.SetShaderParameter("left_side", LeftSide);
+        table.SetShaderParameter("right_side", RightSide);
+    }
 
     /// <summary>
     /// The table of the fights, behind everything else on a screen. The screen has to cover the whole window. Hide the
