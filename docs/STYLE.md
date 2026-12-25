@@ -19,7 +19,7 @@
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
-| 很多小卡 | 大小不变；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
+| 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
 | 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread.Lay` |
 | 从几样里选一样，战斗中选牌 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
@@ -91,6 +91,7 @@
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
 - 原版很短的方法可能被内联，patch 不会执行；要在调用它的方法里处理
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
+- 卡面的贴图和材质会被原版和其他 mod 反复设回去（`RitsuLib` 在每次 `UpdatePortrait`、`ReloadOverlay` 之后），要在 `CardPatches.PrintPaper` 里设置，并且排在它们后面（`AfterOthers`）
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
 - `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
 - 注释只写代码看不出来的原因，不写改动历史

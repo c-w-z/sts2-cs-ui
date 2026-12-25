@@ -44,7 +44,7 @@
 | 角色立绘站在底座上（`PlayerToken`）：看地图、在房间里时在左下，开战时滑到战斗位置（`PlayerEntrance`）；回血时健康小卡从点击的地方出来，被底座吸走（`FlyingCard`）。多人联机时只有底座和头像，位置留给队友列表 | 完成 |
 | 每种能量一张印着数量的小卡；拖牌时窗口按费用展开格子，写着所需数量的小卡自动滑进去，取消就滑回来（`EnergyCards`） | 完成 |
 | `RitsuLib` 的自定义资源也做成能量小卡 | 待做 |
-| 金币、药水、遗物的排版（`FarSide`、`CardRows`）：大小不变，放不下时叠放，再多就收成一摞（`RelicPile`） | 完成 |
+| 金币、药水、遗物的排版（`FarSide`、`CardRows`）：金币单独一列，药水和遗物同列对齐；药水先换行，三排都放不下才叠放；遗物大小不变，放不下时叠放，再多就收成一摞（`RelicPile`） | 完成 |
 | 获得和花掉金币时的小卡动画（`GoldCard`） | 完成 |
 
 ## 页面
@@ -113,6 +113,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `room=Shop`、`RestSite`、`Treasure` | 对应的房间 |
 | `room=Event event=<类名>` | 事件，例如 `Neow` |
 | `enc=<遭遇战类名>` | 战斗 |
+| `mods=<Workshop 编号>,…` | 用游戏自己的 `ModManager` 载入真实的 mod，依赖的 mod 也要列出；用 `kit/template` 新建的都支持 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
 | `kit/runs/` | 检查 |
@@ -122,6 +123,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
+| `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
 | 其他 | 参数见 `kit/regress.py` |
 
 | 其他工具和资料 | 用途 |
