@@ -78,6 +78,8 @@ internal static class CardTables
     private static void AfterSelectionGrid(NCardGridSelectionScreen __instance, Spread? __state)
     {
         __state?.Refit();
+        // Hides the cards below the vanilla bar, which is not there. CardSpread does the same.
+        __instance.GetNode<CanvasItem>("%CardGrid/BorderGradient").Visible = false;
         PrintLabels(__instance);
         foreach (Control container in __instance.GetChildren().OfType<Control>())
         {
