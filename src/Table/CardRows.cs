@@ -1,0 +1,79 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+
+namespace CsUi;
+
+/// <summary>
+/// Places for small cards in rows on the table, in stage pixels. Cards always keep their size. When there is not enough
+/// room, every row first covers the names of the row behind it, and then the cards of a row cover each other, so that
+/// their pictures stay visible.
+/// </summary>
+internal static class CardRows
+{
+    public const float Pitch = 97f;
+
+    /// <summary>The least that is visible of a card, from its left side.</summary>
+    public const float MinPitch = 58f;
+
+    public const float Gap = 9f;
+    private const float PitchStep = 3f;
+
+    // The part of a card above its name, with the border of the next card.
+    private const float PrintHeight = 88f;
+
+    /// <summary>
+    /// Where rows can be. The sides are those of the first and the last card, for the middle of a row. The first row can
+    /// begin further to the right, next to other cards whose names are not covered.
+    /// </summary>
+    public readonly record struct Region(
+        float FirstRow, float Limit, Func<float, float> Left, Func<float, float> Right, float? FirstLeft = null);
+
+    public static float HeightAt(float row) => SmallCard.Size.Y * TableView.FlatnessAt(row);
+
+    public static float Next(float row) => row + HeightAt(row) + Gap;
+
+    /// <summary>Adds places for some cards. Returns false and adds nothing if there is no room for them.</summary>
+    public static bool Lay(List<Vector2> places, int count, Region region, float minPitch = MinPitch)
+    {
+        if (TryLay(places, count, region, Pitch, coversNames: false))
+        {
+            return true;
+        }
+        for (float pitch = Pitch; pitch >= minPitch; pitch -= PitchStep)
+        {
+            if (TryLay(places, count, region, pitch, coversNames: true))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool TryLay(List<Vector2> places, int count, Region region, float pitch, bool coversNames)
+    {
+        int first = places.Count;
+        float row = region.FirstRow;
+        float? left = region.FirstLeft;
+        while (row + HeightAt(row) / 2f <= region.Limit)
+        {
+            float end = region.Right(row) - SmallCard.Size.X / 2f;
+            for (float x = (left ?? region.Left(row)) + SmallCard.Size.X / 2f; x <= end; x += pitch)
+            {
+                if (places.Count - first == count)
+                {
+                    return true;
+                }
+                places.Add(new Vector2(x, row));
+            }
+            row = coversNames && left == null ? row + PrintHeight * TableView.FlatnessAt(row) : Next(row);
+            left = null;
+        }
+        if (places.Count - first == count)
+        {
+            return true;
+        }
+        places.RemoveRange(first, places.Count - first);
+        return false;
+    }
+}

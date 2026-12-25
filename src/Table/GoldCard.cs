@@ -123,7 +123,7 @@ internal sealed class GoldCard
             _shown = arrived;
             _card.Print($"{arrived}", Yellow, SmallCard.Pattern.Sunburst);
         }
-        _card.Lie(FarSide.PlaceOfBelonging(0), FarSide.Scale, delta);
+        _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
     }
 
     private void Start(int amount)
@@ -134,7 +134,7 @@ internal sealed class GoldCard
         Vector2 pointer = PointerOn(holder);
         if (amount < 0)
         {
-            card.Lie(FarSide.PlaceOfBelonging(0), FarSide.Scale, 0f);
+            card.Lie(FarSide.PlaceOfBelonging(0), 1f, 0f);
         }
         _changes.Add(new Change { Holder = holder, Card = card, Pointer = pointer, Amount = amount });
     }
@@ -152,7 +152,7 @@ internal sealed class GoldCard
         bool isGain = change.Amount > 0;
         if (isGain && change.Time > HoldTime)
         {
-            change.Card.Lie(FarSide.PlaceOfBelonging(0), FarSide.Scale, delta);
+            change.Card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
             change.Holder.ZIndex = 3;
             return change.Time < HoldTime + WayTime;
         }

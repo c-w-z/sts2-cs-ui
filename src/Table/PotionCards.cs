@@ -90,7 +90,7 @@ internal static class PotionCards
             }
             bool isMenuOpen = holder.GetChildren().Any(child => child is NPotionPopup { IsMarkedForRemoval: false });
             place.Card.IsHeld = (place.IsFocused && place.Potion != null) || isMenuOpen;
-            place.Card.Lie(FarSide.PlaceOfBelonging(1 + i), FarSide.Scale, delta);
+            place.Card.Lie(FarSide.PlaceOfBelonging(1 + i), 1f, delta);
         }
         StartDragging();
     }

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Relics;
@@ -17,12 +19,29 @@ internal static class RelicCards
 
     private static readonly ConditionalWeakTable<NRelicInventoryHolder, Relic> Relics = new();
 
-    private sealed record Relic(SmallCard Card, Material VanillaIcon, ShaderMaterial PrintedIcon);
+    // The left side of the counter, from the right side of the icon. On cards it is where the next card does not cover it.
+    private const float CounterRight = 74f;
+    private const float VanillaCounterRight = 36f;
+    private const float CounterWidth = 32f;
+
+    // Seconds that a relic comes out of the pile when it does something.
+    private const float FlashTime = 1f;
+
+    private static readonly List<RelicModel> Piled = new();
+
+    public static RelicPile? Pile { get; set; }
+
+    private sealed record Relic(SmallCard Card, Material VanillaIcon, ShaderMaterial PrintedIcon)
+    {
+        public bool IsFocused { get; set; }
+        public float FlashLeft { get; set; }
+    }
 
     public static void SetOnTable(NRelicInventory inventory, bool isOnTable)
     {
         if (!isOnTable)
         {
+            Pile!.Hide();
             foreach (NRelicInventoryHolder holder in inventory.RelicNodes)
             {
                 if (Relics.TryGetValue(holder, out Relic? relic) && relic.Card.IsShown)
@@ -36,12 +55,27 @@ internal static class RelicCards
         inventory.EmitSignal(NRelicInventory.SignalName.RelicsChanged);
     }
 
+    /// <summary>These relics are never in the pile.</summary>
+    public static int CountersIn(NRelicInventory inventory)
+    {
+        int count = 0;
+        foreach (NRelicInventoryHolder holder in inventory.RelicNodes)
+        {
+            count += holder.IsNodeReady() && holder.Relic.Model.ShowCounter ? 1 : 0;
+        }
+        return count;
+    }
+
     public static void Update(NRelicInventory inventory, float delta)
     {
-        if (!FarSide.IsOnTable)
+        if (!FarSide.IsOnTable || Pile == null)
         {
             return;
         }
+        Piled.Clear();
+        int laid = FarSide.IsPiled ? 1 : 0;
+        int flashing = 0;
+        Vector2 pile = FarSide.PlaceOfRelic(0);
         for (int i = 0; i < inventory.RelicNodes.Count; i++)
         {
             NRelicInventoryHolder holder = inventory.RelicNodes[i];
@@ -58,8 +92,26 @@ internal static class RelicCards
             {
                 LayOut(holder, relic);
             }
-            relic.Card.Lie(FarSide.PlaceOfRelic(i), FarSide.Scale, delta);
+            bool isPiled = FarSide.IsPiled && !holder.Relic.Model.ShowCounter;
+            relic.FlashLeft = Mathf.Max(relic.FlashLeft - delta, 0f);
+            relic.Card.IsHeld = relic.IsFocused;
+            Vector2 place = isPiled ? pile : FarSide.PlaceOfRelic(laid++);
+            bool isVisible = true;
+            if (isPiled)
+            {
+                (place, isVisible) = Pile.PlaceOf(Piled.Count, pile);
+                Piled.Add(holder.Relic.Model);
+                if (relic.FlashLeft > 0f && !Pile.IsOpen)
+                {
+                    relic.Card.IsHeld = true;
+                    place = pile + new Vector2(SmallCard.Size.X * SmallCard.LiftedScale * flashing++, 0f);
+                }
+            }
+            relic.Card.Lie(place, 1f, delta);
+            holder.Modulate = isVisible || relic.Card.IsHeld || !relic.Card.IsAtRest ? Colors.White : Colors.Transparent;
+            holder.MouseFilter = isPiled && !Pile.IsOpen ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
         }
+        Pile.Update(Piled, pile, delta);
     }
 
     public static SmallCard? CardOf(NRelicInventoryHolder holder) =>
@@ -69,11 +121,15 @@ internal static class RelicCards
     {
         RelicModel model = holder.Relic.Model;
         Color color = MainColor.Of(model.BigIcon);
-        SmallCard card = new(holder, holder.GetNode<Label>("%AmountLabel").GetThemeFont("font"));
+        SmallCard card = new(holder, holder.GetNode<Label>("%AmountLabel").GetThemeFont("font")) { KeepsItsPlace = true };
         card.Print(model.Title.GetFormattedText(), color, SmallCard.Pattern.Rings);
-        holder.Focused += _ => card.IsHeld = true;
-        holder.Unfocused += _ => card.IsHeld = false;
-        return new Relic(card, holder.Relic.Icon.Material, SmallCard.IconPrint(color));
+        Relic relic = new(card, holder.Relic.Icon.Material, SmallCard.IconPrint(color));
+        holder.Focused += _ => relic.IsFocused = true;
+        holder.Unfocused += _ => relic.IsFocused = false;
+        void Flash(RelicModel flashed, IEnumerable<Creature> targets) => relic.FlashLeft = FlashTime;
+        model.Flashed += Flash;
+        holder.TreeExiting += () => model.Flashed -= Flash;
+        return relic;
     }
 
     private static void LayOut(NRelicInventoryHolder holder, Relic relic)
@@ -81,6 +137,16 @@ internal static class RelicCards
         relic.Card.IsShown = true;
         holder.Relic.Position = SmallCard.PrintMiddle - holder.Relic.Size / 2f;
         SetIcon(holder.Relic, relic.PrintedIcon, Skin.Ink);
+        PlaceAmount(holder, -CounterRight, -CounterRight + CounterWidth, HorizontalAlignment.Left, Control.GrowDirection.End);
+    }
+
+    private static void PlaceAmount(
+        NRelicInventoryHolder holder, float left, float right, HorizontalAlignment alignment, Control.GrowDirection direction)
+    {
+        Label amount = holder.GetNode<Label>("%AmountLabel");
+        (amount.OffsetLeft, amount.OffsetRight) = (left, right);
+        amount.HorizontalAlignment = alignment;
+        amount.GrowHorizontal = direction;
     }
 
     private static void PutBack(NRelicInventoryHolder holder, Relic relic)
@@ -90,7 +156,10 @@ internal static class RelicCards
         holder.Scale = Vector2.One;
         holder.PivotOffset = holder.CustomMinimumSize / 2f;
         holder.ZIndex = 0;
+        holder.Modulate = Colors.White;
+        holder.MouseFilter = Control.MouseFilterEnum.Stop;
         SetIcon(holder.Relic, relic.VanillaIcon, VanillaOutline);
+        PlaceAmount(holder, -VanillaCounterRight, -VanillaCounterRight + CounterWidth, HorizontalAlignment.Right, Control.GrowDirection.Begin);
     }
 
     private static void SetIcon(NRelic relic, Material material, Color outline)

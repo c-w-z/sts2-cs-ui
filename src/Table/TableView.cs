@@ -75,6 +75,19 @@ internal static class TableView
             control.GetTransform() * new Transform2D(Vector2.Right, new Vector2(local, 1f), new Vector2(-local * pivot, 0f)));
     }
 
+    /// <summary>
+    /// Draws a control somewhere else than where it is, until Godot next updates its transform. The pointer still finds it
+    /// where it is. The place is the one of its middle in the parent.
+    /// </summary>
+    public static void DrawAt(Control control, Vector2 middle, Vector2 scale, float shear)
+    {
+        Vector2 half = control.Size / 2f;
+        Vector2 down = new(shear * scale.Y, scale.Y);
+        RenderingServer.CanvasItemSetTransform(
+            control.GetCanvasItem(),
+            new Transform2D(new Vector2(scale.X, 0f), down, middle - new Vector2(half.X * scale.X, 0f) - half.Y * down));
+    }
+
     /// <summary>Shears a control that lies on the table around its middle, by the amount that fits its place.</summary>
     public static void ShearInPlace(Control control)
     {

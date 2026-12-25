@@ -3,7 +3,7 @@ shader_type canvas_item;
 #include "table_view.gdshaderinc"
 
 // The window of a verb: a dark panel raised from the table towards the player, with a title line, a pane for text and
-// one card slot. On its right side a column with small slots for energy can open. Matches CardSlots.
+// one card slot. On its left side a column with small slots for energy can open. Matches CardSlots.
 uniform vec2 size = vec2(640.0, 440.0);
 // The middle of the window, in stage pixels.
 uniform vec2 center;
@@ -18,11 +18,11 @@ const float SCALE = 0.8;
 const vec2 PANEL = vec2(260.0, 165.0);
 const float TITLE_LINE = -125.0;
 const vec2 PANE = vec2(148.0, 134.0);
-const vec2 PANE_CENTER = vec2(-98.0, 15.0);
+const vec2 PANE_CENTER = vec2(98.0, 15.0);
 const vec2 SLOT = vec2(83.0, 126.5);
-const vec2 SLOT_CENTER = vec2(158.0, 17.0);
+const vec2 SLOT_CENTER = vec2(-158.0, 17.0);
 const float COLUMN_WIDTH = 104.0;
-const float COLUMN_MIDDLE = 304.0;
+const float COLUMN_MIDDLE = -304.0;
 const float COLUMN_HEIGHT = 270.0;
 const float ENERGY_PITCH = 126.0;
 const vec2 ENERGY_SLOT = vec2(42.0, 59.0);
@@ -52,14 +52,14 @@ void fragment() {
 	// The shadow falls on the table a little further down.
 	vec2 s = on_window(p - vec2(8.0, 16.0));
 	vec2 grown = vec2(COLUMN_WIDTH * column * 0.5, 0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 12.0, box(s - grown, PANEL + grown, 8.0))));
+	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 12.0, box(s + grown, PANEL + grown, 8.0))));
 
-	float panel = box(w - grown, PANEL + grown, 7.0);
+	float panel = box(w + grown, PANEL + grown, 7.0);
 	float inside = fill(panel, aa);
 	over(result, vec3(0.045, 0.095, 0.14), 0.95 * inside);
 	over(result, vec3(0.022, 0.04, 0.06), 0.9 * inside * fill(w.y - TITLE_LINE, aa));
 	over(result, GLOW, 0.2 * line(panel + 1.0, 0.9, aa));
-	float title = line(w.y - TITLE_LINE + 4.0, 0.9, aa) * step(ICON_CENTER.x + ICON + 6.0, w.x) * step(w.x, PANEL.x + 2.0 * grown.x - 14.0);
+	float title = line(w.y - TITLE_LINE + 4.0, 0.9, aa) * step(ICON_CENTER.x - 2.0 * grown.x + ICON + 6.0, w.x) * step(w.x, PANEL.x - 14.0);
 	over(result, GLOW * vec3(0.6, 0.85, 0.88), 0.85 * title);
 
 	// The text stands on a rough dark pane.
@@ -82,7 +82,7 @@ void fragment() {
 	}
 
 	// The verb's tile hangs over the corner.
-	vec2 i = w - ICON_CENTER;
+	vec2 i = w - ICON_CENTER + 2.0 * grown;
 	float icon = max(abs(i.x), abs(i.y));
 	float ray = strokes(i / (ICON - 4.0), false, aa / (ICON - 4.0));
 	vec3 tile = mix(flat_color.rgb, INK, max(ray, 1.0 - fill(icon - ICON + 4.0, aa)));

@@ -51,11 +51,20 @@ internal sealed class SmallCard
 
     public bool IsHeld { get; set; }
 
+    /// <summary>
+    /// Whether the pointer still finds the card where it lies while it is held up. Then a card that is larger than its
+    /// place does not get in the way of the ones that it covers.
+    /// </summary>
+    public bool KeepsItsPlace { get; init; }
+
     /// <summary>The place on the screen where the card lies when nobody holds it.</summary>
     public Vector2 Place { get; private set; }
 
     /// <summary>The place below the card, in line with its left side, while it is held up.</summary>
     public Vector2 BelowHeld => HeldPlace + _slide + new Vector2(-Size.X, Size.Y) * LiftedScale / 2f + new Vector2(0f, TipGap);
+
+    /// <summary>Whether the card lies where it belongs.</summary>
+    public bool IsAtRest => _lift == 0f && _at is { } at && at.DistanceSquaredTo(Place) < 1f;
 
     private Vector2 HeldPlace => Place with { Y = Mathf.Max(Place.Y, HeldTop + Size.Y * LiftedScale / 2f) };
 
@@ -200,23 +209,37 @@ internal sealed class SmallCard
     private void MoveTo(Vector2 at, Vector2 scale, float shear, float delta)
     {
         _at = _at?.Lerp(at, 1f - Mathf.Exp(-MoveSpeed * delta)) ?? at;
-        bool isRedrawn = _holder.Size != Size || _holder.Scale != scale;
+        Vector2 body = KeepsItsPlace ? TableView.Lying(1f, TableView.ToStage(_holder, Place).Y) : scale;
+        bool isRedrawn = _holder.Size != Size || _holder.Scale != body;
         _holder.Size = Size;
         _holder.PivotOffset = Size / 2f;
-        _holder.Scale = scale;
-        Transform2D parent = _holder.GetParent<CanvasItem>().GetGlobalTransform();
-        _holder.Position = parent.AffineInverse() * (_at.Value + _slide) - Size / 2f;
-        TableView.Shear(_holder, shear, Size.Y / 2f);
+        _holder.Scale = body;
+        Transform2D parent = _holder.GetParent<CanvasItem>().GetGlobalTransform().AffineInverse();
+        Vector2 middle = parent * (_at.Value + _slide);
+        _holder.Position = (KeepsItsPlace ? parent * (Place + _slide) : middle) - Size / 2f;
+        Draw(middle, scale, shear);
         if (isRedrawn)
         {
-            // Godot redraws the control later in this frame, which resets the shear.
+            // Godot redraws the control later in this frame, which resets the drawing.
             Callable.From(() =>
             {
                 if (GodotObject.IsInstanceValid(_holder) && _holder.IsInsideTree())
                 {
-                    TableView.Shear(_holder, shear, Size.Y / 2f);
+                    Draw(middle, scale, shear);
                 }
             }).CallDeferred();
+        }
+    }
+
+    private void Draw(Vector2 middle, Vector2 scale, float shear)
+    {
+        if (KeepsItsPlace)
+        {
+            TableView.DrawAt(_holder, middle, scale, shear);
+        }
+        else
+        {
+            TableView.Shear(_holder, shear, Size.Y / 2f);
         }
     }
 

@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
@@ -25,7 +26,7 @@ internal static class CardSlots
     private const float CardScale = 0.58f * WindowScale;
     private const float Gap = 14f;
 
-    // The highest that windows open where there are no cards on the far side of the table.
+    // The highest that windows open.
     private const float TopMargin = 96f;
 
     // How far intent icons reach above their container.
@@ -37,15 +38,15 @@ internal static class CardSlots
 
     // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
     private static readonly Vector2 WindowSize = new Vector2(520f, 330f) * WindowScale;
-    private static readonly Vector2 SlotCenter = new Vector2(158f, 17f) * WindowScale;
+    private static readonly Vector2 SlotCenter = new Vector2(-158f, 17f) * WindowScale;
     private static readonly Rect2 TitleRect = new(-210f, -163f, 440f, 34f);
-    private static readonly Rect2 TextRect = new(-232f, -104f, 270f, 238f);
+    private static readonly Rect2 TextRect = new(-32f, -104f, 270f, 238f);
     private const int TitleSize = 26;
     private const int TextSize = 28;
 
-    // The slots for energy are in a column that the window grows by on its right side.
+    // The slots for energy are in a column that the window grows by on its left side, where energy comes from.
     private const float ColumnWidth = 104f * WindowScale;
-    private const float ColumnMiddle = 304f * WindowScale;
+    private const float ColumnMiddle = -304f * WindowScale;
     private const float ColumnHeight = 270f * WindowScale;
     private const float EnergyPitch = 126f * WindowScale;
     private const float EnergyScale = 0.8f * WindowScale;
@@ -115,18 +116,21 @@ internal static class CardSlots
     /// <summary>Windows open above a creature and its intents, or over the upper part of tall ones.</summary>
     public static Vector2 CenterOf(NCreature creature)
     {
-        Rect2 body = creature.Hitbox.GetGlobalRect();
+        Rect2 body = BodyOf(creature);
         float width = creature.GetViewportRect().Size.X;
-        float top = body.Position.Y;
-        if (creature.Entity.Side == CombatSide.Enemy)
-        {
-            top = Mathf.Min(top, creature.IntentContainer.GlobalPosition.Y - IntentHeight);
-        }
-        Vector2 half = HalfSizeAt(creature, top);
-        float x = Mathf.Clamp(body.GetCenter().X, half.X + Gap * 2f, width - half.X - ColumnOf(creature) - Gap * 2f);
-        // Only the cards on the far side that are in the same columns are in the way.
-        float highest = Mathf.Max(TopMargin, FarSide.IsOnTable ? FarSide.BottomBetween(x - half.X, x + half.X) : 0f) + Gap;
-        return new Vector2(x, Mathf.Max(top - half.Y, highest + half.Y));
+        Vector2 half = HalfSizeAt(creature, body.Position.Y);
+        float x = Mathf.Clamp(
+            creature.Hitbox.GetGlobalRect().GetCenter().X, half.X + ColumnOf(creature) + Gap * 2f, width - half.X - Gap * 2f);
+        return new Vector2(x, Mathf.Max(body.Position.Y - half.Y, TopMargin + Gap + half.Y));
+    }
+
+    /// <summary>A creature with its intents, on the screen.</summary>
+    public static Rect2 BodyOf(NCreature creature)
+    {
+        Rect2 body = creature.Hitbox.GetGlobalRect();
+        return creature.Entity.Side == CombatSide.Enemy
+            ? body.Expand(new Vector2(body.Position.X, creature.IntentContainer.GlobalPosition.Y - IntentHeight))
+            : body;
     }
 
     private static Vector2 HalfSizeAt(NCreature creature, float y) =>
@@ -169,8 +173,8 @@ internal static class CardSlots
     {
         Vector2 center = CenterOf(creature);
         Vector2 half = HalfSizeAt(creature, center.Y);
-        Vector2 size = half * 2f + new Vector2(ColumnOf(creature), 0f);
-        return new Rect2(center - half, size).Merge(creature.Hitbox.GetGlobalRect());
+        Vector2 column = new(ColumnOf(creature), 0f);
+        return new Rect2(center - half - column, half * 2f + column).Merge(creature.Hitbox.GetGlobalRect());
     }
 
     public static void StartDrag(TableDrag drag)
@@ -303,7 +307,13 @@ internal static class CardSlots
             _drag = null;
         }
 
-        Node? played = NCombatRoom.Instance?.Ui.PlayContainer;
+        Control? played = NCombatRoom.Instance?.Ui.PlayContainer;
+        // Windows and played cards are in front of the relics at the far edge, but not of other screens.
+        int layer = NCombatRoom.Instance is { } room && ActiveScreenContext.Instance.IsCurrent(room) ? 1 : 0;
+        if (played != null)
+        {
+            played.ZIndex = layer;
+        }
         for (int i = Slots.Count - 1; i >= 0; i--)
         {
             Slot slot = Slots[i];
@@ -332,6 +342,8 @@ internal static class CardSlots
                 Slots.RemoveAt(i);
                 continue;
             }
+            // The layer that windows are in is behind everything else.
+            (slot.Panel.ZAsRelative, slot.Panel.ZIndex) = (layer == 0, layer);
             Draw(slot);
             if (GodotObject.IsInstanceValid(slot.Creature) && slot.Creature.IsInsideTree())
             {
@@ -355,9 +367,12 @@ internal static class CardSlots
         slot.Panel.GlobalPosition = center - slot.Panel.Size / 2f * slot.Panel.Scale;
         ShaderMaterial material = (ShaderMaterial)slot.Panel.Material;
         material.SetShaderParameter(CenterParameter, stage);
-        material.SetShaderParameter(ColumnParameter, 1f - Mathf.Pow(1f - slot.Column, 3f));
+        float column = 1f - Mathf.Pow(1f - slot.Column, 3f);
+        material.SetShaderParameter(ColumnParameter, column);
         material.SetShaderParameter(ColumnSlotsParameter, slot.EnergySlots);
-        LayOnWindow(slot, slot.Title, TitleRect, stage);
+        // The title moves along with the corner of the window.
+        float grown = ColumnWidth / WindowScale * column;
+        LayOnWindow(slot, slot.Title, TitleRect with { Position = TitleRect.Position - new Vector2(grown, 0f) }, stage);
         LayOnWindow(slot, slot.Text, TextRect, stage);
         CardTilt.Lean(slot.Card, ShearOf(slot.Creature));
     }

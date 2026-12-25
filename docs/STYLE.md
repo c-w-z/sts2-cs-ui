@@ -19,6 +19,7 @@
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环或光珠 | `StoneBlock` |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`、`OwnGlyphs`） |
+| 很多小卡 | 大小不变；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
 | 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread.Lay` |
 | 从几样里选一样 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
