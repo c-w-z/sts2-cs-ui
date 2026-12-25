@@ -24,8 +24,10 @@ internal static class FarSide
     private const float Top = 122f;
 
     // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck during fights.
-    private const float Left = -838f;
-    private const float RightAtMap = -450f;
+    // The gold has a column of its own on the left.
+    private const float GoldLeft = -932f;
+    private const float Left = -828f;
+    private const float RightAtMap = -446f;
     private const float RightInFight = 512f;
 
     // Only the first row goes along the whole edge during fights.
@@ -39,9 +41,8 @@ internal static class FarSide
     private const float ListEnd = 190f;
     private const float ListPitch = 70f;
 
-    private const float MaxPotionsWidth = 9f * CardRows.Pitch;
+    private const float MaxPotionsWidth = 8f * CardRows.Pitch;
     private const int MaxPotionRows = 3;
-    private const float PotionPitch = 46f;
     private const float GroupGap = 20f;
 
     // Creatures that reach up to the cards keep this distance. They are measured a moment after they appear.
@@ -215,7 +216,7 @@ internal static class FarSide
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
         // Relics go on in the row of the gold and the potions during fights.
         CardRows.Region region = isFight
-            ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + SmallCard.Size.X / 2f + GroupGap)
+            ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + SmallCard.Size.X + GroupGap)
             : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
         if (IsPiled)
@@ -237,48 +238,45 @@ internal static class FarSide
     private static float LimitFor(Crowd crowd) => Mathf.Max(
         HighestLimit, Mathf.Min(Limit, Mathf.Min(crowd.Head - HeadGap, ListEnd - ListPitch * crowd.Players)));
 
-    /// <summary>Lays gold and potions in as few rows as possible. Returns the last one.</summary>
+    /// <summary>
+    /// Lays the gold and the potions. Potions only cover each other when they do not fit into all of their rows. Returns
+    /// the last row.
+    /// </summary>
     private static float LayBelongings(float row)
     {
-        float width = RightAt(row) - LeftAt(row);
-        width = (_crowd.IsFight ? Mathf.Min(width, MaxPotionsWidth) : width) - SmallCard.Size.X;
-        Places.Add(new Vector2(LeftAt(row) + SmallCard.Size.X / 2f, row));
+        Places.Add(new Vector2(PlaceAt(GoldLeft, row), row));
 
-        // Nothing covers the gold, so there are fewer potions next to it than in the other rows.
+        float width = RightAt(row) - LeftAt(row);
+        width = _crowd.IsFight ? Mathf.Min(width, MaxPotionsWidth) : width;
+        float pitch = CardRows.PitchAt(row, CardRows.Pitch);
         int potions = _crowd.Belongings - 1;
-        int first = (int)((width - CardRows.Pitch) / PotionPitch) + 1;
-        int most = (int)(width / PotionPitch) + 1;
-        int more = potions <= first ? 0 : Mathf.Min(Mathf.CeilToInt((float)(potions - first) / most), MaxPotionRows - 1);
-        first = more == 0 ? potions : first;
-        LayPotions(row, first, CardRows.Pitch, width);
-        for (int left = potions - first; more > 0; more--)
+        int most = (int)(width / pitch) + 1;
+        int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, MaxPotionRows);
+        most = Mathf.Max(most, Mathf.CeilToInt((float)potions / rows));
+        float part = Mathf.Min(1f, width / (Mathf.Max(most - 1, 1) * pitch));
+        for (int i = 0; i < potions; i++)
         {
-            row = CardRows.Next(row);
-            int count = Mathf.CeilToInt((float)left / more);
-            LayPotions(row, count, 0f, width);
-            left -= count;
+            if (i > 0 && i % most == 0)
+            {
+                row = CardRows.Next(row);
+            }
+            Places.Add(new Vector2(LeftAt(row) + i % most * CardRows.PitchAt(row, CardRows.Pitch * part), row));
         }
         return row;
     }
 
-    private static void LayPotions(float row, int count, float from, float to)
-    {
-        float pitch = Mathf.Min(CardRows.Pitch, (to - from) / Mathf.Max(count - 1, 1));
-        for (int i = 0; i < count; i++)
-        {
-            Places.Add(new Vector2(LeftAt(row) + SmallCard.Size.X / 2f + from + i * pitch, row));
-        }
-    }
-
     private static float Towards(float x, float row) => TableView.Towards(x, Top - _crowd.View.Y / 2f, row);
 
-    private static float LeftAt(float row) => Towards(Left, row);
+    /// <summary>The middle of a card in the column that has its left side here at the far edge.</summary>
+    private static float PlaceAt(float left, float row) => Towards(left + SmallCard.Size.X / 2f, row);
+
+    private static float LeftAt(float row) => PlaceAt(Left, row);
 
     private static float RightAt(float row)
     {
         if (!_crowd.IsFight)
         {
-            return Towards(RightAtMap, row);
+            return PlaceAt(RightAtMap - SmallCard.Size.X, row);
         }
         float height = CardRows.HeightAt(row);
         float right = row - height < Top - _crowd.View.Y / 2f ? RightInFight : RightOfNearRows;
@@ -289,7 +287,7 @@ internal static class FarSide
                 right = Mathf.Min(right, creature.Position.X - CreatureGap);
             }
         }
-        return right;
+        return right - SmallCard.Size.X / 2f;
     }
 
     /// <summary>Looks where creatures stand whenever some come or go. They also move while they fight.</summary>

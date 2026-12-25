@@ -9,7 +9,7 @@ internal static class Backdrop
     private static readonly Vector2 Size = new(3200f, 1600f);
 
     // The sides of the table of a run.
-    private const float LeftSide = -1110f;
+    private const float LeftSide = -1170f;
     private const float RightSide = TablePan.Station + 1020f;
 
     /// <summary>Makes a table that of a run, with a second half: <see cref="TablePan"/>.</summary>

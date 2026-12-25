@@ -23,11 +23,11 @@ internal sealed class RelicPile
     private const float Thickness = 9f;
     private const int Layers = 3;
 
-    // Where the relics are spread out, in stage pixels.
+    // Where the relics are spread out, in stage pixels: the rows, and the middle of the first and the last card.
     private const float FirstRow = -250f;
     private const float LastRow = 330f;
-    private const float Left = -400f;
-    private const float Right = 560f;
+    private const float Left = -354f;
+    private const float Right = 514f;
 
     private static readonly Vector2[] IconPlaces = [new(27f, 28f), new(65f, 34f), new(42f, 58f)];
     private static readonly Color Slate = new("8fa6a3");

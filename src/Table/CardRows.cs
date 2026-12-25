@@ -5,13 +5,15 @@ using Godot;
 namespace CsUi;
 
 /// <summary>
-/// Places for small cards in rows on the table, in stage pixels. Cards always keep their size. When there is not enough
-/// room, every row first covers the names of the row behind it, and then the cards of a row cover each other, so that
-/// their pictures stay visible.
+/// Places for small cards in rows on the table, in stage pixels. Cards always keep their size, but the columns run away
+/// from the player like all lines on the table, so they are a little wider in near rows. When there is not enough room,
+/// every row first covers the names of the row behind it, and then the cards of a row cover each other, so that their
+/// pictures stay visible.
 /// </summary>
 internal static class CardRows
 {
-    public const float Pitch = 97f;
+    /// <summary>From one card to the next one, at the far edge of the table.</summary>
+    public const float Pitch = 95f;
 
     /// <summary>The least that is visible of a card, from its left side.</summary>
     public const float MinPitch = 58f;
@@ -23,8 +25,8 @@ internal static class CardRows
     private const float PrintHeight = 88f;
 
     /// <summary>
-    /// Where rows can be. The sides are those of the first and the last card, for the middle of a row. The first row can
-    /// begin further to the right, next to other cards whose names are not covered.
+    /// Where rows can be. The sides are the middle of the first card and the furthest one of the last card. The first row
+    /// can begin further to the right, next to other cards whose names are not covered.
     /// </summary>
     public readonly record struct Region(
         float FirstRow, float Limit, Func<float, float> Left, Func<float, float> Right, float? FirstLeft = null);
@@ -32,6 +34,9 @@ internal static class CardRows
     public static float HeightAt(float row) => SmallCard.Size.Y * TableView.FlatnessAt(row);
 
     public static float Next(float row) => row + HeightAt(row) + Gap;
+
+    /// <summary>How far apart cards are in a row, from their distance at the far edge.</summary>
+    public static float PitchAt(float row, float pitch) => TableView.Towards(pitch, TableView.FarEdge, row);
 
     /// <summary>Adds places for some cards. Returns false and adds nothing if there is no room for them.</summary>
     public static bool Lay(List<Vector2> places, int count, Region region, float minPitch = MinPitch)
@@ -57,8 +62,9 @@ internal static class CardRows
         float? left = region.FirstLeft;
         while (row + HeightAt(row) / 2f <= region.Limit)
         {
-            float end = region.Right(row) - SmallCard.Size.X / 2f;
-            for (float x = (left ?? region.Left(row)) + SmallCard.Size.X / 2f; x <= end; x += pitch)
+            float end = region.Right(row);
+            float step = PitchAt(row, pitch);
+            for (float x = left ?? region.Left(row); x <= end; x += step)
             {
                 if (places.Count - first == count)
                 {
