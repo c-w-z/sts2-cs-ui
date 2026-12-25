@@ -145,47 +145,13 @@ internal static class CardTables
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen._Ready))]
-    private static void AfterReward(NCardRewardSelectionScreen __instance, Control ____ui, Control ____cardRow)
-    {
-        CardSpread.LayOffer(__instance, ____ui, ____cardRow);
+    private static void AfterReward(NCardRewardSelectionScreen __instance) =>
         PrintHint(__instance.GetNode<Label>("%InspectPrompt/Label"));
-    }
-
-    // Rerolls replace the cards.
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen.RefreshOptions))]
-    private static void BeforeRewardOptions(NCardRewardSelectionScreen __instance) => CardSpread.FindOffer(__instance)?.Forget();
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen.RefreshOptions))]
-    private static void AfterRewardOptions(NCardRewardSelectionScreen __instance, Control ____cardRow, Tween? ____cardTween)
-    {
-        StopTween(____cardRow, ____cardTween);
-        CardSpread.FindOffer(__instance)?.Remember();
-    }
-
-    /// <summary>The cards already lie on the table when it slides to them.</summary>
-    private static void StopTween(Control row, Tween? tween)
-    {
-        tween?.Kill();
-        foreach (CanvasItem card in row.GetChildren().OfType<CanvasItem>())
-        {
-            card.Modulate = Colors.White;
-        }
-    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NChooseACardSelectionScreen), nameof(NChooseACardSelectionScreen._Ready))]
-    private static void AfterChoice(NChooseACardSelectionScreen __instance, Control ____cardRow, Tween? ____cardTween)
-    {
-        StopTween(____cardRow, ____cardTween);
-        CardSpread.LayOffer(__instance, __instance, ____cardRow);
+    private static void AfterChoice(NChooseACardSelectionScreen __instance) =>
         PrintHint(__instance.GetNode<Label>("%InspectPrompt/HBoxContainer/Label"));
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NChooseABundleSelectionScreen), nameof(NChooseABundleSelectionScreen._Ready))]
-    private static void AfterBundles(NChooseABundleSelectionScreen __instance) => CardSpread.LayOffer(__instance, __instance);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCardRewardAlternativeButton), nameof(NCardRewardAlternativeButton._Ready))]

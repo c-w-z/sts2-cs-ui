@@ -178,7 +178,7 @@ internal static class InspectSheets
     }
 }
 
-/// <summary>Relics to choose from lie on the table as small cards.</summary>
+/// <summary>Relics to choose from are small cards that are held up.</summary>
 [HarmonyPatch]
 internal static class RelicChoice
 {
@@ -192,7 +192,6 @@ internal static class RelicChoice
     [HarmonyPatch(typeof(NChooseARelicSelection), nameof(NChooseARelicSelection._Ready))]
     private static void AfterReady(NChooseARelicSelection __instance, Control ____relicRow, NCommonBanner ____banner)
     {
-        CardSpread.LayOffer(__instance, __instance);
         foreach (Node child in ____relicRow.GetChildren())
         {
             if (child is NRelicBasicHolder holder)

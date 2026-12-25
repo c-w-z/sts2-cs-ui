@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
 namespace CsUi;
@@ -29,9 +30,22 @@ internal static class FarSide
     private const float NearRowsStart = -285f;
     private const float LastRow = 205f;
 
+    // How much darker everything gets behind a few things to choose from, and how fast.
+    private const float Shade = 0.66f;
+    private const float ShadeSpeed = 3.5f;
+
+    // The color of the vanilla backstop.
+    private const float BackstopAlpha = 0.85f;
+
+    // What vanilla draws in front of the backstop.
+    private static readonly NodePath[] InFront =
+        ["TopBar", "RelicInventory", "CsUiGold", "CsUiPlayer", "MultiplayerPlayerContainer"];
+
     private static readonly float[] Scales = [1f, 0.84f, 0.7f, 0.58f];
     private static readonly List<Vector2> Places = new();
 
+    private static float _shade;
+    private static float _backstop;
     private static int _belongings;
     private static Vector2 _view;
 
@@ -48,6 +62,7 @@ internal static class FarSide
     private static void AfterReady(NRelicInventory __instance)
     {
         IsOnTable = false;
+        (_shade, _backstop) = (0f, 1f);
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
@@ -69,14 +84,17 @@ internal static class FarSide
         TablePan.Update(ui, delta);
         CardSpread.Update();
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
-        // The window with the rewards stands on the table.
-        bool isReward = ActiveScreenContext.Instance.GetCurrentScreen() is NRewardsScreen;
-        bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isReward) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
+        // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
+        object? screen = ActiveScreenContext.Instance.GetCurrentScreen();
+        Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
+            or NChooseARelicSelection ? (Control)screen : null;
+        bool isInFront = screen is NRewardsScreen || offer != null;
+        bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
             || isRoom
             || CardSpread.IsShown
             || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
-                && (isReward || ActiveScreenContext.Instance.IsCurrent(room)));
+                && (isInFront || ActiveScreenContext.Instance.IsCurrent(room)));
         if (isOnTable)
         {
             Measure(ui.GetViewportRect().Size, 1 + ui.TopBar.PotionContainer.Holders.Count, ui.RelicInventory.RelicNodes.Count);
@@ -84,13 +102,12 @@ internal static class FarSide
         if (isOnTable != IsOnTable)
         {
             IsOnTable = isOnTable;
-            // Screens in front of the table do not darken it.
-            ui.Overlays.GetNode<CanvasItem>("OverlayBackstop").SelfModulate = isOnTable ? Colors.Transparent : Colors.White;
             gold.SetOnTable(isOnTable);
             RelicCards.SetOnTable(ui.RelicInventory, isOnTable);
             PotionCards.SetOnTable(ui.TopBar, isOnTable);
             things.SetOnTable(isOnTable);
         }
+        Darken(ui, offer, delta);
         if (isOnTable)
         {
             gold.Update(delta);
@@ -101,6 +118,34 @@ internal static class FarSide
             if (NPlayerHand.Instance == null)
             {
                 CardSlots.Update(delta);
+            }
+        }
+    }
+
+    /// <summary>Screens in front of the table do not darken it, except for those with a few things to choose from.</summary>
+    private static void Darken(NGlobalUi ui, Control? offer, float delta)
+    {
+        bool isPeeking = offer?.GetNodeOrNull<NPeekButton>("%PeekButton") is { IsPeeking: true };
+        if (isPeeking)
+        {
+            CardSpread.CoverPiles(offer!);
+        }
+        float shade = !IsOnTable ? 0f
+            : Mathf.MoveToward(_shade, offer != null && !isPeeking ? Shade : 0f, delta * ShadeSpeed);
+        float backstop = IsOnTable ? shade / BackstopAlpha : 1f;
+        if (backstop != _backstop)
+        {
+            _backstop = backstop;
+            ui.Overlays.GetNode<CanvasItem>("OverlayBackstop").SelfModulate = new Color(1f, 1f, 1f, backstop);
+        }
+        if (shade != _shade)
+        {
+            _shade = shade;
+            foreach (NodePath path in InFront)
+            {
+                // Vanilla fades the list of the other players.
+                CanvasItem part = ui.GetNode<CanvasItem>(path);
+                part.Modulate = new Color(1f - shade, 1f - shade, 1f - shade, part.Modulate.A);
             }
         }
     }
@@ -153,6 +198,21 @@ internal static class FarSide
 
     private static float HeightAt(float scale) =>
         SmallCard.Size.Y * scale * TableView.FlatnessAt(Top - _view.Y / 2f);
+
+    /// <summary>The screen row below the last card between two columns of the screen, or 0.</summary>
+    public static float BottomBetween(float left, float right)
+    {
+        float halfWidth = SmallCard.Size.X * Scale / 2f;
+        float bottom = 0f;
+        foreach (Vector2 place in Places)
+        {
+            if (place.X + halfWidth > left && place.X - halfWidth < right)
+            {
+                bottom = Mathf.Max(bottom, place.Y + HeightAt(Scale) / 2f);
+            }
+        }
+        return bottom;
+    }
 
     /// <summary>Where the gold (0) and the potions lie.</summary>
     public static Vector2 PlaceOfBelonging(int index) => Places[Mathf.Min(index, Places.Count - 1)];

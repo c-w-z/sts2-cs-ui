@@ -18,8 +18,8 @@ namespace CsUi;
 
 /// <summary>
 /// Opens and closes the screens that lay cards on the table: the deck, the piles, and everything where the player
-/// chooses cards. Where the table of the run is on the screen, the cards lie on its right half, and it slides there and
-/// back.
+/// chooses from many cards. Where the table of the run is on the screen, the cards lie on its right half, and it slides
+/// there and back.
 /// </summary>
 [HarmonyPatch]
 internal static class CardSpread
@@ -36,10 +36,10 @@ internal static class CardSpread
         AccessTools.FieldRefAccess<NCardPileScreen, string[]>("_closeHotkeys");
 
     // The last one is on the screen. The player can look at the deck while choosing cards.
-    private static readonly List<LaidCards> Open = new();
-    private static LaidCards? _leaving;
+    private static readonly List<Spread> Open = new();
+    private static Spread? _leaving;
 
-    private static LaidCards? Current => Open.Count > 0 ? Open[^1] : null;
+    private static Spread? Current => Open.Count > 0 ? Open[^1] : null;
 
     /// <summary>Whether cards on the right half are on the screen, and not covered by the map.</summary>
     public static bool IsOpen => Current is { IsSliding: true, IsAlive: true, Screen.Visible: true };
@@ -72,29 +72,11 @@ internal static class CardSpread
         return spread;
     }
 
-    /// <summary>For screens that offer a few things. The cards of a row lie on the table.</summary>
-    public static void LayOffer(Control screen, Control ui, Control? row = null)
-    {
-        CardOffer offer = new()
-        {
-            Screen = screen,
-            Row = row,
-            IsSliding = FarSide.IsOnTable,
-            Controls = [.. ControlsIn(ui, row)],
-            Peek = screen.GetNodeOrNull<NPeekButton>("%PeekButton"),
-        };
-        if (row != null)
-        {
-            offer.Remember();
-        }
-        Add(offer, ui);
-    }
-
-    private static IEnumerable<CanvasItem> ControlsIn(Control ui, Control? cards) =>
+    private static IEnumerable<CanvasItem> ControlsIn(Control ui, Control cards) =>
         ui.GetChildren().OfType<CanvasItem>()
             .Where(part => part != cards && part is not (NPeekButton or NCombatPilesContainer));
 
-    private static void Add(LaidCards cards, Control surface)
+    private static void Add(Spread cards, Control surface)
     {
         Finish();
         Open.RemoveAll(old => !old.IsAlive);
@@ -112,20 +94,18 @@ internal static class CardSpread
 
     public static Spread? Find(NCardGrid grid)
     {
-        foreach (LaidCards cards in Open)
+        foreach (Spread spread in Open)
         {
-            if (cards is Spread spread && spread.Grid == grid)
+            if (spread.Grid == grid)
             {
                 return spread;
             }
         }
-        return _leaving is Spread leaving && leaving.Grid == grid ? leaving : null;
+        return _leaving?.Grid == grid ? _leaving : null;
     }
 
     /// <summary>The cards that a card can be picked up from.</summary>
-    public static LaidCards? Find(NCardHolder holder) => Current is { } cards && cards.Owns(holder) ? cards : null;
-
-    public static CardOffer? FindOffer(Control screen) => Current is CardOffer offer && offer.Screen == screen ? offer : null;
+    public static Spread? Find(NCardHolder holder) => Current is { } cards && cards.Owns(holder) ? cards : null;
 
     /// <summary>Does what the button that leads back to the left half does.</summary>
     public static void Leave()
@@ -171,10 +151,6 @@ internal static class CardSpread
                 Fade(cards);
                 LetPointerIn(cards);
             }
-            if (cards is CardOffer)
-            {
-                cards.Place();
-            }
             if (cards.IsPeeking)
             {
                 CoverPiles(cards.Screen);
@@ -194,7 +170,7 @@ internal static class CardSpread
     }
 
     /// <summary>Cards that slide past the pointer are not picked up.</summary>
-    private static void LetPointerIn(LaidCards cards)
+    private static void LetPointerIn(Spread cards)
     {
         Control.MouseBehaviorRecursiveEnum behavior = TableView.Pan < ArrivedAt && !cards.IsPeeking
             ? Control.MouseBehaviorRecursiveEnum.Disabled
@@ -217,7 +193,7 @@ internal static class CardSpread
         cards.Screen.GetViewport().UpdateMouseCursorState();
     }
 
-    private static void Fade(LaidCards cards)
+    private static void Fade(Spread cards)
     {
         float shown = Mathf.Clamp(TableView.Pan / TablePan.Station * 2f - 1f, 0f, 1f);
         if (shown == cards.Shown)
@@ -235,7 +211,7 @@ internal static class CardSpread
     }
 
     /// <summary>While the player looks at the fight, these screens show piles of their own in front of those of the fight.</summary>
-    private static void CoverPiles(Control screen)
+    public static void CoverPiles(Control screen)
     {
         if (NCombatRoom.Instance?.Ui is { } fight
             && screen.GetNodeOrNull<NCombatPilesContainer>("%CombatPiles") is { } piles)
@@ -266,10 +242,6 @@ internal static class CardSpread
             AccessTools.Method(typeof(NCardsViewScreen), nameof(NCardsViewScreen.AfterCapstoneClosed)),
             AccessTools.Method(typeof(NCardPileScreen), nameof(NCardPileScreen.AfterCapstoneClosed)),
             AccessTools.Method(typeof(NCardGridSelectionScreen), nameof(NCardGridSelectionScreen.AfterOverlayClosed)),
-            AccessTools.Method(typeof(NCardRewardSelectionScreen), nameof(NCardRewardSelectionScreen.AfterOverlayClosed)),
-            AccessTools.Method(typeof(NChooseACardSelectionScreen), nameof(NChooseACardSelectionScreen.AfterOverlayClosed)),
-            AccessTools.Method(typeof(NChooseABundleSelectionScreen), nameof(NChooseABundleSelectionScreen.AfterOverlayClosed)),
-            AccessTools.Method(typeof(NChooseARelicSelection), nameof(NChooseARelicSelection.AfterOverlayClosed)),
         ];
 
         /// <summary>Vanilla removes the screen at once. Here its cards stay on the table until it has moved back.</summary>
@@ -280,7 +252,7 @@ internal static class CardSpread
             {
                 return true;
             }
-            LaidCards cards = Open[index];
+            Spread cards = Open[index];
             Open.RemoveAt(index);
             if (!cards.IsSliding || TableView.Pan < GoneAt)
             {

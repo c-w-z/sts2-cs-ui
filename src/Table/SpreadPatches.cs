@@ -163,7 +163,7 @@ internal static class SpreadPatches
     {
         if (CardSpread.Find(holder)?.Held == holder)
         {
-            LaidCards.ResetHitbox((NGridCardHolder)holder);
+            Spread.ResetHitbox((NGridCardHolder)holder);
         }
     }
 
