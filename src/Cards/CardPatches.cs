@@ -68,6 +68,9 @@ internal static class CardPatches
     private static readonly Color DarkSheen = new("3a2d47");
     private static readonly Color CurseFoot = new("8d7fa3");
 
+    // Other mods use Priority.Last for the same methods.
+    private const int AfterOthers = Priority.Last - 100;
+
     // Materials are shared between cards so they still batch.
     private static readonly Dictionary<(CardRarity Rarity, Color Foot, int Mark), ShaderMaterial> Frames = new();
     private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
@@ -129,7 +132,7 @@ internal static class CardPatches
 
     // Runs after other mods, so that a face replaced during Reload() is already in place.
     [HarmonyPostfix]
-    [HarmonyPriority(Priority.Last)]
+    [HarmonyPriority(AfterOthers)]
     [HarmonyPatch("Reload")]
     private static void AfterReload(NCard __instance)
     {
@@ -140,12 +143,21 @@ internal static class CardPatches
     }
 
     [HarmonyPostfix]
+    [HarmonyPriority(AfterOthers)]
     [HarmonyPatch("UpdatePortrait")]
-    private static void AfterUpdatePortrait(NCard __instance, TextureRect ____frame)
+    private static void AfterUpdatePortrait(NCard __instance) => RestorePaper(__instance);
+
+    // RitsuLib puts the frames of cards from other mods back after this one as well.
+    [HarmonyPostfix]
+    [HarmonyPriority(AfterOthers)]
+    [HarmonyPatch("ReloadOverlay")]
+    private static void AfterReloadOverlay(NCard __instance) => RestorePaper(__instance);
+
+    private static void RestorePaper(NCard card)
     {
-        if (WantsPaper(__instance))
+        if (IsPaper(card) && WantsPaper(card))
         {
-            ____frame.Texture = Skin.BlankCard;
+            PrintPaper(card);
         }
     }
 
@@ -163,7 +175,7 @@ internal static class CardPatches
         card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
 
     private static bool IsPaper(NCard card) =>
-        card.GetNode<TextureRect>("%EnergyIcon").Material == Skin.CostPill;
+        card.GetNode<MegaLabel>("%TitleLabel").MaxFontSize != Vanilla.TitleSize;
 
     private static void SyncLayout(NCard card)
     {
@@ -221,8 +233,6 @@ internal static class CardPatches
         SetOutline(card.GetNode<Label>("%EnergyLabel"), layout.CostOutline, layout.ShadowColor);
         TextureRect energyIcon = card.GetNode<TextureRect>("%EnergyIcon");
         energyIcon.Position = layout.Cost;
-        energyIcon.Texture = paper ? Skin.BlankSquare : model.EnergyIcon;
-        energyIcon.Material = paper ? Skin.CostPill : null;
         energyIcon.Scale = Vector2.One * layout.CostScale;
         Control starIcon = card.GetNode<Control>("%StarIcon");
         starIcon.Position = layout.Star;
@@ -234,7 +244,6 @@ internal static class CardPatches
         // Paper cards print the type straight onto the band at the foot.
         NinePatchRect typePlaque = card.GetNode<NinePatchRect>("%TypePlaque");
         typePlaque.Position = typePlaque.Position with { Y = layout.PlaqueY };
-        typePlaque.Material = null;
         typePlaque.Modulate = layout.HasText ? Colors.White : Colors.Transparent;
         typePlaque.SelfModulate = paper ? Colors.Transparent : PrintColor(model.Type);
 
@@ -252,20 +261,34 @@ internal static class CardPatches
 
         if (!paper)
         {
+            energyIcon.Texture = model.EnergyIcon;
+            energyIcon.Material = null;
+            typePlaque.Material = null;
             return;
         }
-        TextureRect frame = card.GetNode<TextureRect>("%Frame");
-        frame.Texture = Skin.BlankCard;
-        int mark = layout.HasText || card.Visibility != ModelVisibility.Visible ? 0 : model.Type switch
-        {
-            CardType.Attack => 1, CardType.Skill => 2, CardType.Power => 3, _ => 0
-        };
-        frame.Material = FrameFor(model.Rarity, FootColor(model), mark);
+        PrintPaper(card);
         if (card.Visibility == ModelVisibility.Visible)
         {
             TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
             portrait.Material = PortraitFor(PrintColor(portrait.Texture, model.Type));
         }
+    }
+
+    /// <summary>The textures and materials that vanilla and other mods set again whenever a card changes.</summary>
+    private static void PrintPaper(NCard card)
+    {
+        CardModel model = card.Model!;
+        TextureRect frame = card.GetNode<TextureRect>("%Frame");
+        frame.Texture = Skin.BlankCard;
+        int mark = !SmallCards.Contains(card) || card.Visibility != ModelVisibility.Visible ? 0 : model.Type switch
+        {
+            CardType.Attack => 1, CardType.Skill => 2, CardType.Power => 3, _ => 0
+        };
+        frame.Material = FrameFor(model.Rarity, FootColor(model), mark);
+        TextureRect energyIcon = card.GetNode<TextureRect>("%EnergyIcon");
+        energyIcon.Texture = Skin.BlankSquare;
+        energyIcon.Material = Skin.CostPill;
+        card.GetNode<CanvasItem>("%TypePlaque").Material = null;
     }
 
     private static void SetOutline(Label label, int size, Color shadow)
