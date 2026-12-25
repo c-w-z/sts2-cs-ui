@@ -30,6 +30,11 @@ internal static class CustomRunTable
     private const float CardsBottom = 958f;
     private const float RowWidth = 860f;
 
+    // A strip that scrolls has arrows at its ends, which stay clear of the button that leads back.
+    private const float StripMiddle = 538f;
+    private const float StripScale = 0.84f;
+    private const float StripGap = 10f;
+
     // Without other players the window is low, and everything on the left moves up to the middle.
     private const float AloneShift = -122f;
 
@@ -95,12 +100,25 @@ internal static class CustomRunTable
         cards.OffsetTop = -cards.Size.Y;
         cards.OffsetBottom = 0f;
         CharacterRow.Fit(cards, RowWidth);
+        cards.TreeEntered += () => Callable.From(PlaceStrip).CallDeferred();
 
         Control players = left.GetNode<Control>("%RemotePlayerContainer");
         players.Position = new Vector2(LeftMiddle - players.Size.X / 2f, PlayersTop);
         players.Size = new Vector2(players.Size.X, PlayersHeight);
         players.VisibilityChanged += Place;
         Place();
+
+        void PlaceStrip()
+        {
+            if (!GodotObject.IsInstanceValid(cards) || CharacterRow.StripOf(cards) == null)
+            {
+                return;
+            }
+            // The strip and its arrows are placed around the middle of the row.
+            row.PivotOffset = row.Size / 2f;
+            row.Scale = Vector2.One * StripScale;
+            row.Position = new Vector2(StripMiddle, CardsBottom + StripGap * StripScale) - row.Size / 2f;
+        }
 
         void Place()
         {

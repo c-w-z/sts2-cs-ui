@@ -4,6 +4,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 
@@ -265,11 +266,27 @@ internal static class CharacterCards
     }
 }
 
-/// <summary>A row of characters that becomes smaller when other mods add more than there is room for.</summary>
+/// <summary>
+/// A row of characters that becomes smaller when other mods add more than there is room for. BaseLib and RitsuLib put
+/// long rows into a strip that scrolls instead.
+/// </summary>
+[HarmonyPatch]
 internal static class CharacterRow
 {
     // Room for the card that is held up.
     private const int Gap = 26;
+
+    // How far the card that is held up reaches over the edges of a strip.
+    private const float Beside = 28f;
+    private const float Above = 64f;
+    private const float Below = 30f;
+
+    private const float ArrowSize = 72f;
+    private const string ArrowName = "RitsuScroll";
+    private static readonly StringName WideStrip = "CsUiWide";
+
+    /// <summary>The strip that another mod has put a row into.</summary>
+    public static Control? StripOf(Container row) => row.GetParent() is Control { ClipContents: true } strip ? strip : null;
 
     /// <summary>Keeps the row centered on its lower edge and inside a width.</summary>
     public static void Fit(Container row, float width)
@@ -277,12 +294,63 @@ internal static class CharacterRow
         row.AddThemeConstantOverride("separation", Gap);
         row.GrowHorizontal = Control.GrowDirection.Both;
         row.Resized += Place;
+        // The mods move the row while the screen gets ready.
+        row.TreeEntered += () => Callable.From(Place).CallDeferred();
         Place();
 
         void Place()
         {
+            if (!GodotObject.IsInstanceValid(row))
+            {
+                return;
+            }
+            if (StripOf(row) is { } strip)
+            {
+                row.GrowHorizontal = Control.GrowDirection.End;
+                row.Scale = Vector2.One;
+                Widen(strip);
+                return;
+            }
             row.PivotOffset = new Vector2(row.Size.X / 2f, row.Size.Y);
             row.Scale = Vector2.One * Mathf.Min(1f, width / row.Size.X);
         }
+    }
+
+    /// <summary>A strip is as high as the buttons, and would cut off the card that is held up.</summary>
+    private static void Widen(Control strip)
+    {
+        if (strip.HasMeta(WideStrip))
+        {
+            return;
+        }
+        strip.SetMeta(WideStrip, true);
+        // Godot resets the clipped area whenever it redraws the control.
+        strip.Draw += () => RenderingServer.CanvasItemSetCustomRect(
+            strip.GetCanvasItem(), true, new Rect2(Vector2.Zero, strip.Size).GrowIndividual(Beside, Above, Beside, Below));
+        strip.QueueRedraw();
+    }
+
+    /// <summary>RitsuLib stretches the image of its arrows all the time, so the sign is on a child.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NGoldArrowButton), nameof(NGoldArrowButton._Ready))]
+    private static void BeforeArrow(NGoldArrowButton __instance)
+    {
+        string name = __instance.Name;
+        if (!name.StartsWith(ArrowName, StringComparison.Ordinal))
+        {
+            return;
+        }
+        TextureRect image = __instance.GetNode<TextureRect>("TextureRect");
+        image.SelfModulate = Colors.Transparent;
+        TextureRect sign = new()
+        {
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        PaperGlyph.Print(sign, name.EndsWith("Left", StringComparison.Ordinal) ? PaperGlyph.Sign.Left : PaperGlyph.Sign.Right);
+        image.AddChild(sign);
+        sign.SetAnchorsPreset(Control.LayoutPreset.Center);
+        sign.OffsetLeft = sign.OffsetTop = -ArrowSize / 2f;
+        sign.OffsetRight = sign.OffsetBottom = ArrowSize / 2f;
     }
 }

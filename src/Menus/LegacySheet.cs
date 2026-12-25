@@ -36,7 +36,8 @@ internal static class LegacySheet
 
     private const float RowDrop = 14f;
     private const float RowWidth = 1800f;
-    private const float TrayTop = -72f;
+    private const float TrayTop = -112f;
+    private const float TrayOverhang = 20f;
     private const float PlayersBottom = 200f;
     private const float PlayersRight = 1500f;
 
@@ -71,7 +72,7 @@ internal static class LegacySheet
         WriteSheet(screen.GetNode<Control>("InfoPanel"));
 
         Control row = screen.GetNode<Control>("CharSelectButtons");
-        LayTray(row);
+        LayTray(screen, row);
         HBoxContainer buttons = row.GetNode<HBoxContainer>("ButtonContainer");
         buttons.OffsetTop += RowDrop;
         buttons.OffsetBottom += RowDrop;
@@ -191,15 +192,21 @@ internal static class LegacySheet
         number.VerticalAlignment = VerticalAlignment.Center;
     }
 
-    /// <summary>The dark tray below the hand of cards, over the whole width of the window.</summary>
-    private static void LayTray(Control row)
+    /// <summary>
+    /// The dark tray below the hand of cards, over the whole width of the window. It is not in the row, because other mods
+    /// replace the parent of the buttons.
+    /// </summary>
+    private static void LayTray(Control screen, Control row)
     {
         Panel tray = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         tray.AddThemeStyleboxOverride("panel", Backdrop.MakePanel());
-        row.AddChild(tray);
-        row.MoveChild(tray, 0);
-        tray.Position = new Vector2(-1700f, TrayTop);
-        tray.Size = new Vector2(3440f, 40f - TrayTop + 60f);
+        screen.AddChild(tray);
+        screen.MoveChild(tray, row.GetIndex());
+        tray.SetAnchorsPreset(Control.LayoutPreset.BottomWide);
+        tray.OffsetLeft = -TrayOverhang;
+        tray.OffsetRight = TrayOverhang;
+        tray.OffsetTop = TrayTop;
+        tray.OffsetBottom = TrayOverhang;
     }
 
     private static void PrintActs(Control screen)
