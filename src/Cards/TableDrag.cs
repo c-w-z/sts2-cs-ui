@@ -92,7 +92,7 @@ internal abstract class TableDrag
     /// <summary>Whether the creature keeps its focus although the pointer left its body.</summary>
     public bool Keeps(NCreature creature)
     {
-        if (_isReleasing || !IsTargeting || !IsAlive(creature) || !NTargetManager.Instance.IsInSelection
+        if (_isReleasing || !IsTargeting || !Dragged.IsInsideTree() || !IsAlive(creature) || !NTargetManager.Instance.IsInSelection
             || Hovered != creature || !CardSlots.AreaOf(creature).HasPoint(Pointer))
         {
             return false;

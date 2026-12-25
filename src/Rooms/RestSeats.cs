@@ -136,15 +136,15 @@ internal sealed class RestSeat
         _place = place;
         _tileOffset = isMe ? OwnTileOffset : TileOffset;
         _things = character.GetNode<Control>("ControlRoot");
-        foreach (CanvasItem part in character.GetChildren().OfType<CanvasItem>().Where(part => part != _things))
+        // RitsuLib puts the painting of a character next to its hitbox.
+        foreach (CanvasItem part in character.GetChildren().Concat(_things.GetChildren()).OfType<CanvasItem>())
         {
-            part.Visible = false;
+            part.Visible = part == _things || part == character.Hitbox;
         }
         character.Position = Vector2.Zero;
         // Effects keep their size, but what is on the table does not scale with the character.
         _things.Position = Vector2.Zero;
         _things.Scale = Vector2.One / character.GetGlobalTransform().Scale;
-        _things.GetNode<CanvasItem>("%SelectionReticle").Visible = false;
         _hitbox = character.Hitbox;
         _hitbox.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
 

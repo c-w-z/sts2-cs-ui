@@ -51,6 +51,7 @@ internal static class PlayerEntrance
         _room = __instance;
         Move(start);
         Action draw = Draw;
+        bool isOver = false;
         RenderingServer.FramePreDraw += draw;
         __instance.TreeExiting += Stop;
 
@@ -62,6 +63,11 @@ internal static class PlayerEntrance
 
         void Stop()
         {
+            if (isOver)
+            {
+                return;
+            }
+            isOver = true;
             if (_room == __instance)
             {
                 Move(Vector2.Zero);

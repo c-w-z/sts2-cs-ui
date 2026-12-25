@@ -104,7 +104,8 @@ internal static class CardSlots
             TargetType.AnyEnemy or TargetType.AnyAlly or TargetType.AnyPlayer => card.CurrentTarget,
             TargetType.Self or TargetType.None => card.Owner.Creature,
             TargetType.Osty => card.Owner.Osty,
-            _ => null,
+            // Mods add targets such as their own summons.
+            _ => card.TargetType.IsSingleTarget() ? card.CurrentTarget : null,
         };
         return creature == null ? null : NCombatRoom.Instance?.GetCreatureNode(creature);
     }
@@ -130,7 +131,7 @@ internal static class CardSlots
     public static Rect2 BodyOf(NCreature creature)
     {
         Rect2 body = creature.Hitbox.GetGlobalRect();
-        return creature.Entity.Side == CombatSide.Enemy
+        return creature.Entity.Side == CombatSide.Enemy || creature.IntentContainer.GetChildCount() > 0
             ? body.Expand(new Vector2(body.Position.X, creature.IntentContainer.GlobalPosition.Y - IntentHeight))
             : body;
     }

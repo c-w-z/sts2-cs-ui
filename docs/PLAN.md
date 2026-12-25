@@ -7,7 +7,7 @@
 | 内容 | 状态 | 文件 |
 | --- | --- | --- |
 | 战斗画面 | 完成 | `CameraPatches`、`TablePatch`、`CreatureBases`、`CardSlots`、`HandOnTable`、`PileBlocks`、`CardTravel`、`FarSide` 等 |
-| 说明框 | 完成 | `PaperTips` |
+| 说明框 | 完成 | `PaperTips`、`TipStack` |
 | 药水菜单 | 完成 | `PotionMenu` |
 | 前进、返回、确认、跳过按钮 | 完成 | `PaperButton` |
 | 背景、面板、立着的小卡 | 完成 | `Backdrop`、`SmallCard.MakeUpright` |
@@ -84,7 +84,7 @@
 ## 没有验证过
 
 - 真实连线的多人联机。只检查过放进假队友时的画面
-- 和玩家的全部 mod 同时运行
+- 和玩家的全部 mod 一起玩完整的一局。只检查过休息处和一场战斗
 - 侵蚀者（Morimens）：第二能量用的是原版的星星计数器，应该和储君一样变成小卡，但没有载入这个 mod 检查过
 - 1920×1080 以外的分辨率
 
@@ -136,6 +136,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战，`rules=7` modifier |
 | `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
+| `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物 |
 | `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |
 | `Events` | `only=<类名,…>` 指定事件，`pages=1` 点进下一页，`lang=deu` 换语言，`relics=25`、`view=1680x1260` 检查拥挤和窄屏，`more=1` 扣血、牌组、地图和从事件开战 |
 | 其他 | 参数见 `kit/regress.py` |

@@ -58,6 +58,12 @@
 - 粗体统一用 `ApplyLocaleFontSubstitution(FontType.Bold, …)`，中文会变成思源宋体
 - 文字不得溢出、重叠或小到看不清。长标题、长描述、大数字都要试
 
+## 说明框
+
+- 说明框的位置由原版和其他 mod 决定，`BaseLib` 和 `RitsuLib` 也沿用原版的做法。`TipStack` 在同一帧的最后统一整理，不要在各个页面里另外处理
+- 一列放得下就留在原处；放不下时用小一号的字，分成高度均匀、上端对齐的几列，放到不遮住说明对象的一侧
+- 贴着屏幕下沿的东西，说明放在上面：`TipPlace.Above`
+
 ## 立体感
 
 - 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
@@ -105,6 +111,8 @@
 - 原版很短的方法可能被内联，patch 不会执行；要在调用它的方法里处理
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
 - 卡面的贴图和材质会被原版和其他 mod 反复设回去（`RitsuLib` 在每次 `UpdatePortrait`、`ReloadOverlay` 之后），要在 `CardPatches.PrintPaper` 里设置，并且排在它们后面（`AfterOthers`）
+- 其他 mod 的东西不能假设齐全：图片可能载入失败（`MainColor.Of` 接受 null），两种状态可能共用一张图，自己生成的场景里子节点不能用 `%名字` 互相查找，要从场景的根节点找
+- 能被选中的宠物都站在底座上（`CreatureBases`），所以各种召唤物不需要单独适配；会飞的 Wuppy 除外
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
 - `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
 - 注释只写代码看不出来的原因，不写改动历史

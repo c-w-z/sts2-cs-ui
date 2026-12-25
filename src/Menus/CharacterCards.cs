@@ -140,7 +140,8 @@ internal static class CharacterCards
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectButton.LockForAnimation))]
-    private static void AfterLock(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
+    private static void AfterLock(NCharacterSelectButton __instance, TextureRect ____icon) =>
+        Print(__instance, ____icon, looksLocked: true);
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectButton.AnimateUnlock))]
@@ -155,11 +156,12 @@ internal static class CharacterCards
         }
     }
 
-    private static void Print(NCharacterSelectButton button, TextureRect icon)
+    /// <summary>A character looks locked for a moment longer than it is, while it is being unlocked.</summary>
+    private static void Print(NCharacterSelectButton button, TextureRect icon, bool looksLocked = false)
     {
         CharacterModel character = button.Character;
-        // While a character is being unlocked, only the image says that it still looks locked.
-        bool isLocked = icon.Texture == character.CharacterSelectLockedIcon;
+        // Mods may use the same image for both states.
+        bool isLocked = button.IsLocked || looksLocked;
         string name = isLocked
             ? new LocString("main_menu_ui", "CHARACTER_SELECT.locked.title").GetFormattedText()
             : NameOf(character);

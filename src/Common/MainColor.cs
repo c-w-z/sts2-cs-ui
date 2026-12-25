@@ -18,8 +18,13 @@ internal static class MainColor
     private static readonly Dictionary<string, Color> Known = new();
     private static readonly Dictionary<string, Color> Pictures = LoadPictures();
 
-    public static Color Of(Texture2D icon)
+    /// <summary>Neutral if there is no icon, because a picture of another mod could not be loaded.</summary>
+    public static Color Of(Texture2D? icon)
     {
+        if (icon == null)
+        {
+            return Neutral;
+        }
         // Icons that another mod makes at runtime have no path.
         if (icon.ResourcePath.Length == 0)
         {

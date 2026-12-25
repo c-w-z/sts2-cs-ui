@@ -21,6 +21,11 @@ internal static class CreatureBases
     private const float WidthToRadius = 0.42f;
     private const float RadiusPadding = 26f;
 
+    // Summons of mods are small and many. They take the room that others leave.
+    private const float MinSummonRadius = 54f;
+    private const float SmallestSummonRadius = 42f;
+    private const float SummonDisplayScale = 0.76f;
+
     // The part of the width of the disc where the pointer finds the creature. The corners around a disc are not part of it.
     private const float TouchWidth = 0.86f;
 
@@ -55,6 +60,8 @@ internal static class CreatureBases
         /// <summary>Lies over the disc. It is a child of the vanilla hitbox, which gets everything that the pointer does here.</summary>
         public required Control Touch { get; init; }
 
+        public bool IsSummon => Creature.Entity is { PetOwner: not null, Monster: not Osty };
+
         /// <summary>The front of the disc, in the creature's coordinates.</summary>
         public float Front { get; set; }
         public bool IsLeaving { get; set; }
@@ -63,13 +70,12 @@ internal static class CreatureBases
             && GodotObject.IsInstanceValid(Block.Node) && Block.Node.IsInsideTree();
     }
 
-    /// <summary>Only for rooms with a table. Pets stand next to their owner without a base, except for Osty.</summary>
+    /// <summary>Only for rooms with a table. Pets that fly or only accompany their owner have no base.</summary>
     public static void Add(NCombatRoom room, NCreature creature)
     {
         Creature entity = creature.Entity;
         if (Find(creature) != null || TablePatch.TableOf(room) is not { } table
-            || entity.Monster is { IsInteractable: false }
-            || (entity.PetOwner != null && entity.Monster is not Osty))
+            || entity.Monster is Wuppy or { IsInteractable: false })
         {
             return;
         }
@@ -155,23 +161,19 @@ internal static class CreatureBases
             Control body = standing[i].Creature.Hitbox;
             Transform2D toStage = ToStage(standing[i]);
             feet[i] = toStage * new Vector2(body.Position.X + body.Size.X / 2f, 0f);
-            wanted[i] = RadiusFor(body.Size.X) * toStage.Scale.X;
+            float radius = standing[i].IsSummon
+                ? Mathf.Clamp(body.Size.X * WidthToRadius + RadiusPadding, MinSummonRadius, MaxRadius)
+                : RadiusFor(body.Size.X);
+            wanted[i] = radius * toStage.Scale.X;
         }
+        float[] radii = new float[standing.Count];
+        Fit(isSummon: false);
+        Fit(isSummon: true);
 
         _isArranging = true;
         for (int i = 0; i < standing.Count; i++)
         {
-            float radius = wanted[i];
-            for (int j = 0; j < standing.Count; j++)
-            {
-                if (j != i)
-                {
-                    Vector2 apart = feet[j] - feet[i];
-                    apart.Y /= TableView.FlatnessAt(feet[i].Y);
-                    radius = Mathf.Min(radius, (apart.Length() - Gap) * wanted[i] / (wanted[i] + wanted[j]));
-                }
-            }
-            Place(standing[i], feet[i] - new Vector2(0f, FeetForward), Mathf.Max(radius, MinRadius * 0.5f));
+            Place(standing[i], feet[i] - new Vector2(0f, FeetForward), radii[i]);
         }
         _isArranging = false;
 
@@ -181,12 +183,38 @@ internal static class CreatureBases
         {
             slab.Block.Node.GetParent().MoveChild(slab.Block.Node, -1);
         }
+
+        void Fit(bool isSummon)
+        {
+            for (int i = 0; i < standing.Count; i++)
+            {
+                if (standing[i].IsSummon != isSummon)
+                {
+                    continue;
+                }
+                float radius = wanted[i];
+                for (int j = 0; j < standing.Count; j++)
+                {
+                    if (j == i || (standing[j].IsSummon && !isSummon))
+                    {
+                        continue;
+                    }
+                    Vector2 apart = feet[j] - feet[i];
+                    apart.Y /= TableView.FlatnessAt(feet[i].Y);
+                    float room = apart.Length() - Gap;
+                    radius = Mathf.Min(radius, standing[j].IsSummon == isSummon
+                        ? room * wanted[i] / (wanted[i] + wanted[j])
+                        : room - radii[j]);
+                }
+                radii[i] = Mathf.Max(radius, isSummon ? SmallestSummonRadius : MinRadius * 0.5f);
+            }
+        }
     }
 
     private static void Place(Base slab, Vector2 feet, float radius)
     {
         Rect2 disc = slab.Block.Place(feet, radius, -slab.Block.Node.GetParent<Control>().Size / 2f);
-        float half = Mathf.Max(radius * 0.72f, MinHalfDisplay);
+        float half = slab.IsSummon ? radius : Mathf.Max(radius * 0.72f, MinHalfDisplay);
         Transform2D toCreature = ToStage(slab).AffineInverse();
         slab.Front = (toCreature * new Vector2(feet.X, disc.End.Y)).Y;
         slab.Bounds.Position = (toCreature * new Vector2(feet.X - half, disc.End.Y)) with { Y = 0f };
@@ -245,7 +273,7 @@ internal static class CreatureBases
 
         // Numbers and icons keep their size on the screen when the camera moves back.
         Transform2D toStage = ToStage(slab);
-        float unit = 1f / toStage.Scale.X;
+        float unit = (slab.IsSummon ? SummonDisplayScale : 1f) / toStage.Scale.X;
         Vector2 lying = TableView.Lying(unit, toStage.Origin.Y);
 
         // The plate sits on the rim, in front of the block. Powers and the name follow below it.
