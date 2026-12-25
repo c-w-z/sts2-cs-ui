@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models.Badges;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen;
@@ -16,8 +17,8 @@ using MegaCrit.Sts2.Core.Runs.History;
 namespace CsUi;
 
 /// <summary>
-/// The end of a run as an ending: the character stands in a large picture card on the dark table, and a sheet of paper
-/// next to it tells what happened. The sheet unrolls when the run is counted.
+/// The end of a run as an ending: the table with everything on it gets dark. The character stands in a large picture card
+/// in front of it, and a sheet of paper next to it tells what happened. The sheet unrolls when the run is counted.
 /// </summary>
 [HarmonyPatch(typeof(NGameOverScreen))]
 internal static class EndingPage
@@ -46,12 +47,17 @@ internal static class EndingPage
 
     private const float ArriveTime = 1.5f;
     private const string SheetName = "CsUiSheet";
+    private const string TableName = "CsUiNight";
+    private const string ShadeName = "CsUiShade";
 
     private static readonly Color InkText = new("2a5c61");
     private static readonly Color FootColor = new(0.62f, 0.55f, 0.42f, 0.34f);
     private static readonly Color Filled = new("18a5b4");
     private static readonly Color FilledShade = new("117782");
     internal static readonly Shader Print = Skin.LoadShader("ending_print");
+
+    /// <summary>The last page that was opened. It may be gone already.</summary>
+    public static NGameOverScreen? Current { get; private set; }
 
     // The buttons and the banner remember their places when they enter the tree.
     [HarmonyPostfix]
@@ -62,6 +68,7 @@ internal static class EndingPage
         {
             return;
         }
+        Current = __result;
         bool hasWon = IsVictory(__result);
         Control banner = __result.GetNode<Control>("%Banner");
         banner.CustomMinimumSize = Vector2.Zero;
@@ -104,13 +111,28 @@ internal static class EndingPage
     private static void BeforeReady(NGameOverScreen __instance)
     {
         Node screen = __instance;
-        screen.GetNode<ColorRect>("%Backstop").Color = new Color("05090c");
+        screen.GetNode<CanvasItem>("%Backstop").Visible = false;
+        screen.GetNode<ColorRect>("%FullBlackBackstop").Color = Colors.Transparent;
         screen.GetNode<ColorRect>("%SummaryBackstop").Color = Colors.Transparent;
         Control stage = screen.GetNode<Control>("%ScreenshakeContainer");
 
+        // The table is the same one, without the creatures, or covers a room that has none. Small cards lie in front of it.
         ColorRect table = Backdrop.LayTable(stage);
-        table.Name = "CsUiNight";
+        Backdrop.Widen((ShaderMaterial)table.Material);
+        table.Name = TableName;
         table.Modulate = Colors.Transparent;
+        Layers.Put(table, Layers.Table);
+        Layers.Put(NRun.Instance!.GetNode<CanvasItem>("%RoomContainer"), Layers.Table);
+        ColorRect shade = new()
+        {
+            Name = ShadeName,
+            Color = new Color(0f, 0f, 0f, FarSide.Shade),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Modulate = Colors.Transparent,
+        };
+        stage.AddChild(shade);
+        stage.MoveChild(shade, 1);
+        shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         ShaderMaterial print = new() { Shader = Print };
         bool won = IsVictory(__instance);
@@ -124,7 +146,7 @@ internal static class EndingPage
             Modulate = Colors.Transparent,
         };
         stage.AddChild(picture);
-        stage.MoveChild(picture, 1);
+        stage.MoveChild(picture, 2);
         Place(picture, Picture);
 
         LaySheet(stage, won);
@@ -334,7 +356,8 @@ internal static class EndingPage
             }
         }
         Node stage = __instance.GetNode("%ScreenshakeContainer");
-        tween.TweenProperty(stage.GetNode("CsUiNight"), "modulate", Colors.White, ArriveTime);
+        tween.TweenProperty(stage.GetNode(TableName), "modulate", Colors.White, ArriveTime * 0.5f);
+        tween.TweenProperty(stage.GetNode(ShadeName), "modulate", Colors.White, ArriveTime);
         tween.TweenProperty(stage.GetNode("CsUiPicture"), "modulate", Colors.White, ArriveTime * 0.6f).SetDelay(ArriveTime * 0.4f);
         tween.TweenProperty(stage.GetNode(SheetName), "modulate", Colors.White, 0.25f).SetDelay(ArriveTime);
     }

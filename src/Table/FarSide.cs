@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
+using MegaCrit.Sts2.Core.Nodes.Screens.GameOverScreen;
 using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
@@ -24,10 +25,9 @@ internal static class FarSide
     private const float Top = 122f;
 
     // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck during fights.
-    // The gold has a column of its own on the left.
+    // The gold has the first column for itself.
     private const float GoldLeft = -932f;
-    private const float Left = -828f;
-    private const float RightAtMap = -446f;
+    private const float RightAtMap = -444f;
     private const float RightInFight = 512f;
 
     // Only the first row goes along the whole edge during fights.
@@ -41,16 +41,15 @@ internal static class FarSide
     private const float ListEnd = 190f;
     private const float ListPitch = 70f;
 
-    private const float MaxPotionsWidth = 8f * CardRows.Pitch;
+    private const int MostPotionsInRow = 9;
     private const int MaxPotionRows = 3;
-    private const float GroupGap = 20f;
 
     // Creatures that reach up to the cards keep this distance. They are measured a moment after they appear.
     private const float CreatureGap = 26f;
     private const float SettleTime = 0.3f;
 
     // How much darker everything gets behind a few things to choose from, and how fast.
-    private const float Shade = 0.66f;
+    public const float Shade = 0.66f;
     private const float ShadeSpeed = 3.5f;
 
     // The color of the vanilla backstop.
@@ -66,12 +65,16 @@ internal static class FarSide
     private static NCombatRoom? _room;
     private static int _creatures;
     private static float _settling;
+    private static bool _isCovered;
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
         Vector2 View, bool IsFight, int Belongings, int Relics, int Counters, int Players, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
+
+    /// <summary>Whether the run is over. Its last page lies on the same table.</summary>
+    public static bool IsEnding => EndingPage.Current is { } page && GodotObject.IsInstanceValid(page) && page.IsInsideTree();
 
     /// <summary>Whether the player looks at the fight before choosing something.</summary>
     public static bool IsPeeking { get; private set; }
@@ -88,7 +91,7 @@ internal static class FarSide
     {
         IsOnTable = false;
         (_shade, _backstop) = (0f, 1f);
-        (_crowd, _room) = (default, null);
+        (_crowd, _room, _isCovered) = (default, null, false);
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
@@ -102,7 +105,12 @@ internal static class FarSide
             FarSide.Update(ui, gold, things, (float)tree.Root.GetProcessDeltaTime());
         }
         tree.ProcessFrame += Update;
-        __instance.TreeExiting += () => tree.ProcessFrame -= Update;
+        __instance.TreeExiting += () =>
+        {
+            tree.ProcessFrame -= Update;
+            Layers.Lying = Layers.Screens;
+            SmallCard.AreCovered = false;
+        };
         // Containers lay out their children first and then tell about it.
         __instance.SortChildren += () => RelicCards.Update(__instance, 0f);
     }
@@ -112,12 +120,15 @@ internal static class FarSide
         TablePan.Update(ui, delta);
         CardSpread.Update();
         object? screen = ActiveScreenContext.Instance.GetCurrentScreen();
+        Layers.Lying = ui.MapScreen.Visible || RelicCards.Pile is { IsShading: true } ? Layers.Screens : Layers.Table;
         if (IsOnTable && screen is (NInspectRelicScreen or NInspectCardScreen))
         {
             // It covers everything for a moment.
-            ui.Overlays.ZIndex = 0;
+            SmallCard.AreCovered = true;
+            UpdateCards(ui, gold, delta);
             return;
         }
+        bool isEnding = screen is NGameOverScreen;
         bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
         // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
         Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
@@ -126,12 +137,19 @@ internal static class FarSide
         bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
             || isRoom
+            || isEnding
             || CardSpread.IsShown
             || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
                 && (isInFront || ActiveScreenContext.Instance.IsCurrent(room)));
         if (isOnTable)
         {
-            Arrange(ui, !isMapOpen && !isRoom && NCombatRoom.Instance != null, things.Head, delta);
+            // Everything stays where it was at the end of a run, although creatures come and go.
+            bool isFight = isEnding ? _crowd.IsFight : !isMapOpen && !isRoom && NCombatRoom.Instance != null;
+            if (isFight && !isEnding)
+            {
+                MeasureCreatures(NCombatRoom.Instance!, delta);
+            }
+            Arrange(ui, isFight, things.Head);
         }
         if (isOnTable != IsOnTable)
         {
@@ -141,17 +159,66 @@ internal static class FarSide
             PotionCards.SetOnTable(ui.TopBar, isOnTable);
             things.SetOnTable(isOnTable);
         }
+        LayOnTable(ui.TopBar, isOnTable);
+        LayOnTable(ui.MultiplayerPlayerContainer, isOnTable);
+        LayOnTable(ui.DebugInfo, isOnTable);
         Darken(ui, offer, delta);
+        Cover(ui, isEnding || (offer is NCardGridSelectionScreen && !IsPeeking));
+        SmallCard.AreCovered = _isCovered;
         if (isOnTable)
         {
-            gold.Update(delta);
-            RelicCards.Update(ui.RelicInventory, delta);
-            PotionCards.Update(ui.TopBar, delta);
-            things.Update(isMapOpen || isRoom, delta);
+            UpdateCards(ui, gold, delta);
+            things.Update((isMapOpen || isRoom) && !isEnding, delta);
             // The hand does this during fights.
             if (NPlayerHand.Instance == null)
             {
                 CardSlots.Update(delta);
+            }
+        }
+    }
+
+    private static void LayOnTable(CanvasItem part, bool isOnTable)
+    {
+        if (isOnTable)
+        {
+            Layers.Put(part, Layers.Lying);
+        }
+        else
+        {
+            Layers.Return(part);
+        }
+    }
+
+    private static void UpdateCards(NGlobalUi ui, GoldCard gold, float delta)
+    {
+        gold.Update(delta);
+        RelicCards.Update(ui.RelicInventory, delta);
+        PotionCards.Update(ui.TopBar, delta);
+    }
+
+    /// <summary>
+    /// Takes the pointer away from what lies behind a screen that covers most of the table. Godot looks for the pointer in
+    /// the order of the tree, where these come after the screens.
+    /// </summary>
+    private static void Cover(NGlobalUi ui, bool isCovered)
+    {
+        if (isCovered == _isCovered)
+        {
+            return;
+        }
+        _isCovered = isCovered;
+        Control?[] parts =
+        [
+            ui.RelicInventory, ui.TopBar.LeftContainer, ui.TopBar.Deck, ui.TopBar.Map, ui.MultiplayerPlayerContainer,
+            ui.GetNodeOrNull<Control>("CsUiGold"), ui.GetNodeOrNull<Control>("CsUiPile"), ui.GetNodeOrNull<Control>("CsUiPlayer"),
+        ];
+        foreach (Control? part in parts)
+        {
+            if (part != null)
+            {
+                part.MouseBehaviorRecursive = isCovered
+                    ? Control.MouseBehaviorRecursiveEnum.Disabled
+                    : Control.MouseBehaviorRecursiveEnum.Inherited;
             }
         }
     }
@@ -173,10 +240,6 @@ internal static class FarSide
             ui.Overlays.GetNode<CanvasItem>("OverlayBackstop").SelfModulate = new Color(1f, 1f, 1f, backstop);
         }
         _shade = shade;
-        // Vanilla draws the bar and the relics in front of its backstop. Here they are on the table, so they get dark
-        // with it. Everything that opens after the overlays has to stay in front of them.
-        bool isLeaving = shade > 0f && ActiveScreenContext.Instance.GetCurrentScreen() is (NCombatRoom or IOverlayScreen);
-        ui.Overlays.ZIndex = IsOnTable && (offer != null || isLeaving) ? 1 : 0;
     }
 
     /// <summary>While the player looks at the fight, these screens show piles of their own in front of those of the fight.</summary>
@@ -191,12 +254,8 @@ internal static class FarSide
         }
     }
 
-    private static void Arrange(NGlobalUi ui, bool isFight, float head, float delta)
+    private static void Arrange(NGlobalUi ui, bool isFight, float head)
     {
-        if (isFight)
-        {
-            MeasureCreatures(NCombatRoom.Instance!, delta);
-        }
         Crowd crowd = new(
             ui.GetViewportRect().Size,
             isFight,
@@ -216,7 +275,7 @@ internal static class FarSide
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
         // Relics go on in the row of the gold and the potions during fights.
         CardRows.Region region = isFight
-            ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + SmallCard.Size.X + GroupGap)
+            ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
             : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
         if (IsPiled)
@@ -247,10 +306,9 @@ internal static class FarSide
         Places.Add(new Vector2(PlaceAt(GoldLeft, row), row));
 
         float width = RightAt(row) - LeftAt(row);
-        width = _crowd.IsFight ? Mathf.Min(width, MaxPotionsWidth) : width;
         float pitch = CardRows.PitchAt(row, CardRows.Pitch);
         int potions = _crowd.Belongings - 1;
-        int most = (int)(width / pitch) + 1;
+        int most = Mathf.Min((int)(width / pitch) + 1, MostPotionsInRow);
         int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, MaxPotionRows);
         most = Mathf.Max(most, Mathf.CeilToInt((float)potions / rows));
         float part = Mathf.Min(1f, width / (Mathf.Max(most - 1, 1) * pitch));
@@ -270,7 +328,7 @@ internal static class FarSide
     /// <summary>The middle of a card in the column that has its left side here at the far edge.</summary>
     private static float PlaceAt(float left, float row) => Towards(left + SmallCard.Size.X / 2f, row);
 
-    private static float LeftAt(float row) => PlaceAt(Left, row);
+    private static float LeftAt(float row) => PlaceAt(GoldLeft, row) + CardRows.PitchAt(row, CardRows.Pitch);
 
     private static float RightAt(float row)
     {

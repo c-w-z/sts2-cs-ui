@@ -15,7 +15,6 @@ internal sealed class FlyingCard
 
     private const int AmountSize = 36;
     private const float AbsorbedScale = 0.35f;
-    private const int Layer = 3;
 
     private readonly Control _holder;
     private readonly SmallCard _card;
@@ -76,7 +75,7 @@ internal sealed class FlyingCard
         {
             _card.Lie(place, 1f, delta);
         }
-        _holder.ZIndex = Layer;
+        Layers.Put(_holder, Layers.Tips);
         return _time < HoldTime + WayTime;
     }
 
@@ -85,7 +84,7 @@ internal sealed class FlyingCard
     {
         _time += delta;
         _card.Carry(_pointer, Vector2.One, 0f, delta);
-        _holder.ZIndex = Layer;
+        Layers.Put(_holder, Layers.Tips);
         Fade(_time / WayTime);
         return _time < WayTime;
     }

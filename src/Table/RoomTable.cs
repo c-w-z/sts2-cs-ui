@@ -39,6 +39,7 @@ internal static class RoomTable
         surface.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         surface.AnchorTop = 0.5f;
         surface.OffsetTop = TableView.FarEdge;
+        Layers.Put(room, Layers.Table);
         _room = room;
     }
 }

@@ -196,7 +196,7 @@ internal static class CardTravel
             else
             {
                 // Over the block, which is part of the UI in front of the table.
-                card.ZIndex = 1;
+                Layers.Put(card, Layers.Falling);
                 float way = Mathf.Min((time - slide) / pull, 1f);
                 way *= way;
                 card.GlobalPosition = beside.Lerp(middle, way);
@@ -206,7 +206,7 @@ internal static class CardTravel
         }
 
         card.Visible = false;
-        card.ZIndex = 0;
+        Layers.Return(card);
         if (isAddingToPile)
         {
             card.Model?.Pile?.InvokeCardAddFinished();

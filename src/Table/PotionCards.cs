@@ -138,7 +138,7 @@ internal static class PotionCards
         holder.Scale = Vector2.One;
         holder.Size = holder.CustomMinimumSize;
         holder.PivotOffset = holder.Size / 2f;
-        holder.ZIndex = 0;
+        Layers.Return(holder);
         holder.GetNode<CanvasItem>("%EmptyIcon").SelfModulate = Colors.White;
         if (holder.Potion is { } potion)
         {
@@ -228,7 +228,7 @@ internal sealed class PotionDrag : TableDrag
         _wasPressed = Input.IsMouseButtonPressed(MouseButton.Left);
         // Vanilla would open its menu when the button is let go over the potion.
         holder.MouseFilter = Control.MouseFilterEnum.Ignore;
-        holder.ZIndex = 1;
+        Layers.Put(holder, Layers.Held);
         NHoverTipSet.Remove(holder);
         // The menu belongs to the potion and would fly along while it fades.
         foreach (NPotionPopup menu in holder.GetChildren().OfType<NPotionPopup>())

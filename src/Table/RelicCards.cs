@@ -155,7 +155,7 @@ internal static class RelicCards
         holder.Relic.Position = Vector2.Zero;
         holder.Scale = Vector2.One;
         holder.PivotOffset = holder.CustomMinimumSize / 2f;
-        holder.ZIndex = 0;
+        Layers.Return(holder);
         holder.Modulate = Colors.White;
         holder.MouseFilter = Control.MouseFilterEnum.Stop;
         SetIcon(holder.Relic, relic.VanillaIcon, VanillaOutline);

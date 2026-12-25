@@ -43,6 +43,9 @@ internal sealed class RelicPile
 
     public bool IsOpen { get; private set; }
 
+    /// <summary>Whether everything else is dark because the relics are spread out.</summary>
+    public bool IsShading => _shade.Visible;
+
     public RelicPile(NGlobalUi ui, Font font)
     {
         _ui = ui;

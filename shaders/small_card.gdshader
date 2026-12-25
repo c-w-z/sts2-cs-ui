@@ -51,8 +51,9 @@ void fragment() {
 	vec4 result = vec4(0.0);
 
 	if (empty > 0.5) {
-		over(result, INK, 0.5 * fill(card, aa));
-		over(result, GLOW * vec3(0.55, 0.75, 0.8), 0.6 * line(card + 1.0, 0.8, aa));
+		// As large as a card with its rim.
+		over(result, INK, 0.5 * fill(card - RIM, aa));
+		over(result, GLOW * vec3(0.55, 0.75, 0.8), 0.6 * line(card - RIM + 0.8, 0.8, aa));
 	} else {
 		over(result, vec3(0.0), 0.75 * (1.0 - smoothstep(-3.0, 7.0, box(p - middle - vec2(5.0, 6.0), middle, 5.0))));
 		over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));

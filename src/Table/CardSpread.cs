@@ -59,7 +59,7 @@ internal static class CardSpread
             Screen = screen,
             Grid = grid,
             Scroll = scroll,
-            IsSliding = FarSide.IsOnTable,
+            IsSliding = FarSide.IsOnTable && !FarSide.IsEnding,
             Controls = [.. ControlsIn(screen, grid), grid.GetNode<CanvasItem>("Scrollbar")],
         };
         screen.Resized += spread.Fit;
@@ -255,6 +255,6 @@ internal static class CardSpread
             AccessTools.PropertyGetter(typeof(NCardPileScreen), nameof(NCardPileScreen.UseSharedBackstop)),
         ];
 
-        private static void Postfix(ref bool __result) => __result &= !FarSide.IsOnTable;
+        private static void Postfix(ref bool __result) => __result &= !FarSide.IsOnTable || FarSide.IsEnding;
     }
 }

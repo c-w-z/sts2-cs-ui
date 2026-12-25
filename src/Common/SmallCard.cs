@@ -49,6 +49,9 @@ internal sealed class SmallCard
     private Vector2? _at;
     private Vector2 _slide;
 
+    /// <summary>Whether a screen covers all cards, so that none of them can be held up.</summary>
+    public static bool AreCovered { get; set; }
+
     public bool IsHeld { get; set; }
 
     /// <summary>
@@ -186,19 +189,19 @@ internal sealed class SmallCard
     {
         Place = at;
         _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), 0f);
-        if (IsHeld)
+        if (IsHeld && !AreCovered)
         {
             _at = _lift < 1f ? HeldPlace : _at;
             _lift = 1f;
-            _holder.ZIndex = 2;
+            Layers.Put(_holder, Layers.Held);
             SetBorder(true);
             MoveTo(HeldPlace, Vector2.One * LiftedScale, 0f, delta);
             return;
         }
         SetBorder(false);
         _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
-        _lift = _lift < LandedLimit ? 0f : _lift;
-        _holder.ZIndex = _lift > 0f ? 1 : 0;
+        _lift = _lift < LandedLimit || AreCovered ? 0f : _lift;
+        Layers.Put(_holder, _lift > 0f ? Layers.Falling : Layers.Lying);
         Vector2 stage = TableView.ToStage(_holder, at + _slide);
         MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }

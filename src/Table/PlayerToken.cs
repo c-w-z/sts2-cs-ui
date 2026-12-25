@@ -141,6 +141,7 @@ internal sealed class PlayerToken
         {
             return;
         }
+        Layers.Put(_holder, Layers.Lying);
         if (_player == null)
         {
             MakeFigure(LocalContext.GetMe(RunManager.Instance.DebugOnlyGetState()!)!);

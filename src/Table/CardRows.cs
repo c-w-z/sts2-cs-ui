@@ -13,7 +13,7 @@ namespace CsUi;
 internal static class CardRows
 {
     /// <summary>From one card to the next one, at the far edge of the table.</summary>
-    public const float Pitch = 95f;
+    public const float Pitch = 97.7f;
 
     /// <summary>The least that is visible of a card, from its left side.</summary>
     public const float MinPitch = 58f;

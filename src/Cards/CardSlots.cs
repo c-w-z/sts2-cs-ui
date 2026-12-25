@@ -288,9 +288,8 @@ internal static class CardSlots
         panel.AddChild(text);
         text.SetTextAutoSize(WindowText.For(creature.Entity));
 
-        Control layer = NCombatRoom.Instance!.CombatVfxContainer;
-        layer.AddChild(panel);
-        layer.MoveChild(panel, 0);
+        NCombatRoom.Instance!.CombatVfxContainer.AddChild(panel);
+        Layers.Put(panel, Layers.Windows);
         return new Slot { Creature = creature, Panel = panel, Title = title, Text = text };
     }
 
@@ -310,15 +309,10 @@ internal static class CardSlots
         }
 
         Control? played = NCombatRoom.Instance?.Ui.PlayContainer;
-        bool isHidden = IsHidden();
-        _shown = Mathf.MoveToward(_shown, isHidden ? 0f : 1f, delta * HideSpeed);
-        // Windows and the cards for them are in front of the relics at the far edge, but not of other screens.
-        int layer = isHidden ? 0 : 1;
+        _shown = Mathf.MoveToward(_shown, IsHidden() ? 0f : 1f, delta * HideSpeed);
         if (played != null)
         {
-            played.ZIndex = layer;
             played.Modulate = new Color(1f, 1f, 1f, _shown);
-            NCombatRoom.Instance!.Ui.Hand.ZIndex = Slots.Count > 0 ? layer : 0;
         }
         for (int i = Slots.Count - 1; i >= 0; i--)
         {
@@ -348,8 +342,6 @@ internal static class CardSlots
                 Slots.RemoveAt(i);
                 continue;
             }
-            // The layer that windows are in is behind everything else.
-            (slot.Panel.ZAsRelative, slot.Panel.ZIndex) = (layer == 0, layer);
             Draw(slot);
             if (GodotObject.IsInstanceValid(slot.Creature) && slot.Creature.IsInsideTree())
             {

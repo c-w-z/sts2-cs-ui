@@ -270,9 +270,6 @@ internal sealed class EnergyKind
 /// <summary>A small card with a part of the energy, on its way to a slot or back.</summary>
 internal sealed class PaidCard
 {
-    // In front of the windows, which are on the same layer but earlier in the tree.
-    private const int Layer = 1;
-
     private readonly EnergyKind _kind;
     private readonly EnergyFace _face;
     private readonly int _amount;
@@ -303,7 +300,8 @@ internal sealed class PaidCard
             _face.Holder.Modulate = new Color(1f, 1f, 1f, shown);
             (Vector2 place, Vector2 scale, float shear) = CardSlots.EnergySlotOf(creature, slot, slots);
             _face.Card.Carry(place, scale, shear, delta);
-            _face.Holder.ZIndex = Layer;
+            // The window is on the same layer, but earlier in the tree.
+            Layers.Put(_face.Holder, Layers.Windows);
         }
     }
 
@@ -315,7 +313,7 @@ internal sealed class PaidCard
             return false;
         }
         _face.Card.Lie(_kind.Place, 1f, delta);
-        _face.Holder.ZIndex = Layer;
+        Layers.Put(_face.Holder, Layers.Windows);
         return true;
     }
 

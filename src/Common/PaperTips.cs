@@ -26,7 +26,6 @@ internal static class PaperTips
 
     private const int TitleSize = 24;
     private const float TileSize = 54f;
-    private const int AboveCards = 3;
     private const float TileTilt = -4f;
     private const float IconShare = 0.74f;
 
@@ -60,7 +59,7 @@ internal static class PaperTips
         }
         foreach (CanvasItem layer in container.GetParent().GetChildren().Skip(container.GetIndex()).OfType<CanvasItem>())
         {
-            layer.ZIndex = AboveCards;
+            layer.ZIndex = Layers.Tips;
         }
     }
 
