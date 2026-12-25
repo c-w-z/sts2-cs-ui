@@ -3,6 +3,7 @@ using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.TopBar;
 using MegaCrit.Sts2.addons.mega_text;
@@ -12,8 +13,8 @@ namespace CsUi;
 /// <summary>
 /// What replaces the vanilla bar while the table is on the screen. The deck and the map are things on the right side of
 /// the table, which are still the vanilla buttons. The base of the player stands on the left while there is no fight.
-/// Room, floor and boss hang below the map with the modifiers next to them, the ascension is a flame next to the health
-/// of the player, and the clock is below the settings in the corner. In the fight
+/// Room, floor and boss lie on the map with the modifiers next to it, the ascension is a flame next to the health of the
+/// player, and below the settings in the corner are the clock and the note that the game was saved. In the fight
 /// with the Kaiser Crab, which covers the far side, the deck and the map lie in front of its right claw.
 /// </summary>
 internal sealed class TableThings
@@ -21,7 +22,8 @@ internal sealed class TableThings
     // The icons of the bar are smaller on the table.
     private const float IconScale = 0.72f;
     private const float BarHeight = 80f;
-    private const float IconsGap = 24f;
+    // The roll does not lie quite across.
+    private const float IconsTurn = -0.12f;
 
     // Modifiers lie in two rows.
     private const float ModifierPitch = 40f;
@@ -40,12 +42,15 @@ internal sealed class TableThings
 
     private const float ClockScale = 0.8f;
     private const float ClockTop = 56f;
+    private const float SavedTop = 124f;
 
     private readonly NTopBar _bar;
     private readonly Control _icons;
     private readonly Container _modifiers;
     private readonly Control _portrait;
     private readonly Control _flame;
+    // Tells that there are no achievements in this run.
+    private readonly Control _lock;
     private readonly Vector4 _flameInBar;
     private readonly TableThing _deck;
     private readonly TableThing _map;
@@ -58,17 +63,33 @@ internal sealed class TableThings
     public TableThings(NGlobalUi ui)
     {
         _bar = ui.TopBar;
+        // The icons lie on the map, which is one of the buttons on the right.
+        _bar.MoveChild(_bar.LeftContainer, _bar.RightContainer.GetIndex());
         _icons = _bar.LeftContainer.GetNode<Control>("RoomIcons");
         _modifiers = _bar.GetNode<Container>("%Modifiers");
         _portrait = _bar.LeftContainer.GetNode<Control>("PortraitContainer");
         _flame = _bar.GetNode<Control>("%AscensionIcon");
+        _lock = _bar.GetNode<Control>("%AchievementLock");
         _flameInBar = OffsetsOf(_flame);
         _deck = new TableThing(_bar.Deck, TableThing.Kind.Deck, new Vector2(46f, 62f), 30f);
-        _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(72f, 17f), 34f);
+        _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(110f, 31f), 48f);
         _token = new PlayerToken(ui);
         _bar.RightContainer.SortChildren += Place;
         _bar.LeftContainer.SortChildren += PlaceIcons;
         _modifiers.SortChildren += PlaceIcons;
+        // They cover a part of the map, which can be opened there as well.
+        foreach (NClickableControl icon in new NClickableControl[] { _bar.RoomIcon, _bar.FloorIcon, _bar.BossIcon })
+        {
+            icon.Released += _ => PressMap();
+        }
+    }
+
+    private void PressMap()
+    {
+        if (_isOnTable && _bar.Map.IsEnabled)
+        {
+            _bar.Map.ForceClick();
+        }
     }
 
     /// <summary>How much room the modifiers need at the far edge, left of the map.</summary>
@@ -89,8 +110,9 @@ internal sealed class TableThings
         {
             Hide(_bar.LeftContainer.GetNodeOrNull<CanvasItem>("CsUiWho"));
             Hide(_bar.Hp);
-            // The character stands on the table. Only the ascension is left of the portrait.
-            foreach (CanvasItem part in _flame.GetParent().GetChildren().OfType<CanvasItem>().Where(part => part != _flame))
+            // The character stands on the table. Only the ascension and the lock are left of the portrait.
+            foreach (CanvasItem part in _flame.GetParent().GetChildren().OfType<CanvasItem>()
+                .Where(part => part != _flame && part != _lock))
             {
                 Hide(part);
             }
@@ -164,7 +186,7 @@ internal sealed class TableThings
             shown = display.Visible ? display.Modulate.A : 0f;
             plate = number.GetGlobalTransform() * (number.Size / 2f) + PlayerEntrance.OffsetOf(player);
         }
-        _portrait.Visible = _flame.Visible && plate != null;
+        _portrait.Visible = (_flame.Visible || _lock.Visible) && plate != null;
         if (_portrait.Visible)
         {
             _portrait.Modulate = new Color(1f, 1f, 1f, shown);
@@ -182,14 +204,15 @@ internal sealed class TableThings
         // Vanilla stretches it over the rest of the bar, where it would take the pointer from the cards.
         _icons.Size = new Vector2(_icons.GetCombinedMinimumSize().X, BarHeight);
         Vector2 half = _icons.Size * IconScale / 2f;
-        Vector2 at = _map.Below + new Vector2(0f, IconsGap);
         _icons.Scale = Vector2.One * IconScale;
-        _icons.GlobalPosition = at - half;
+        _icons.Rotation = IconsTurn;
+        _icons.GlobalPosition = _map.Area.GetCenter() - half.Rotated(IconsTurn);
 
         int columns = ModifierColumns;
         _modifiers.Scale = Vector2.One * IconScale;
         _modifiers.GlobalPosition = new Vector2(
-            at.X - half.X - ModifiersGap - columns * ModifierPitch, at.Y - ModifierPitch - BarHeight * IconScale / 2f);
+            _map.Area.Position.X - ModifiersGap - columns * ModifierPitch,
+            _map.Area.GetCenter().Y - (ModifierPitch + BarHeight * IconScale) / 2f);
         for (int i = 0; i < _modifiers.GetChildCount(); i++)
         {
             _modifiers.GetChild<Control>(i).Position = new Vector2(i % columns, i / columns) * ModifierPitch / IconScale;
@@ -209,6 +232,9 @@ internal sealed class TableThings
         Control clock = _bar.Timer;
         clock.Scale = Vector2.One * ClockScale;
         clock.Position = new Vector2(_bar.Pause.Position.X + _bar.Pause.Size.X - clock.Size.X * ClockScale, ClockTop);
+        Control saved = _bar.RightContainer.GetNode<Control>("SaveIndicator");
+        saved.Scale = Vector2.One * ClockScale;
+        saved.Position = new Vector2(_bar.Pause.Position.X + _bar.Pause.Size.X - saved.Size.X * ClockScale, SavedTop);
     }
 }
 
@@ -260,8 +286,8 @@ internal sealed class TableThing
         button.MouseExited += () => _material.SetShaderParameter("lit", 0f);
     }
 
-    /// <summary>The middle of the near side on the screen.</summary>
-    public Vector2 Below { get; private set; }
+    /// <summary>Where it is on the screen.</summary>
+    public Rect2 Area { get; private set; }
 
     public void SetOnTable(bool isOnTable)
     {
@@ -297,7 +323,7 @@ internal sealed class TableThing
         float x = place.X * unit - TableView.Pan;
         Rect2 body = new((x - _extent.X) / unit, far, _extent.X * 2f / unit, near - far);
         Vector2 middle = view / 2f + new Vector2(0f, TableView.Drop);
-        Below = middle + new Vector2(body.GetCenter().X, body.End.Y);
+        Area = new Rect2(body.Position + middle, body.Size);
         Rect2 area = body.Grow(Margin);
         _button.Position = body.Position + middle - _button.GetParent<Control>().GlobalPosition;
         _button.Size = body.Size;

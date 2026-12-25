@@ -172,6 +172,7 @@ internal static class MapPaths
     // Vanilla puts a piece here every this many pixels.
     private const float Pitch = 22f;
     private const float Width = 12f;
+    private const float SmallWidth = 3f;
 
     private static readonly Color Idle = new("a5c4d6");
     private static readonly Color Open = new("8ff0f0");
@@ -180,21 +181,26 @@ internal static class MapPaths
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
-    private static void AfterCreatePath(Vector2 start, Vector2 end, IReadOnlyList<TextureRect> __result)
+    private static void AfterCreatePath(Vector2 start, Vector2 end, Control owner, IReadOnlyList<TextureRect> __result)
     {
+        // The shortest game mode has a small map of its own, which is not a sheet on the table.
+        bool isOnSheet = NMapScreen.Instance?.IsAncestorOf(owner) == true;
         Vector2 direction = (end - start).Normalized();
         for (int i = 0; i < __result.Count; i++)
         {
             TextureRect piece = __result[i];
             piece.Texture = Skin.BlankSquare;
             piece.StretchMode = TextureRect.StretchModeEnum.Scale;
-            piece.Material = Line;
+            piece.Material = isOnSheet ? Line : null;
             piece.Modulate = Idle;
-            piece.Size = new Vector2(Pitch, Width);
+            piece.Size = new Vector2(Pitch, isOnSheet ? Width : SmallWidth);
             piece.PivotOffset = piece.Size / 2f;
             piece.Rotation = direction.Angle();
             piece.Position = start + direction * (i + 1) * Pitch - piece.Size / 2f;
-            MapChart.ShowEverywhere(piece);
+            if (isOnSheet)
+            {
+                MapChart.ShowEverywhere(piece);
+            }
         }
     }
 

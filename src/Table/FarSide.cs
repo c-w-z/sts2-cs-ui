@@ -36,7 +36,7 @@ internal static class FarSide
     // The gold has the first column for itself, next to the side of the screen.
     private const float ScreenMargin = 28f;
     private const float RightAtMap = -444f;
-    private const float RightAtEdge = 512f;
+    private const float RightAtEdge = 486f;
 
     // Only the first row goes along the whole edge during fights.
     private const float RightOfNearRows = 60f;
@@ -59,7 +59,7 @@ internal static class FarSide
 
     // Next to the Kaiser Crab there is only room for one row, between the bases and the hand. It goes on from the energy to
     // the map, this far from the right side of the screen.
-    private const float RightAtCrab = 430f;
+    private const float RightAtCrab = 446f;
 
     // How much darker everything gets behind a few things to choose from, and how fast.
     public const float Shade = 0.66f;
@@ -353,7 +353,7 @@ internal static class FarSide
         float row = first.Y;
         CardRows.Region region = new(
             row, row + SmallCard.Size.Y / 2f, _ => first.X,
-            _ => crowd.View.X / 2f - RightAtCrab - SmallCard.Size.X / 2f);
+            _ => crowd.View.X / 2f - RightAtCrab - crowd.Marks - SmallCard.Size.X / 2f);
         CardRows.Lay(Places, crowd.Belongings, region);
         region = region with { FirstLeft = Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch) };
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);

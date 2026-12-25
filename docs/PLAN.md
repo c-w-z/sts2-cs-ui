@@ -20,10 +20,12 @@
 | --- | --- |
 | 左侧 | 遗物、药水、金币，战斗时沿远端桌沿铺开；角色底座，圆环是血量 |
 | 中间，会更换 | 地图、敌人、商品、宝箱、牌组 |
-| 右侧 | 图例和说明纸、一叠牌组、卷起的地图；地图下面是房间、楼层和首领的图标，modifier 排在它们左边 |
+| 右侧 | 图例和说明纸、一叠牌组、卷起的地图；房间、楼层和首领的图标放在卷起的地图上，点它们也会打开地图；modifier 排在地图左边 |
 | 画面以外的右边 | 这一局的档案：摊开的牌组，旁边的纸上是血量、金币、药水、全部遗物和每一层的日志 |
 | 远端桌沿后面 | 看不清的房间。房间里的人不露面，商人只伸手过来 |
-| 屏幕右上角 | 设置，下面是计时器 |
+| 屏幕右上角 | 设置，下面是计时器和“游戏已保存” |
+| 角色的血量牌旁边 | Ascension、Dread 或 Blitz 的图标，以及“成就已锁定”的小锁 |
+| 远端桌沿中间 | Blitz 模式自己的小地图 |
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
 - 桌沿离屏幕上边很近，只在一局之外的页面里，以及抬头看原画时才低一些（`Backdrop.Widen`、`LookingUp`）。Ascension 的火焰跟着角色底座的血量牌（`TableThings`）
@@ -129,7 +131,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
-| `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
+| `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=corner` 桌角的图标、保存提示和返回按钮（`mode=Dread`、`mode=Blitz`、`locked=1`），`part=faces` 卡面在大小版面之间切换（`from=Jinxi mods=3747602295,3848530421`），`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战 |
 | `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |

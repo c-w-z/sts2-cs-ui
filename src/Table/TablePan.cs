@@ -37,6 +37,9 @@ internal static class TablePan
 
     private const float Speed = 9f;
 
+    // The back button of the map is gone after this part of the way to the cards.
+    private const float BackPart = 0.3f;
+
     private static readonly Action<NTopBarDeckButton> PressDeck = AccessTools.MethodDelegate<Action<NTopBarDeckButton>>(
         AccessTools.Method(typeof(NTopBarDeckButton), "OnRelease"));
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> MapTween =
@@ -117,8 +120,15 @@ internal static class TablePan
         MoveRoom(NCombatRoom.Instance);
         MoveMap(ui.MapScreen);
         MovePlayers(ui.MultiplayerPlayerContainer);
+        // The small map of the shortest game mode lies on the far edge.
+        SetX(ui.TopBar.BlitzMap, TableView.PanAt(TableView.FarEdge));
         // The back button of the map is only there when there is something to go back to.
-        bool hasBack = ui.MapScreen.GetNode<NBackButton>("Back").IsEnabled;
+        NBackButton back = ui.MapScreen.GetNode<NBackButton>("Back");
+        bool hasBack = back.IsEnabled;
+        // It is in the corner of the screen, where the deck has a back button of its own.
+        float shown = 1f - Mathf.Min(1f, TableView.Pan / (Station * BackPart));
+        back.Visible = shown > 0f;
+        back.Modulate = new Color(1f, 1f, 1f, shown);
         SetX(ui.MapScreen.GetNode<Control>("%DrawingTools"), (hasBack ? ToolsNextToBack : ToolsLeft) + TableView.PanAt(ToolRow));
     }
 
