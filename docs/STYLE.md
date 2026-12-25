@@ -20,7 +20,7 @@
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
 | 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
-| 摊开的牌 | 平放的小卡，八列，悬停时拿起来 | `CardSpread.Lay` |
+| 摊开的牌组 | 平放的小卡，悬停时拿起来；旁边留出档案纸的位置 | `CardSpread.Lay` |
 | 从几样里选一样，从很多牌里选 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
 | 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |

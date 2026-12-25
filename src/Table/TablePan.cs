@@ -3,6 +3,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
@@ -25,6 +26,7 @@ internal static class TablePan
     private const float CreatureRow = 112f;
     private const float HandRow = 442f;
     private const float ToolRow = 474f;
+    private const float PlayersRow = 0f;
 
     private const float ToolsLeft = 56f;
     private const float ToolsNextToBack = 170f;
@@ -40,11 +42,16 @@ internal static class TablePan
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> MapTween =
         AccessTools.FieldRefAccess<NMapScreen, Tween?>("_tween");
 
+    private static readonly Action<NMultiplayerPlayerStateContainer> PlacePlayers =
+        AccessTools.MethodDelegate<Action<NMultiplayerPlayerStateContainer>>(
+            AccessTools.Method(typeof(NMultiplayerPlayerStateContainer), "UpdatePosition"));
+
     private static Vector2? _pressedAt;
     private static bool _wasMapOpen;
     private static float _mapPan;
     private static NCombatRoom? _room;
     private static float _creatureShift;
+    private static float _playersPan;
 
     /// <summary>How far the hand, the piles and the energy are from their vanilla places.</summary>
     public static float HandShift { get; private set; }
@@ -109,10 +116,24 @@ internal static class TablePan
         }
         MoveRoom(NCombatRoom.Instance);
         MoveMap(ui.MapScreen);
+        MovePlayers(ui.MultiplayerPlayerContainer);
         // The back button of the map is only there when there is something to go back to.
         bool hasBack = ui.MapScreen.GetNode<NBackButton>("Back").IsEnabled;
         SetX(ui.MapScreen.GetNode<Control>("%DrawingTools"), (hasBack ? ToolsNextToBack : ToolsLeft) + TableView.PanAt(ToolRow));
     }
+
+    private static void MovePlayers(NMultiplayerPlayerStateContainer players)
+    {
+        if (TableView.Pan != _playersPan)
+        {
+            _playersPan = TableView.Pan;
+            PlacePlayers(players);
+        }
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMultiplayerPlayerStateContainer), "GetTargetPosition")]
+    private static void AfterPlayersPlace(ref Vector2 __result) => __result.X += TableView.PanAt(PlayersRow);
 
     private static void MoveRoom(NCombatRoom? room)
     {

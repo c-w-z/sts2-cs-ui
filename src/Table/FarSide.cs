@@ -136,7 +136,8 @@ internal static class FarSide
         // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
         Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
             or NChooseARelicSelection or NCardGridSelectionScreen ? (Control)screen : null;
-        bool isInFront = screen is NRewardsScreen || offer != null;
+        bool isPile = screen is NCardPileScreen or (NCardsViewScreen and not NDeckViewScreen);
+        bool isInFront = screen is NRewardsScreen || offer != null || isPile;
         bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
             || isRoom
@@ -167,7 +168,9 @@ internal static class FarSide
         LayOnTable(ui.MultiplayerPlayerContainer, isOnTable);
         LayOnTable(ui.DebugInfo, isOnTable);
         Darken(ui, offer, delta);
-        Cover(ui, isEnding || (offer is NCardGridSelectionScreen && !IsPeeking));
+        Cover(ui, isEnding || isPile || (offer is NCardGridSelectionScreen && !IsPeeking));
+        ui.CapstoneContainer.GetNode<CanvasItem>("CapstoneBackstop").SelfModulate =
+            new Color(1f, 1f, 1f, isPile && IsOnTable ? Shade / BackstopAlpha : 1f);
         SmallCard.AreCovered = _isCovered;
         if (isOnTable)
         {

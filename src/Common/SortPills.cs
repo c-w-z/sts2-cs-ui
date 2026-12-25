@@ -37,7 +37,8 @@ internal static class SortPills
         float height = buttons.OffsetBottom - buttons.OffsetTop;
         buttons.OffsetTop = FarSide.IsOnTable ? Top : TopBelowRelics;
         buttons.OffsetBottom = buttons.OffsetTop + height;
-        buttons.OffsetLeft = buttons.OffsetRight = 0f;
+        buttons.OffsetLeft = 0f;
+        buttons.OffsetRight = FarSide.IsOnTable && !FarSide.IsEnding ? -Dossier.Width : 0f;
         buttons.MouseFilter = Control.MouseFilterEnum.Ignore;
         buttons.GetNode<CanvasItem>("SortingBg").Visible = false;
     }

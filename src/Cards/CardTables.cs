@@ -14,7 +14,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// The deck and the piles are laid on the table. Cards to choose from are held up in front of it: <see cref="FarSide"/>.
+/// The deck is laid on the table. Piles and cards to choose from are held up in front of it: <see cref="FarSide"/>.
 /// The prompt is a title bar at the lower edge, and the cards that are about to change are shown in the window of a verb.
 /// </summary>
 [HarmonyPatch]
@@ -121,8 +121,28 @@ internal static class CardTables
     [HarmonyPatch(typeof(NCardsViewScreen), "ConnectSignals")]
     private static void AfterView(NCardsViewScreen __instance)
     {
-        CardSpread.Lay(__instance);
+        if (__instance is NDeckViewScreen deck)
+        {
+            CardSpread.Lay(deck);
+        }
+        else
+        {
+            HoldUp(__instance);
+        }
         PrintLabels(__instance);
+    }
+
+    /// <summary>Without the bar at the top, nothing has to hide the cards below it.</summary>
+    private static void HoldUp(Control screen)
+    {
+        if (FarSide.IsOnTable)
+        {
+            screen.GetNode<CanvasItem>("CardGrid/BorderGradient").Visible = false;
+        }
+        else
+        {
+            LayTable(screen);
+        }
     }
 
     [HarmonyPrefix]
@@ -134,7 +154,7 @@ internal static class CardTables
     private static void AfterPile(NCardPileScreen __instance)
     {
         __instance.GetNode<CanvasItem>("Background").SelfModulate = Colors.Transparent;
-        CardSpread.Lay(__instance);
+        HoldUp(__instance);
         PrintLabels(__instance);
     }
 

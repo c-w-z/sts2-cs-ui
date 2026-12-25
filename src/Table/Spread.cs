@@ -21,9 +21,13 @@ internal sealed class Spread
     private const float Unit = 0.7f;
     private const float FadeDepth = 90f;
 
-    // Room for eight columns.
+    // Room for eight columns on a table of its own.
     private const float GridWidth = 2300f;
+    private const float ColumnWidth = GridWidth / 8f;
+    // The width of a column on the screen, next to the player.
+    private const float NearColumn = ColumnWidth * Unit * TableView.Focal / TableView.NearDepth;
     private const float ScrollbarMargin = 130f;
+    private const float ScrollbarSpace = 44f;
 
     // Vanilla's space above and below the rows, in pixels of the flat grid.
     private const float SpaceAbove = 80f;
@@ -60,6 +64,8 @@ internal sealed class Spread
     public bool IsAlive => GodotObject.IsInstanceValid(Screen) && Screen.IsInsideTree();
 
     private float _rowsDown;
+    // How far the cards are from the middle, in units of the table. The dossier is next to them.
+    private float _aside;
 
     /// <summary>Where vanilla has the cards.</summary>
     public Dictionary<NGridCardHolder, Vector2> Flat { get; } = new();
@@ -88,11 +94,20 @@ internal sealed class Spread
         Grid.AnchorTop = Grid.AnchorBottom = 0f;
         Grid.OffsetTop = 0f;
         Grid.OffsetBottom = GridHeight;
-        Scroll.OffsetLeft = (view.X - GridWidth) / 2f;
+        float free = view.X - Dossier.Width;
+        float width = IsSliding ? Mathf.Floor((free - ScrollbarSpace / 2f) / NearColumn) * ColumnWidth : GridWidth;
+        _aside = IsSliding ? (free - ScrollbarSpace / 2f - view.X) / 2f * TableView.NearDepth / TableView.Focal : 0f;
+        Scroll.OffsetLeft = (view.X - width) / 2f;
         Scroll.OffsetRight = -Scroll.OffsetLeft;
         scrollbar.AnchorBottom = 0f;
         scrollbar.OffsetTop = ScrollbarMargin;
         scrollbar.OffsetBottom = view.Y - ScrollbarMargin;
+        if (IsSliding)
+        {
+            scrollbar.SetAnchorsPreset(Control.LayoutPreset.TopLeft, keepOffsets: true);
+            scrollbar.OffsetLeft = free - ScrollbarSpace;
+            scrollbar.OffsetRight = free;
+        }
     }
 
     /// <summary>Notes where vanilla has the cards, before they are moved.</summary>
@@ -144,7 +159,7 @@ internal sealed class Spread
         flat += Scroll.GlobalPosition;
         float depth = TableView.NearDepth + (GridHeight - flat.Y - _rowsDown) * Unit;
         float pixels = TableView.Focal / depth;
-        float x = (flat.X - holder.GetViewportRect().Size.X / 2f) * Unit + (IsSliding ? TablePan.Station - TableView.Pan : 0f);
+        float x = (flat.X - holder.GetViewportRect().Size.X / 2f) * Unit + _aside + (IsSliding ? TablePan.Station - TableView.Pan : 0f);
         PlaceAt(holder, new Vector2(x * pixels, TableView.RowAt(depth, 0f)), NCardHolder.smallScale.X * Unit * pixels);
         // Cards that slide over the edge of the table fall out of sight.
         float outside = depth + HalfCard.Y * NCardHolder.smallScale.Y * Unit - FarDepth;

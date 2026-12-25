@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
@@ -55,6 +56,8 @@ internal static class RunJournal
     private static readonly Color RedSeal = new("9a2620");
     private static readonly Color BlueSeal = new("2368a0");
     private static readonly Color Asleep = new(0.62f, 0.62f, 0.62f, 0.55f);
+    private static readonly char[] ListEnd = [' ', ',', '，', '、', '،'];
+    private static readonly Regex CountSpace = new(@"(?<=\d) (?=\S)");
     private static readonly StringName TileName = "CsUiTile";
     private static readonly StringName SealName = "CsUiSeal";
     private static readonly Shader LedgerCard = Skin.LoadShader("ledger_card");
@@ -97,6 +100,30 @@ internal static class RunJournal
         line.OffsetTop = 2f;
         line.OffsetBottom = 3.5f;
         list.GetNode<Control>("MarginContainer").AddThemeConstantOverride("margin_top", gap);
+    }
+
+    /// <summary>Takes a list out of the scene of the run history, which is the only place that has it.</summary>
+    internal static T Take<T>(Node journal, string path, string list, Node target)
+        where T : Control
+    {
+        T section = journal.GetNode<T>(path);
+        section.GetParent().RemoveChild(section);
+        section.Owner = null;
+        // Vanilla finds the list by its unique name.
+        Node container = section.GetNode(list);
+        container.Owner = section;
+        container.UniqueNameInOwner = true;
+        target.AddChild(section);
+        return section;
+    }
+
+    /// <summary>
+    /// A line of the header does not end between a count and what it counts, and the list of counts has no comma at the end.
+    /// </summary>
+    internal static void TidyHeader(Node list)
+    {
+        MegaRichTextLabel header = list.GetNode<MegaRichTextLabel>("Header");
+        header.Text = CountSpace.Replace(header.Text.TrimEnd(ListEnd), "\u00a0");
     }
 
     private static void PrintNumbers(Control row)
@@ -263,19 +290,25 @@ internal static class RunJournal
     {
         foreach (NPotionHolder holder in ____potionHolder.GetChildren().OfType<NPotionHolder>())
         {
-            TextureRect empty = holder.GetNode<TextureRect>("%EmptyIcon");
-            empty.SelfModulate = Colors.Transparent;
-            ColorRect place = CatalogueTile.Make(CatalogueTile.Glyph.None, MainColor.Neutral, PotionTile);
-            CatalogueTile.SetLit(place, false);
-            empty.AddChild(place);
-            place.Position = (holder.CustomMinimumSize - place.Size) / 2f - empty.Position;
-            if (holder.Potion is not { } potion)
-            {
-                continue;
-            }
-            Color color = MainColor.Of(potion.Model.LargeImage);
-            PrintSmall(potion.Image, potion.Outline, potion.Size, PotionTile, color, Aspects.Pattern.Circle);
+            PrintPotion(holder);
         }
+    }
+
+    /// <summary>Prints the place of a potion, with the potion in it.</summary>
+    internal static void PrintPotion(NPotionHolder holder)
+    {
+        TextureRect empty = holder.GetNode<TextureRect>("%EmptyIcon");
+        empty.SelfModulate = Colors.Transparent;
+        ColorRect place = CatalogueTile.Make(CatalogueTile.Glyph.None, MainColor.Neutral, PotionTile);
+        CatalogueTile.SetLit(place, false);
+        empty.AddChild(place);
+        place.Position = (holder.CustomMinimumSize - place.Size) / 2f - empty.Position;
+        if (holder.Potion is not { } potion)
+        {
+            return;
+        }
+        Color color = MainColor.Of(potion.Model.LargeImage);
+        PrintSmall(potion.Image, potion.Outline, potion.Size, PotionTile, color, Aspects.Pattern.Circle);
     }
 
     [HarmonyPostfix]

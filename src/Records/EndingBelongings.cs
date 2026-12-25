@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
@@ -50,9 +49,6 @@ internal sealed class EndingBelongings
 
     // The mean color of tip_paper.gdshader.
     private static readonly Color PaperColor = new(0.968f, 0.953f, 0.898f);
-
-    private static readonly char[] ListEnd = [' ', ',', '，', '、', '،'];
-    private static readonly Regex CountSpace = new(@"(?<=\d) (?=\S)");
 
     private static EndingBelongings? _current;
 
@@ -229,16 +225,8 @@ internal sealed class EndingBelongings
         Control above = _isOpen
             ? _entries.LastOrDefault() ?? _toggle
             : _summary.DefaultFocusedControl ?? _badges.GetChildren().OfType<Control>().FirstOrDefault() ?? _toggle;
-        Link(front, above, front, front, _toggle);
-        Link(_toggle, above, _toggle, front, _toggle);
-    }
-
-    private static void Link(Control control, Control top, Control bottom, Control left, Control right)
-    {
-        control.FocusNeighborTop = top.GetPath();
-        control.FocusNeighborBottom = bottom.GetPath();
-        control.FocusNeighborLeft = left.GetPath();
-        control.FocusNeighborRight = right.GetPath();
+        FocusRows.Link(front, above, front, front, _toggle);
+        FocusRows.Link(_toggle, above, _toggle, front, _toggle);
     }
 
     private NScrollableContainer MakePage()
@@ -270,8 +258,8 @@ internal sealed class EndingBelongings
 
         // The lists only exist inside the scene of the run history.
         Node journal = PreloadManager.Cache.GetScene(NRunHistory.AssetPaths[0]).Instantiate();
-        NRelicHistory relics = Take<NRelicHistory>(journal, "%RelicHistory", "MarginContainer/RelicsContainer", content);
-        NDeckHistory deck = Take<NDeckHistory>(journal, "%DeckHistory", "MarginContainer/CardContainer", content);
+        NRelicHistory relics = RunJournal.Take<NRelicHistory>(journal, "%RelicHistory", "MarginContainer/RelicsContainer", content);
+        NDeckHistory deck = RunJournal.Take<NDeckHistory>(journal, "%DeckHistory", "MarginContainer/CardContainer", content);
         journal.Free();
         RunJournal.PrintList(relics, 6);
         RunJournal.PrintList(deck, 12);
@@ -290,20 +278,6 @@ internal sealed class EndingBelongings
         return page;
     }
 
-    private static T Take<T>(Node journal, string path, string list, Node target)
-        where T : Control
-    {
-        T section = journal.GetNode<T>(path);
-        section.GetParent().RemoveChild(section);
-        section.Owner = null;
-        // Vanilla finds the list by its unique name.
-        Node container = section.GetNode(list);
-        container.Owner = section;
-        container.UniqueNameInOwner = true;
-        target.AddChild(section);
-        return section;
-    }
-
     private void Fill(NRelicHistory relics, NDeckHistory deck)
     {
         Player owner = Player.CreateForNewRun(
@@ -312,8 +286,8 @@ internal sealed class EndingBelongings
             _player.NetId);
         relics.LoadRelics(owner, _player.Relics);
         deck.LoadDeck(owner, _player.Deck);
-        TidyHeader(relics);
-        TidyHeader(deck);
+        RunJournal.TidyHeader(relics);
+        RunJournal.TidyHeader(deck);
         deck.Connect(NDeckHistory.SignalName.Hovered, Callable.From<NDeckHistoryEntry>(ShowCard));
         deck.Connect(NDeckHistory.SignalName.Unhovered, Callable.From<NDeckHistoryEntry>(NHoverTipSet.Remove));
         foreach (NDeckHistoryEntry card in _cards.GetChildren().OfType<NDeckHistoryEntry>())
@@ -327,15 +301,6 @@ internal sealed class EndingBelongings
         }
         _relics.Connect(Container.SignalName.SortChildren, Callable.From(LinkEntries));
         _cards.Connect(Container.SignalName.SortChildren, Callable.From(LinkEntries));
-    }
-
-    /// <summary>
-    /// A line of the header does not end between a count and what it counts, and the list of counts has no comma at the end.
-    /// </summary>
-    private static void TidyHeader(Node list)
-    {
-        MegaRichTextLabel header = list.GetNode<MegaRichTextLabel>("Header");
-        header.Text = CountSpace.Replace(header.Text.TrimEnd(ListEnd), "\u00a0");
     }
 
     private static void Widen(NDeckHistoryEntry card)
@@ -364,39 +329,7 @@ internal sealed class EndingBelongings
         card.GlobalPosition = card.GlobalPosition with { Y = Mathf.Clamp(middle, ScreenMargin, lowest) };
     }
 
-    /// <summary>
-    /// Leads the focus through the rows. By itself it would jump from the list to the buttons that lie over the rows below
-    /// the visible part.
-    /// </summary>
-    private void LinkEntries()
-    {
-        List<List<Control>> rows = [.. RowsOf(_relics), .. RowsOf(_cards)];
-        for (int i = 0; i < rows.Count; i++)
-        {
-            List<Control> row = rows[i];
-            for (int j = 0; j < row.Count; j++)
-            {
-                Control entry = row[j];
-                Link(
-                    entry,
-                    i > 0 ? Nearest(rows[i - 1], entry) : entry,
-                    i < rows.Count - 1 ? Nearest(rows[i + 1], entry) : _toggle,
-                    j > 0 ? row[j - 1] : entry,
-                    j < row.Count - 1 ? row[j + 1] : entry);
-            }
-        }
-    }
-
-    private static IEnumerable<List<Control>> RowsOf(Control list) => list.GetChildren().OfType<Control>()
-        .GroupBy(entry => entry.Position.Y)
-        .OrderBy(row => row.Key)
-        .Select(row => row.OrderBy(entry => entry.Position.X).ToList());
-
-    private static Control Nearest(List<Control> row, Control entry)
-    {
-        float middle = entry.GetGlobalRect().GetCenter().X;
-        return row.MinBy(other => Mathf.Abs(other.GetGlobalRect().GetCenter().X - middle))!;
-    }
+    private void LinkEntries() => FocusRows.Link([.. FocusRows.In(_relics), .. FocusRows.In(_cards)], _toggle);
 
     /// <summary>The leaderboard takes the place of the first page and has a title of its own.</summary>
     private void Close()

@@ -48,6 +48,12 @@ internal static class StatusBar
     {
         // It is much wider than what is in it, and would take clicks from what lies below.
         __instance.GetNode<Control>("LeftAlignedStuff").MouseFilter = Control.MouseFilterEnum.Ignore;
+        // So do the ones around the potions, which lie elsewhere on the table.
+        Control potions = __instance.GetNode<Control>("%PotionContainer");
+        foreach (Control part in new[] { potions.GetParent<Control>(), potions, potions.GetNode<Control>("MarginContainer"), potions.GetNode<Control>("MarginContainer/PotionHolders") })
+        {
+            part.MouseFilter = Control.MouseFilterEnum.Ignore;
+        }
         TextureRect background = __instance.GetNode<TextureRect>("%BgImage");
         background.Texture = Skin.BlankSlab;
         background.StretchMode = TextureRect.StretchModeEnum.Scale;

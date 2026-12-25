@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
@@ -17,8 +16,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace CsUi;
 
 /// <summary>
-/// Opens and closes the screens that lay cards on the table: the deck and the piles. Where the table of the run is on the
-/// screen, the cards lie on its right half, and it slides there and back.
+/// Opens and closes the screen that lays the deck on the table. Where the table of the run is on the screen, the cards lie
+/// on its right half with the <see cref="Dossier"/>, and it slides there and back.
 /// </summary>
 [HarmonyPatch]
 internal static class CardSpread
@@ -31,8 +30,6 @@ internal static class CardSpread
 
     private static readonly Action<NCardHolder, bool> ShowHover = AccessTools.MethodDelegate<Action<NCardHolder, bool>>(
         AccessTools.Method(typeof(NCardHolder), "DoCardHoverEffects"));
-    private static readonly AccessTools.FieldRef<NCardPileScreen, string[]> CloseHotkeys =
-        AccessTools.FieldRefAccess<NCardPileScreen, string[]>("_closeHotkeys");
 
     // The last one is on the screen.
     private static readonly List<Spread> Open = new();
@@ -47,8 +44,10 @@ internal static class CardSpread
     public static bool IsShown => IsOpen || _leaving != null;
 
     /// <summary>Call this at the end of the _Ready of a screen with a grid.</summary>
-    public static void Lay(Control screen)
+    public static void Lay(NDeckViewScreen screen)
     {
+        bool isSliding = FarSide.IsOnTable && !FarSide.IsEnding;
+        Control? sheet = isSliding ? Dossier.Open(screen) : null;
         NCardGrid grid = screen.GetNode<NCardGrid>("CardGrid");
         Control scroll = grid.GetNode<Control>("%ScrollContainer");
         scroll.ClipChildren = CanvasItem.ClipChildrenMode.Disabled;
@@ -58,8 +57,8 @@ internal static class CardSpread
             Screen = screen,
             Grid = grid,
             Scroll = scroll,
-            IsSliding = FarSide.IsOnTable && !FarSide.IsEnding,
-            Controls = [.. ControlsIn(screen, grid), grid.GetNode<CanvasItem>("Scrollbar")],
+            IsSliding = isSliding,
+            Controls = [.. ControlsIn(screen, grid).Where(part => part != sheet), grid.GetNode<CanvasItem>("Scrollbar")],
         };
         screen.Resized += spread.Fit;
         spread.Fit();
@@ -119,6 +118,7 @@ internal static class CardSpread
         if (Current is { IsSliding: true } cards)
         {
             Fade(cards);
+            Dossier.Slide(cards.Screen);
             LetPointerIn(cards);
         }
         if (_leaving == null)
@@ -131,6 +131,7 @@ internal static class CardSpread
             return;
         }
         Fade(_leaving);
+        Dossier.Slide(_leaving.Screen);
         _leaving.Place();
     }
 
@@ -187,15 +188,9 @@ internal static class CardSpread
         _leaving = null;
     }
 
-    [HarmonyPatch]
+    [HarmonyPatch(typeof(NCardsViewScreen), nameof(NCardsViewScreen.AfterCapstoneClosed))]
     private static class Closing
     {
-        private static IEnumerable<MethodBase> TargetMethods() =>
-        [
-            AccessTools.Method(typeof(NCardsViewScreen), nameof(NCardsViewScreen.AfterCapstoneClosed)),
-            AccessTools.Method(typeof(NCardPileScreen), nameof(NCardPileScreen.AfterCapstoneClosed)),
-        ];
-
         /// <summary>Vanilla removes the screen at once. Here its cards stay on the table until it has moved back.</summary>
         private static bool Prefix(Control __instance)
         {
@@ -217,13 +212,6 @@ internal static class CardSpread
             cards.Screen.FocusBehaviorRecursive = Control.FocusBehaviorRecursiveEnum.Disabled;
             // Vanilla hides a screen before it closes it.
             cards.Screen.Visible = true;
-            if (__instance is NCardPileScreen pile)
-            {
-                foreach (string hotkey in CloseHotkeys(pile))
-                {
-                    NHotkeyManager.Instance!.RemoveHotkeyReleasedBinding(hotkey, pile, NCapstoneContainer.Instance!.Close);
-                }
-            }
             _leaving = cards;
             return false;
         }
@@ -233,15 +221,10 @@ internal static class CardSpread
     /// The table stays as bright as it is. <see cref="FarSide"/> does this for overlays, whose backstop also takes the
     /// pointer away from the fight.
     /// </summary>
-    [HarmonyPatch]
+    [HarmonyPatch(typeof(NCardsViewScreen), nameof(NCardsViewScreen.UseSharedBackstop), MethodType.Getter)]
     private static class Backstop
     {
-        private static IEnumerable<MethodBase> TargetMethods() =>
-        [
-            AccessTools.PropertyGetter(typeof(NCardsViewScreen), nameof(NCardsViewScreen.UseSharedBackstop)),
-            AccessTools.PropertyGetter(typeof(NCardPileScreen), nameof(NCardPileScreen.UseSharedBackstop)),
-        ];
-
-        private static void Postfix(ref bool __result) => __result &= !FarSide.IsOnTable || FarSide.IsEnding;
+        private static void Postfix(NCardsViewScreen __instance, ref bool __result) =>
+            __result &= __instance is not NDeckViewScreen || !FarSide.IsOnTable || FarSide.IsEnding;
     }
 }
