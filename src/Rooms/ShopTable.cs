@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 
@@ -16,7 +17,8 @@ namespace CsUi;
 /// <summary>
 /// The wares lie on the table from the start, and all that is seen of the merchant is the hand that points at them from
 /// the other side. Buying does not need the vanilla rug to be open, which only happens for players without a mouse. The
-/// ware that is pointed at is picked up.
+/// ware that is pointed at is picked up. The wares of the fake merchant have places of their own:
+/// <see cref="FakeMerchantTable"/>.
 /// </summary>
 [HarmonyPatch]
 internal static class ShopTable
@@ -50,6 +52,9 @@ internal static class ShopTable
     private const float MerchantReach = 330f;
     private const float MerchantRow = -448f;
 
+    /// <summary>In front of what is picked up, for the parts of a shop.</summary>
+    public const int InFront = 2;
+
     // Where the hand waits, out of sight.
     private static readonly Vector2 HandRest = new(960f, -140f);
 
@@ -72,13 +77,16 @@ internal static class ShopTable
         AccessTools.FieldRefAccess<NMerchantHand, Vector2>("_targetPos");
     private static readonly ConditionalWeakTable<NMerchantSlot, Ware> Wares = new();
 
-    private sealed class Ware
+    public sealed class Ware
     {
         public required NMerchantSlot Slot { get; init; }
 
         /// <summary>The middle of the ware on the stage, while the table is not moved.</summary>
         public required Vector2 Place { get; init; }
         public required float Scale { get; init; }
+
+        /// <summary>The scale while it is picked up.</summary>
+        public float HeldScale { get; init; } = 1f;
 
         /// <summary>Half of the ware at its full size.</summary>
         public required Vector2 Half { get; init; }
@@ -93,7 +101,7 @@ internal static class ShopTable
     {
         for (Node? node = part; node != null; node = node.GetParent())
         {
-            if (node is NStandardMerchantRoom)
+            if (node is NStandardMerchantRoom or NFakeMerchant)
             {
                 return true;
             }
@@ -116,23 +124,30 @@ internal static class ShopTable
     [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom._Ready))]
     private static void AfterReady(NStandardMerchantRoom __instance)
     {
-        NStandardMerchantRoom room = __instance;
+        Open(__instance, __instance.MerchantButton, __instance.Inventory, Place(__instance.Inventory));
+        Welcome(__instance.Inventory);
+        foreach (NMerchantCard card in __instance.Inventory.GetAllSlots().OfType<NMerchantCard>())
+        {
+            card.OnInventoryOpened();
+        }
+    }
+
+    /// <summary>Lays the table of the run into the room of a merchant, with the wares on it.</summary>
+    public static void Open(Control room, NMerchantButton merchant, NMerchantInventory shop, List<Ware> wares)
+    {
         Control scene = room.GetNode<Control>("SceneContainer");
         RoomTable.Lay(room, scene.GetIndex() + 1);
         scene.GetNode<CanvasItem>("%CharacterContainer").Visible = false;
-        Control merchant = room.MerchantButton;
         merchant.GetNode<CanvasItem>("%MerchantVisual").Visible = false;
         merchant.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
         merchant.OffsetLeft = -MerchantReach;
         merchant.OffsetRight = MerchantReach;
         merchant.OffsetTop = 0f;
         merchant.OffsetBottom = room.GetViewportRect().Size.Y / 2f + MerchantRow;
-        NMerchantHand hand = room.Inventory.MerchantHand;
+        NMerchantHand hand = shop.MerchantHand;
         HandStart(hand) = HandTarget(hand) = HandRest;
-        // In front of what is picked up.
-        hand.GetParent<CanvasItem>().ZIndex = 2;
+        hand.GetParent<CanvasItem>().ZIndex = InFront;
 
-        List<Ware> wares = Place(room.Inventory);
         foreach (Ware ware in wares)
         {
             Wares.AddOrUpdate(ware.Slot, ware);
@@ -152,11 +167,6 @@ internal static class ShopTable
         tree.ProcessFrame += Update;
         room.TreeExiting += () => tree.ProcessFrame -= Update;
         Update();
-        Welcome(room.Inventory);
-        foreach (NMerchantCard card in room.Inventory.GetAllSlots().OfType<NMerchantCard>())
-        {
-            card.OnInventoryOpened();
-        }
     }
 
     private static void Point(NMerchantHand hand)
@@ -247,13 +257,14 @@ internal static class ShopTable
         if (isHeld)
         {
             Vector2 at = HeldPlace(ware, stage + middle, middle * 2f);
-            slot.Scale = Vector2.One;
+            float scale = ware.HeldScale;
+            slot.Scale = Vector2.One * scale;
             MoveTo(slot, at);
             // The pointer still finds the neighbors, which the ware covers.
-            hitbox.Scale = lying;
-            hitbox.Position = stage + middle - at - ware.Half;
-            price.Scale = Vector2.One * HeldPriceScale;
-            price.Position = new Vector2(0f, ware.Half.Y + HeldPriceGap);
+            hitbox.Scale = lying / scale;
+            hitbox.Position = (stage + middle - at) / scale - ware.Half;
+            price.Scale = Vector2.One * HeldPriceScale / scale;
+            price.Position = new Vector2(0f, ware.Half.Y + HeldPriceGap / scale);
             Lean(slot, 0f, isHeld: true);
             return;
         }
@@ -270,8 +281,9 @@ internal static class ShopTable
 
     private static Vector2 HeldPlace(Ware ware, Vector2 at, Vector2 view)
     {
-        Vector2 least = ware.Half + new Vector2(SideMargin, TopMargin);
-        Vector2 most = view - ware.Half - new Vector2(SideMargin, BottomMargin);
+        Vector2 half = ware.Half * ware.HeldScale;
+        Vector2 least = half + new Vector2(SideMargin, TopMargin);
+        Vector2 most = view - half - new Vector2(SideMargin, BottomMargin);
         return at.Clamp(least, most);
     }
 
@@ -324,7 +336,8 @@ internal static class ShopTable
     {
         if (Wares.TryGetValue(__instance, out Ware? ware))
         {
-            __result = new Rect2(__instance.GlobalPosition - ware.Half, ware.Half * 2f);
+            Vector2 half = ware.Half * ware.HeldScale;
+            __result = new Rect2(__instance.GlobalPosition - half, half * 2f);
         }
     }
 
@@ -351,16 +364,18 @@ internal static class ShopTable
         }
     }
 
-    /// <summary>With a mouse there is nothing to open, so the merchant only talks.</summary>
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NStandardMerchantRoom), nameof(NStandardMerchantRoom.OpenInventory))]
-    private static bool BeforeOpen(NStandardMerchantRoom __instance)
+    private static bool BeforeOpen(NStandardMerchantRoom __instance) => NeedsOpening(__instance.Inventory);
+
+    /// <summary>With a mouse there is nothing to open, so the merchant only talks.</summary>
+    public static bool NeedsOpening(NMerchantInventory shop)
     {
         if (NControllerManager.Instance!.IsUsingDirectionalNavigation)
         {
             return true;
         }
-        Welcome(__instance.Inventory);
+        Welcome(shop);
         return false;
     }
 

@@ -1,6 +1,8 @@
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 
 namespace CsUi;
 
@@ -22,7 +24,13 @@ internal static class RoomTable
                 return false;
             }
             IScreenContext? screen = ActiveScreenContext.Instance.GetCurrentScreen();
-            return screen != null && (screen == _room || (_room is NMerchantRoom shop && screen == shop.Inventory));
+            NMerchantInventory? shop = _room switch
+            {
+                NMerchantRoom room => room.Inventory,
+                NFakeMerchant room => room.Inventory,
+                _ => null,
+            };
+            return screen != null && (screen == _room || screen == shop);
         }
     }
 

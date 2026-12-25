@@ -9,8 +9,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The rug of the merchants in events and Blitz as a table that is tipped up towards the player. Every ware lies on a
-/// place of its own, which stays empty after the ware is sold. The usual shop is a <see cref="ShopTable"/>.
+/// The rug of the merchant in Blitz as a table that is tipped up towards the player. Every ware lies on a place of its
+/// own, which stays empty after the ware is sold. Other merchants have a <see cref="ShopTable"/>.
 /// </summary>
 [HarmonyPatch]
 internal static class MerchantBoard
@@ -31,18 +31,12 @@ internal static class MerchantBoard
     private const float FirstRow = 272f;
     private const float SecondRow = 668f;
     private const float SmallRowHeight = 207f;
-    private const float FakeRowHeight = 246f;
-
-    // The fake merchant only has relics, in rows like those that the controller moves through.
-    private static readonly int[] FakeRows = { 2, 3, 1 };
-    private const float FakeColumnWidth = 260f;
-    private const float FakeScale = 1.35f;
 
     // The visible part of a card.
     private static readonly Vector2 CardSize = new(268f, 414f);
     private static readonly Color Night = new("09161d");
     private static readonly Color HandColor = new("2f8f9c");
-    private static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
+    public static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
     private static readonly Color TitleColor = new("9fdfe2");
 
     private static readonly Shader BoardShader = Skin.LoadShader("shop_board");
@@ -74,11 +68,6 @@ internal static class MerchantBoard
         rug.MoveChild(board, 0);
         MakeHeader(rug);
 
-        if (__instance is NFakeMerchantInventory)
-        {
-            PlaceFakeRelics(rug.GetNode<Control>("%Relics"));
-            return;
-        }
         PlaceRow(rug.GetNodeOrNull<Control>("%CharacterCards"), new Vector2(RowMiddle, FirstRow), ColumnWidth, CardSize, 5);
         PlaceRow(
             rug.GetNodeOrNull<Control>("%ColorlessCards"),
@@ -155,22 +144,6 @@ internal static class MerchantBoard
         }
     }
 
-    private static void PlaceFakeRelics(Control relics)
-    {
-        relics.Position = new Vector2(RowMiddle, FirstRow - 20f);
-        relics.Scale = Vector2.One * FakeScale;
-        int index = 0;
-        for (int row = 0; row < FakeRows.Length; row++)
-        {
-            for (int column = 0; column < FakeRows[row] && index < relics.GetChildCount(); column++)
-            {
-                Vector2 at = new Vector2((column - (FakeRows[row] - 1) / 2f) * FakeColumnWidth, row * FakeRowHeight) / FakeScale;
-                relics.GetChild<Control>(index++).Position = at;
-                MarkPlace(relics, at, MerchantWares.SmallSize);
-            }
-        }
-    }
-
     // Behind the row, because vanilla finds the slots by their index.
     private static void MarkPlace(Control row, Vector2 middle, Vector2 size)
     {
@@ -198,19 +171,20 @@ internal static class MerchantBoard
     }
 }
 
-/// <summary>What the merchant says is written on a slip of paper in the header of the board.</summary>
+/// <summary>What a merchant says is written on a slip of paper: in the header of the board, or next to his hand.</summary>
 [HarmonyPatch(typeof(NMerchantDialogue))]
 internal static class MerchantWords
 {
     private static readonly Vector2 SlipSize = new(430f, 78f);
     private const float SlipY = 142f;
+    private const float BubbleScale = 0.75f;
 
     // Vanilla places the words anywhere between these two.
     private const float VanillaLeft = 450f;
     private const float VanillaWidth = 1000f;
 
-    // From the middle of the screen.
-    private static readonly Vector2 AcrossTable = new(420f, 48f);
+    /// <summary>The middle of the slip on the table, from the middle of the upper side of the screen.</summary>
+    public static readonly Vector2 AcrossTable = new(290f, 48f);
     private const float Left = -60f;
     private const float Width = 470f;
 
@@ -218,24 +192,32 @@ internal static class MerchantWords
     [HarmonyPatch(nameof(NMerchantDialogue._Ready))]
     private static void AfterReady(NMerchantDialogue __instance, Sprite2D ____bubble, MegaRichTextLabel ____label)
     {
-        ____bubble.SelfModulate = Colors.Transparent;
-        ____bubble.GetNode<CanvasItem>("Shadow").Visible = false;
-        ____bubble.Position = Vector2.Zero;
-        ____bubble.Rotation = 0f;
-        ColorRect slip = Paper.Make();
-        slip.Size = SlipSize / ____bubble.Scale;
-        slip.Position = -slip.Size / 2f;
-        ____bubble.AddChild(slip);
-
-        Control text = ____label.GetParent<Control>();
-        text.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        text.Size = SlipSize - new Vector2(36f, 14f);
-        text.Position = -text.Size / 2f;
+        PrintSlip(____bubble, ____label, ____label.GetParent<Control>());
         ____label.OffsetTop = 0f;
         ____label.OffsetBottom = 0f;
-        ____label.Modulate = Colors.White;
-        Paper.PrintText(____label);
         __instance.Position = __instance.Position with { Y = SlipY };
+    }
+
+    /// <summary>
+    /// Turns a vanilla speech bubble into a slip around the origin of its parent. The box is what limits the text.
+    /// </summary>
+    public static void PrintSlip(Sprite2D bubble, RichTextLabel label, Control box)
+    {
+        bubble.SelfModulate = Colors.Transparent;
+        bubble.GetNode<CanvasItem>("Shadow").Visible = false;
+        bubble.Position = Vector2.Zero;
+        bubble.Rotation = 0f;
+        ColorRect slip = Paper.Make();
+        // Vanilla lets the bubble grow to this scale.
+        slip.Size = SlipSize / BubbleScale;
+        slip.Position = -slip.Size / 2f;
+        bubble.AddChild(slip);
+
+        box.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        box.Size = SlipSize - new Vector2(36f, 14f);
+        box.Position = -box.Size / 2f;
+        label.Modulate = Colors.White;
+        Paper.PrintText(label);
     }
 
     [HarmonyPostfix]
