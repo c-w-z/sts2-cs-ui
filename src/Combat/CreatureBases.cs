@@ -11,7 +11,7 @@ namespace CsUi;
 
 /// <summary>
 /// Stands creatures on verb blocks. The rim of the disc under a block is the creature's health bar, and the block lights
-/// up instead of the vanilla corner brackets when the creature is targeted.
+/// up instead of the vanilla corner brackets when the creature is targeted. The pointer finds the creature on its disc too.
 /// </summary>
 [HarmonyPatch]
 internal static class CreatureBases
@@ -20,6 +20,9 @@ internal static class CreatureBases
     private const float MaxRadius = 168f;
     private const float WidthToRadius = 0.42f;
     private const float RadiusPadding = 26f;
+
+    // The part of the width of the disc where the pointer finds the creature. The corners around a disc are not part of it.
+    private const float TouchWidth = 0.86f;
 
     // Discs of neighbors shrink until they are this far apart.
     private const float Gap = 22f;
@@ -49,6 +52,9 @@ internal static class CreatureBases
         /// <summary>What the vanilla state display is laid out for: a strip as wide as the disc.</summary>
         public required Control Bounds { get; init; }
 
+        /// <summary>Lies over the disc. It is a child of the vanilla hitbox, which gets everything that the pointer does here.</summary>
+        public required Control Touch { get; init; }
+
         /// <summary>The front of the disc, in the creature's coordinates.</summary>
         public float Front { get; set; }
         public bool IsLeaving { get; set; }
@@ -74,12 +80,15 @@ internal static class CreatureBases
         table.AddChild(block.Node);
         Control bounds = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         creature.AddChild(bounds);
+        Control touch = new() { Name = "CsUiTouch", MouseFilter = Control.MouseFilterEnum.Pass };
+        creature.Hitbox.AddChild(touch);
         Base slab = new()
         {
             Creature = creature,
             Block = block,
             Ring = new HealthRing(creature.GetNode<NHealthBar>("%HealthBar/%HealthBar"), block.Material),
             Bounds = bounds,
+            Touch = touch,
         };
         Bases.Add(slab);
 
@@ -123,6 +132,8 @@ internal static class CreatureBases
                 continue;
             }
             slab.Ring.Update();
+            // Vanilla does this to creatures that cannot be chosen.
+            slab.Touch.Visible = slab.Creature.Hitbox.MouseFilter != Control.MouseFilterEnum.Ignore;
             NCreatureStateDisplay display = DisplayOf(slab.Creature);
             TableView.ShearInPlace(display.GetNode<Control>("%PowerContainer"));
             TableView.ShearInPlace(display.GetNode<Control>("%NameplateContainer"));
@@ -180,6 +191,9 @@ internal static class CreatureBases
         slab.Front = (toCreature * new Vector2(feet.X, disc.End.Y)).Y;
         slab.Bounds.Position = (toCreature * new Vector2(feet.X - half, disc.End.Y)) with { Y = 0f };
         slab.Bounds.Size = new Vector2(half * 2f * toCreature.Scale.X, 1f);
+        Rect2 touch = slab.Creature.Hitbox.GetTransform().AffineInverse() * (toCreature
+            * new Rect2(feet.X - radius * TouchWidth, disc.Position.Y, radius * TouchWidth * 2f, disc.Size.Y));
+        (slab.Touch.Position, slab.Touch.Size) = (touch.Position, touch.Size);
         DisplayOf(slab.Creature).SetCreatureBounds(slab.Creature.Hitbox);
     }
 
