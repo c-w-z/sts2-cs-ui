@@ -15,7 +15,7 @@ internal sealed class TreasureChest
     private const float HalfWidth = 172f;
     private const float HalfDepth = 88f;
     private const float BodyHeight = 104f;
-    private const float LidHeight = 40f;
+    private const float LidHeight = 22f;
 
     // Where the open lid ends, above and behind the body.
     private const float LidReach = 170f;

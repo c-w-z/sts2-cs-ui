@@ -20,7 +20,7 @@ const float TILE = 0.63;
 const vec3 LIT = vec3(0.0, 0.957, 0.988);
 
 float slope(vec2 p) {
-	return abs(p.x) > abs(p.y) ? (p.x < 0.0 ? 1.02 : 0.74) : (p.y < 0.0 ? 1.3 : 0.55);
+	return abs(p.x) > abs(p.y) ? (p.x < 0.0 ? 0.78 : 0.24) : (p.y < 0.0 ? 1.0 : 0.06);
 }
 
 // Hairline cracks across the sides of the stone.
@@ -52,16 +52,18 @@ void fragment() {
 	over(result, INK, fill(stone - 0.03, aa));
 
 	float side = max(abs(p.x), abs(p.y));
-	float grain = 0.94 + 0.1 * hash(floor(p * 60.0));
-	vec3 rock = mix(STONE, vec3(dot(STONE, vec3(0.333))) * 0.95, spent * 0.7) * 1.25;
-	vec3 color = rock * slope(p) * grain;
-	color = mix(color, rock * 1.18 * grain, step(side, 0.87));
-	color = mix(color, rock * (1.75 - slope(p)) * 0.75, step(side, 0.79));
-	color = mix(color, INK, 0.65 * cracks(p, aa));
+	vec2 at = p * 80.0;
+	vec3 color = rock(slope(p), at);
+	color = mix(color, rock(1.0, at) * 1.25, 0.4 * line(side - 0.975, 0.012, aa));
+	color = mix(color, rock(0.62, at), step(side, 0.87));
+	color = mix(color, rock(1.0, at) * 1.35, 0.6 * line(side - 0.86, 0.01, aa));
+	color = mix(color, rock(0.75 - slope(p), at) * 0.8, step(side, 0.79));
+	color = mix(color, vec3(dot(color, vec3(0.333))) * 0.95, spent * 0.7);
+	color = mix(color, INK, 0.5 * cracks(p, aa));
 
 	vec3 paint = flat_color.rgb;
 	paint = mix(paint, INK, strokes(p / TILE, false, aa / TILE));
-	paint = mix(paint, mix(vec3(dot(paint, vec3(0.3, 0.5, 0.2))), rock, 0.5) * 0.55, spent);
+	paint = mix(paint, mix(vec3(dot(paint, vec3(0.3, 0.5, 0.2))), STONE, 0.5) * 0.55, spent);
 	color = mix(color, INK, fill(box(p, vec2(FRAME), 0.05), aa));
 	color = mix(color, paint, fill(box(p, vec2(TILE), 0.03), aa));
 	over(result, color, fill(stone, aa));

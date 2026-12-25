@@ -60,7 +60,7 @@ void fragment() {
 	float r_aa = max(fwidth(r), 0.001) * 0.75;
 	over(result, GLOW, lit * 0.55 * exp(-max(r - radius, 0.0) * 0.11));
 	over(result, INK, 0.42 * fill(r - radius, r_aa));
-	over(result, INK, 0.75 * line(r - radius, 4.6, r_aa));
+	over(result, INK, 0.5 * line(r - radius, 4.2, r_aa));
 
 	float turn = fract(atan(-ground.x, -ground.y) / TAU + 1.0);
 	vec3 paint = TRAIL;
@@ -83,19 +83,26 @@ void fragment() {
 	vec2 t2 = to_screen(vec3(center + vec2(top_half, -top_half), height));
 	vec2 t3 = to_screen(vec3(center + vec2(-top_half, -top_half), height));
 
-	float grain = 0.93 + 0.14 * hash(floor(ground * 0.5));
-	over(result, INK, 0.85 * fill(quad(p, f0, f1, f2, f3) - 1.6, pixel));
-	over(result, STONE * 1.55 * grain, fill(quad(p, f0, f1, t1, t0), pixel));
-	over(result, STONE * 1.1 * grain, fill(quad(p, f0, t0, t3, f3), pixel));
-	over(result, STONE * 0.8 * grain, fill(quad(p, t1, f1, f2, t2), pixel));
-	over(result, STONE * 0.62 * grain, fill(quad(p, t3, t2, f2, f3), pixel));
+	over(result, INK, 0.3 * (1.0 - smoothstep(0.0, 9.0, quad(p, f0, f1, f2, f3))));
+	over(result, INK, 0.7 * fill(quad(p, f0, f1, f2, f3) - 1.4, pixel));
+	over(result, rock(1.0, ground), fill(quad(p, f0, f1, t1, t0), pixel));
+	over(result, rock(0.78, ground), fill(quad(p, f0, t0, t3, f3), pixel));
+	over(result, rock(0.24, ground), fill(quad(p, t1, f1, f2, t2), pixel));
+	over(result, rock(0.06, ground), fill(quad(p, t3, t2, f2, f3), pixel));
+	// Lamplight on the edges, and a few places where the stone is chipped.
+	float slope = quad(p, f0, f1, f2, f3);
+	over(result, rock(1.0, ground) * 1.25, 0.4 * line(slope + 1.6, 1.0, pixel));
+	vec2 worn = ground / foot;
+	float chip = min(abs(worn.x - 0.38 - 0.3 * (worn.y + 1.0)), abs(worn.x + 0.55 + 0.5 * (worn.y - 1.0)));
+	chip = min(chip, abs(worn.y - 0.3 + 0.4 * (worn.x - 1.0)) + step(worn.x, 0.0));
+	over(result, INK, 0.5 * fill(chip * foot - 1.1, pixel) * fill(slope, pixel));
 
 	// The top: a stone ledge with a bright edge, the black frame and the tile.
 	vec2 top = on_plane(p, height) - center;
 	float reach = max(abs(top.x), abs(top.y));
 	float top_aa = max(fwidth(top.x), fwidth(top.y)) * 0.75;
-	vec3 surface = STONE * 1.2 * grain;
-	surface = mix(surface, STONE * 2.1, 0.75 * line(reach - top_half + 1.2, 1.2, top_aa));
+	vec3 surface = rock(0.62, top);
+	surface = mix(surface, rock(1.0, top) * 1.35, 0.7 * line(reach - top_half + 1.2, 1.2, top_aa));
 	surface = mix(surface, INK, fill(box(top, vec2(foot * FRAME), 5.0), top_aa));
 
 	vec2 n = top / (foot * TILE);

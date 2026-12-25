@@ -18,58 +18,25 @@ uniform float right_side = 1020.0;
 // How much of the dark room is behind the far edge. Without it there is a painting, on which the edge casts a shadow.
 uniform float room = 1.0;
 
-// The middle of the second half, which has a chart of its own. Matches TablePan.
-const float STATION = 2150.0;
-
 // The middle of the visible part of the table, on its surface.
 const vec2 MIDDLE = vec2(0.0, -230.0);
 
 const vec3 ROOM = vec3(0.03, 0.09, 0.1);
-const vec3 CLOTH = vec3(0.105, 0.27, 0.27);
-const vec3 SMOKE = vec3(0.22, 0.44, 0.43);
-const vec3 WOOD = vec3(0.17, 0.165, 0.135);
-const vec3 INLAY = vec3(0.55, 0.47, 0.3);
+const vec3 CLOTH = vec3(0.122, 0.262, 0.274);
+const vec3 SMOKE = vec3(0.2, 0.41, 0.42);
+const vec3 WOOD = vec3(0.078, 0.13, 0.137);
 const vec3 MOTE = vec3(0.6, 0.85, 0.84);
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-float cloud(vec2 p) {
-	return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 3.0) * 0.15;
-}
-
-// A star chart inlaid in the cloth: rings, spokes and small stations.
-float chart(vec2 q) {
-	float radius = length(q);
-	float aa = max(fwidth(radius), 0.001);
-	float turn = fract(atan(q.x, -q.y) / TAU + 1.0);
-
-	float mark = max(line(radius - 640.0, 1.6, aa), line(radius - 624.0, 0.7, aa));
-	mark = max(mark, line(radius - 440.0, 1.0, aa) * step(0.4, fract(turn * 72.0)));
-	mark = max(mark, line(radius - 230.0, 1.2, aa));
-
-	float sector = floor(turn * 12.0 + 0.5);
-	float spoke_angle = sector / 12.0 * TAU;
-	vec2 spoke = vec2(sin(spoke_angle), -cos(spoke_angle));
-	float across = abs(dot(q, vec2(-spoke.y, spoke.x)));
-	mark = max(mark, line(across, 0.9, aa) * step(230.0, radius) * step(radius, 624.0));
-
-	// Stations alternate between the middle and outer rings.
-	float station_radius = mod(sector, 2.0) < 0.5 ? 440.0 : 540.0;
-	float station = length(q - spoke * station_radius);
-	mark *= smoothstep(15.0 - aa, 15.0 + aa, station);
-	mark = max(mark, max(line(station - 15.0, 1.1, aa), 1.0 - smoothstep(4.0 - aa, 4.0 + aa, station)));
-
-	// Two wandering paths, as off-center circles.
-	mark = max(mark, 0.7 * line(length(q - vec2(250.0, -120.0)) - 330.0, 0.9, aa) * step(radius, 624.0));
-	mark = max(mark, 0.7 * line(length(q - vec2(-280.0, 90.0)) - 300.0, 0.9, aa) * step(radius, 624.0));
-	return mark;
+// Fine marks of long use: short bent scratches, one in some of the cells of a grid.
+float scratches(vec2 q, float aa) {
+	vec2 cell = floor(q / 230.0);
+	vec2 at = q - (cell + 0.25 + 0.5 * vec2(hash(cell + 3.0), hash(cell + 17.0))) * 230.0;
+	float turn = 0.5 + 1.3 * hash(cell + 29.0);
+	vec2 along = vec2(cos(turn), sin(turn));
+	float way = dot(at, along);
+	float reach = 24.0 + 46.0 * hash(cell + 41.0);
+	float off = dot(at, vec2(-along.y, along.x)) + way * way * 0.004 * (hash(cell + 53.0) - 0.5);
+	return step(0.62, hash(cell + 67.0)) * line(off, 0.8, aa) * (1.0 - smoothstep(0.3, 1.0, abs(way) / reach));
 }
 
 void fragment() {
@@ -88,23 +55,29 @@ void fragment() {
 	float edge = max(side, far - q.y);
 	float edge_aa = max(fwidth(edge), 0.001);
 
-	vec3 cloth = CLOTH * (0.9 + 0.14 * noise(q * vec2(0.6, 0.3)));
-	cloth = mix(cloth, SMOKE, 0.5 * smoothstep(0.5, 0.85, cloud(q * 0.0035)));
-	cloth *= 1.0 - 0.22 * smoothstep(0.55, 0.8, cloud(q * 0.006 + 40.0));
-	cloth = mix(cloth, BRONZE, 0.45 * chart(q - MIDDLE - vec2(q.x > STATION * 0.5 ? STATION : 0.0, 0.0)));
+	// Old suede: strokes in one direction, worn patches that catch the light, and darker ones.
+	vec3 cloth = CLOTH * (0.9 + 0.2 * brushed(q));
+	float worn = dabbed(q * 0.0042);
+	cloth = mix(cloth, SMOKE, 0.26 * smoothstep(0.46, 0.8, worn) + 0.05 * smoothstep(0.6, 0.64, worn + 0.06 * brushed(q * 0.5)));
+	cloth *= 1.0 - 0.18 * smoothstep(0.46, 0.8, dabbed(q * 0.0031 + 40.0));
+	cloth = mix(cloth, INK, 0.3 * scratches(q, max(fwidth(q.x), 0.001)));
+	cloth = mix(cloth, SMOKE, 0.22 * scratches(q + 610.0, max(fwidth(q.x), 0.001)));
 	// A lamp hangs over what the player looks at.
 	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length(lamp / vec2(1250.0, 1000.0)));
 	cloth *= light;
 
-	// A raised rim of dark wood between two inlaid lines, then an engraved line further in.
+	// A rim of dark wood with a soft bevel, and its shadow on the cloth.
 	float rim = smoothstep(-60.0 - edge_aa, -60.0 + edge_aa, edge);
-	cloth *= 1.0 - 0.35 * smoothstep(-96.0, -60.0, edge);
-	cloth = mix(cloth, WOOD * light * (0.85 + 0.3 * noise(q * vec2(0.02, 0.3))), rim);
-	cloth = mix(cloth, INLAY * light, 0.85 * line(edge + 60.0, 2.2, edge_aa));
-	cloth = mix(cloth, INLAY * light, 0.7 * line(edge + 5.0, 2.4, edge_aa));
-	cloth = mix(cloth, SMOKE * 0.9, 0.3 * line(edge + 112.0, 1.5, edge_aa));
+	cloth *= 1.0 - 0.45 * smoothstep(-104.0, -60.0, edge);
+	float along = q.y - far < abs(side) ? q.x : q.y;
+	vec2 board = vec2(along * 0.012, edge * 0.22);
+	vec3 wood = WOOD * light * (0.72 + 0.4 * soft_noise(board) + 0.3 * soft_noise(board * vec2(3.0, 2.6) + 9.0));
+	wood = mix(wood, SMOKE * light, 0.2 * (1.0 - smoothstep(0.0, 9.0, edge + 60.0)));
+	wood *= 1.0 - 0.5 * smoothstep(-22.0, -2.0, edge);
+	cloth = mix(cloth, wood, rim);
+	cloth = mix(cloth, INK, 0.75 * line(edge + 61.0, 1.8, edge_aa));
 	// Lamplight catches the far lip.
-	cloth = mix(cloth, SMOKE, 0.75 * light * line(p.y - far_edge - 1.5, 1.5, aa) * step(side, 0.0));
+	cloth = mix(cloth, SMOKE, 0.4 * light * line(p.y - far_edge - 1.5, 1.5, aa) * step(side, 0.0));
 
 	// The room behind keeps a hint of the place the fight happens in.
 	float dim = 0.42 + 0.5 * smoothstep(0.15, 1.1, length((p - vec2(0.0, -60.0)) / vec2(1050.0, 560.0)));

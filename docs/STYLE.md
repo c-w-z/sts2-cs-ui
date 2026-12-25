@@ -10,13 +10,14 @@
 
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
-| 桌子 | 深青绿色布面，古铜色星盘细线，四周是带镶线的深色木边；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
+| 桌子 | 灰蓝绿的旧绒面：斜向的笔触、磨亮的云斑和几道划痕，没有图案，四周是同色系的深色木边；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
 | 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
 | Verb 方块（平放） | 石质方块加黑色圆盘，外圈是比例环 | `StoneBlock` |
+| 石头 | 手绘的斑驳石面：受光面偏青，背光面偏深蓝，棱边有柔光，几处磕痕；花纹是刻出来的凹线，不镶铜线 | `rock`、`carved`（`table_view.gdshaderinc`） |
 | Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
 | 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
@@ -34,7 +35,7 @@
 
 ## 颜色
 
-- 桌布 `#1b4545` 左右，夜色 `#09161d`，墨色 `Skin.Ink`，象牙白 `#f6f0de`，古铜 `#a88c5c`
+- 桌布 `#1f4346` 左右，夜色 `#09161d`，墨色 `Skin.Ink`，象牙白 `#f6f0de`，古铜 `#a88c5c`
 - 发光只有一种：淡青色 `GLOW`（shader）和 `NCardHighlight.playableColor`（拿起的卡牌）
 - 套印色饱和而平，不用渐变。卡牌插画用画面的主色：`CardPatches.PrintColor`，游戏自带卡图的颜色预先算好存在 `art/card_colors.txt`，其他图片在运行时测量
 - 卡牌上一条信息对应一个位置：牌脚色带是牌池（`VisualCardPool`），纸面是稀有度，黑纸是诅咒，灰纸是状态，插画只用画面自己的颜色，类型写在色带上

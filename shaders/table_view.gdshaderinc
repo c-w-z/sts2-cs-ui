@@ -20,10 +20,52 @@ float hash(vec2 p) {
 	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
 }
 
+float soft_noise(vec2 at) {
+	vec2 cell = floor(at);
+	vec2 f = at - cell;
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(
+		mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x),
+		mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Patches with uneven borders, like paint that was dabbed on. Every octave is turned, which hides the grid of the noise.
+float dabbed(vec2 at) {
+	const mat2 TURN = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	at += 0.9 * vec2(soft_noise(at * 1.7 + 11.0), soft_noise(at * 1.7 + 47.0));
+	float sum = 0.5 * soft_noise(at);
+	at = TURN * at * 2.1 + 7.0;
+	sum += 0.26 * soft_noise(at);
+	at = TURN * at * 2.2 + 3.0;
+	sum += 0.15 * soft_noise(at);
+	at = TURN * at * 2.3 + 5.0;
+	return sum + 0.09 * soft_noise(at);
+}
+
+// Fine slanted strokes of a dry brush, from 0 to 1. One unit is about one pixel.
+float brushed(vec2 at) {
+	float bend = 0.16 * soft_noise(at * 0.006);
+	vec2 along = vec2(cos(0.55 + bend), -sin(0.55 + bend));
+	vec2 stroke = vec2(dot(at, along), dot(at, vec2(-along.y, along.x)));
+	return 0.5 * soft_noise(stroke * vec2(0.06, 0.36)) + 0.5 * soft_noise(stroke * vec2(0.16, 0.8) + 31.0);
+}
+
+// Painted stone. The light is 1 on sides that face the lamp and 0 on those that do not, which are blue instead of dark.
+vec3 rock(float light, vec2 at) {
+	vec3 paint = mix(vec3(0.07, 0.175, 0.25), vec3(0.045, 0.4, 0.455), clamp(light, 0.0, 1.0));
+	return paint * (0.8 + 0.28 * dabbed(at * 0.045) + 0.16 * brushed(at * 1.3));
+}
+
 // Godot confuses parameters with uniforms of the same name, so the parameters below avoid names that shaders use.
 
 float line(float d, float thickness, float aa) {
 	return 1.0 - smoothstep(thickness - aa, thickness + aa, abs(d));
+}
+
+// A line that is cut into something: its shadow and the light on its lower edge.
+vec3 carved(vec3 paint, float d, float thickness, float aa) {
+	paint = mix(paint, INK, 0.62 * line(d, thickness, aa));
+	return mix(paint, STONE * 2.0, 0.42 * line(d - thickness - 0.9, 0.7, aa));
 }
 
 float fill(float d, float aa) {
