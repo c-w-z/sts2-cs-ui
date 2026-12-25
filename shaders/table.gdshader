@@ -15,6 +15,9 @@ uniform float gain = 1.0;
 uniform float left_side = -1020.0;
 uniform float right_side = 1020.0;
 
+// How much of the dark room is behind the far edge. Without it there is a painting, on which the edge casts a shadow.
+uniform float room = 1.0;
+
 // The middle of the second half, which has a chart of its own. Matches TablePan.
 const float STATION = 2150.0;
 
@@ -109,7 +112,7 @@ void fragment() {
 
 	float table = smoothstep(far_edge - aa, far_edge + aa, p.y) * (1.0 - smoothstep(-edge_aa, edge_aa, side));
 	vec3 color = mix(ROOM, cloth, table);
-	float alpha = mix(dim, 1.0, table);
+	float alpha = mix(mix(0.5 * smoothstep(far_edge - 46.0, far_edge, p.y), dim, room), 1.0, table);
 	// Past the table's sides there is little more than its shadow.
 	alpha = max(alpha, 0.92 * smoothstep(far_edge - aa, far_edge + aa, p.y));
 
@@ -118,7 +121,7 @@ void fragment() {
 	vec2 offset = vec2(hash(cell), hash(cell + 19.0)) * 36.0 + 5.0;
 	float mote = length(p - cell * 46.0 - offset);
 	float chance = step(0.86, hash(cell + 71.0));
-	color += MOTE * chance * 0.3 * (1.0 - smoothstep(0.5, 2.2, mote)) * (1.0 - smoothstep(300.0, 900.0, length(p)));
+	color += MOTE * chance * max(table, room) * 0.3 * (1.0 - smoothstep(0.5, 2.2, mote)) * (1.0 - smoothstep(300.0, 900.0, length(p)));
 
 	COLOR = vec4(color, alpha * shown);
 }

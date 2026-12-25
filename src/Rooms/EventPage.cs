@@ -77,6 +77,7 @@ internal static class EventPage
     private static NEventLayout? _layout;
     private static Vector2 _view;
     private static float _pan;
+    private static float _drop;
 
     /// <summary>Whether the player is at an event with a page, even if another screen covers it.</summary>
     public static bool IsBehind => GodotObject.IsInstanceValid(_layout) && _layout!.IsInsideTree();
@@ -114,16 +115,16 @@ internal static class EventPage
             return;
         }
         NEventLayout layout = _layout!;
-        // The last page of a run covers the room with its own table.
-        Layers.Put(layout, FarSide.IsEnding ? Layers.Table : Layers.Screens);
+        // The last page of a run covers the room with its own table, and a painting covers it with itself.
+        Layers.Put(layout, FarSide.IsEnding || LookingUp.IsBehind ? Layers.Table : Layers.Screens);
         Vector2 view = layout.GetViewportRect().Size;
-        if (view == _view && TableView.Pan == _pan)
+        if (view == _view && TableView.Pan == _pan && TableView.Drop == _drop)
         {
             return;
         }
-        (_view, _pan) = (view, TableView.Pan);
+        (_view, _pan, _drop) = (view, TableView.Pan, TableView.Drop);
         float scale = Mathf.Min(1f, (view.X / 2f - ScreenMargin - Left) / (ColumnLeft + ColumnWidth - Print.Position.X));
-        Vector2 corner = view / 2f + new Vector2(Left, 0f)
+        Vector2 corner = view / 2f + new Vector2(Left, _drop)
             - new Vector2(Print.Position.X, Stage.Y / 2f) * scale;
         layout.Scale = Vector2.One * scale;
         layout.Position = corner + LayoutOffset * scale + new Vector2(TableView.PanAt(PanRow), 0f);

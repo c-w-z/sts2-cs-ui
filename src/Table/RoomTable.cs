@@ -37,17 +37,25 @@ internal static class RoomTable
     /// <summary>Lays the table in front of everything that comes before an index in a room that fills the screen.</summary>
     public static void Lay(Control room, int index)
     {
-        ColorRect table = Backdrop.LayTable(room, index);
-        Backdrop.Widen((ShaderMaterial)table.Material);
+        LayIn(room, index);
+        Layers.Put(room, Layers.Table);
+        _room = room;
+    }
+
+    /// <summary>The same without making it the table of a room.</summary>
+    public static ShaderMaterial LayIn(Control parent, int index)
+    {
+        ColorRect table = Backdrop.LayTable(parent, index);
+        ShaderMaterial material = (ShaderMaterial)table.Material;
+        Backdrop.Widen(material);
         // The strip behind the far edge belongs to the room.
         Control surface = new() { Name = "CsUiSurface" };
         TablePan.Listen(surface);
-        room.AddChild(surface);
-        room.MoveChild(surface, index + 1);
+        parent.AddChild(surface);
+        parent.MoveChild(surface, index + 1);
         surface.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         surface.AnchorTop = 0.5f;
         surface.OffsetTop = TableView.FarEdge;
-        Layers.Put(room, Layers.Table);
-        _room = room;
+        return material;
     }
 }

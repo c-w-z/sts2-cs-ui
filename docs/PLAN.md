@@ -26,7 +26,7 @@
 | 屏幕右上角 | 设置，下面是计时器 |
 
 - 没有顶栏。原版节点只移动位置，不删除，说明框、快捷键和其他 mod 加的东西继续有效
-- 桌沿离屏幕上边很近，只在还有顶栏的页面里才低一些（`Backdrop.Widen`）。Ascension 的火焰跟着角色底座的血量牌（`TableThings`）
+- 桌沿离屏幕上边很近，只在一局之外的页面里，以及抬头看原画时才低一些（`Backdrop.Widen`、`LookingUp`）。Ascension 的火焰跟着角色底座的血量牌（`TableThings`）
 - 滑动：桌子只停在左半边或右半边。在空白处往左一划就滑到牌组，往右一划就滑回来，不跟手。所有东西按各自的深度移动，角落里的设置和计时器不动
 - 只有查看牌组时桌子才滑到右边的档案，关闭后滑回来；中间的东西留在原处
 - 多人时，档案的纸上有每个玩家的头像，点谁就换成谁的牌组、遗物和日志；点左侧的队友名牌也会打开他的档案（`Dossier`）
@@ -34,9 +34,10 @@
 - 滚动：长地图和长桌布都放平，拉动时两端从桌沿垂下去
 - 查看牌组时牌全部平放，只显示插画、牌名和费用，悬停才拿起来看全文
 - 抽牌堆、弃牌堆、消耗堆，以及所有要玩家选的页面，战斗内外都一样（卡牌奖励、三选一、卡包、遗物，以及升级、移除、变化、附魔等从很多牌里选）：立着悬浮在画面中间，桌子不滑动，后面的东西只变暗
+- Ancient 和水晶球保留全屏原画，像是从桌边抬头看：画面下沿只露出一条远端桌面，角色、金币、药水、遗物、地图和牌组都在上面；打开地图、牌组或遗物堆时低头，桌子升回原位（`LookingUp`）
 - 帝王蟹趴在远端桌沿上，钳子占住左右两边，所以这一战整个画面比原版高一截（`TablePatch.CrabLift`），小卡在底座和手牌之间接着能量排成一排（`EnergyCards.PlaceAt`），地图和牌组在右钳前面
 - 一局结束时桌子和上面的东西都留在原处，只变暗，结局卡和结算纸立在前面（`EndingPage`）；在没有桌子的地方死亡，也铺上同一张桌子
-- 事件的插画、故事纸和选项是一页，立在桌子前面，正对玩家；角色站在页面左边，第一排小卡沿远端桌沿铺开，放不下的只排在角色上方（`EventPage`）。假商人和商店一样摆在桌上（`FakeMerchantTable`）。Ancient、水晶球保留全屏原画和顶栏。主菜单、设置、弹窗不放在桌上
+- 事件的插画、故事纸和选项是一页，立在桌子前面，正对玩家；角色站在页面左边，第一排小卡沿远端桌沿铺开，放不下的只排在角色上方（`EventPage`）。假商人和商店一样摆在桌上（`FakeMerchantTable`）。主菜单、设置、弹窗不放在桌上
 
 | 步骤 | 状态 |
 | --- | --- |
@@ -123,7 +124,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 
 | `kit/runs/` | 检查 |
 | --- | --- |
-| `main`、`mainb`（同一份代码，供并行） | 战斗；`lay=1` 小卡排版，`energy=1` 能量，`gold=1` 金币，`char=Defect pick=9` 战斗中选牌，`room=Unassigned walk=1` 立绘、入场和地图的返回按钮 |
+| `main`、`mainb`（同一份代码，供并行） | 战斗；`lay=1` 小卡排版，`energy=1` 能量，`base=1` 对准底座，`gold=1` 金币，`char=Defect pick=9` 战斗中选牌，`room=Unassigned walk=1` 立绘、入场和地图的返回按钮 |
 | `table`、`tableb` | 滑动和摊开的牌：`enc=…` 或 `room=Unassigned cards=70` |
 | `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
@@ -131,6 +132,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战 |
 | `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
+| `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
 | `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |
 | `Events` | `only=<类名,…>` 指定事件，`pages=1` 点进下一页，`lang=deu` 换语言，`relics=25`、`view=1680x1260` 检查拥挤和窄屏，`more=1` 扣血、牌组、地图和从事件开战 |
 | 其他 | 参数见 `kit/regress.py` |

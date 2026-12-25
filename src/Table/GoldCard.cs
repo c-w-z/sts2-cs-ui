@@ -84,6 +84,11 @@ internal sealed class GoldCard
         {
             FlyingCard change = _changes[i];
             bool isGain = change.Amount > 0;
+            if (!isGain)
+            {
+                // The table may have moved since.
+                change.From = Place;
+            }
             if (isGain ? change.Fly(Place, null, delta) : change.Fly(_goal, Vector2.Zero, delta))
             {
                 arrived -= Mathf.Max(change.Amount, 0);
@@ -101,14 +106,14 @@ internal sealed class GoldCard
             _shown = arrived;
             _card.Print($"{arrived}", Yellow, SmallCard.Pattern.Sunburst);
         }
-        _card.Lie(Place, 1f, delta);
+        _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
     }
 
-    private static Vector2 Place => FarSide.PlaceOfBelonging(0);
+    private static Vector2 Place => FarSide.PlaceOfBelonging(0) + new Vector2(0f, TableView.Drop);
 
     private void Start(int amount)
     {
-        Vector2 other = LastClick.Place ?? Place + Elsewhere;
+        Vector2 other = LastClick.Place ?? Place + (FarSide.IsUp ? Elsewhere with { Y = -Elsewhere.Y } : Elsewhere);
         _goal = amount < 0 ? other : _goal;
         int size = Mathf.Abs(amount);
         int count = 1;

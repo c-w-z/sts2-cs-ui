@@ -16,13 +16,21 @@ namespace CsUi;
 
 /// <summary>
 /// Where gold, potions and relics lie on the table as small cards: in rows on the left side, or along the far edge
-/// during fights and events. On other screens they go back to the vanilla bar. See <see cref="CardRows"/> for large
-/// collections. What does not even fit then goes to a <see cref="RelicPile"/>.
+/// during fights and events and in front of a painting. On other screens they go back to the vanilla bar. See
+/// <see cref="CardRows"/> for large collections. What does not even fit then goes to a <see cref="RelicPile"/>.
 /// </summary>
 [HarmonyPatch(typeof(NRelicInventory))]
 internal static class FarSide
 {
     private const float Top = 54f;
+
+    // In front of a painting there is only one row, right of the character. Relics always get some of it.
+    private const float TopInStrip = -486f;
+    private const float LeftInStrip = 224f;
+    private const float RelicsInStrip = 3f * CardRows.Pitch;
+
+    // The list of the players is in the corner of the painting then, below the name of an Ancient.
+    private const float PlayersOverStrip = 136f;
 
     // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck.
     // The gold has the first column for itself, next to the side of the screen.
@@ -74,13 +82,16 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, bool IsCrab, bool IsEvent, int Energies, int Belongings, int Relics, int Counters,
+        Vector2 View, bool IsFight, bool IsCrab, bool IsEvent, bool IsUp, int Energies, int Belongings, int Relics, int Counters,
         int Players, float Marks, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
 
     /// <summary>Whether the run is over. Its last page lies on the same table.</summary>
     public static bool IsEnding => EndingPage.Current is { } page && GodotObject.IsInstanceValid(page) && page.IsInsideTree();
+
+    /// <summary>Whether everything lies on the strip of the table in front of a painting: <see cref="LookingUp"/>.</summary>
+    public static bool IsUp { get; private set; }
 
     /// <summary>Whether the player looks at the fight before choosing something.</summary>
     public static bool IsPeeking { get; private set; }
@@ -95,7 +106,7 @@ internal static class FarSide
     [HarmonyPatch(nameof(NRelicInventory._Ready))]
     private static void AfterReady(NRelicInventory __instance)
     {
-        IsOnTable = false;
+        IsOnTable = IsUp = false;
         (_shade, _backstop) = (0f, 1f);
         (_crowd, _room, _isCovered) = (default, null, false);
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
@@ -116,6 +127,7 @@ internal static class FarSide
             tree.ProcessFrame -= Update;
             Layers.Lying = Layers.Screens;
             SmallCard.AreCovered = false;
+            LookingUp.LookDown();
         };
         // Containers lay out their children first and then tell about it.
         __instance.SortChildren += () => RelicCards.Update(__instance, 0f);
@@ -124,6 +136,7 @@ internal static class FarSide
     private static void Update(NGlobalUi ui, GoldCard gold, TableThings things, float delta)
     {
         TablePan.Update(ui, delta);
+        LookingUp.Update(ui, delta);
         CardSpread.Update();
         EventPage.Update();
         object? screen = ActiveScreenContext.Instance.GetCurrentScreen();
@@ -142,7 +155,9 @@ internal static class FarSide
             or NChooseARelicSelection or NCardGridSelectionScreen ? (Control)screen : null;
         bool isPile = screen is NCardPileScreen or (NCardsViewScreen and not NDeckViewScreen);
         bool isInFront = screen is NRewardsScreen || offer != null || isPile;
-        bool isRoom = RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
+        bool isUp = LookingUp.IsBehind && !ui.MapScreen.IsOpen && !isEnding
+            && (CardSpread.IsShown || isInFront || LookingUp.IsShown);
+        bool isRoom = isUp || RoomTable.IsShown || ((CardSpread.IsShown || isInFront) && RoomTable.IsBehind && !ui.MapScreen.IsOpen);
         bool isOnTable = isMapOpen
             || isRoom
             || isEnding
@@ -157,8 +172,8 @@ internal static class FarSide
             {
                 MeasureCreatures(NCombatRoom.Instance!, delta);
             }
-            bool isEvent = isEnding ? _crowd.IsEvent : (isRoom && EventPage.IsBehind) || screen is NEventRoom;
-            Arrange(ui, isFight, isEvent, things);
+            bool isEvent = isEnding ? _crowd.IsEvent : !isUp && ((isRoom && EventPage.IsBehind) || screen is NEventRoom);
+            Arrange(ui, isFight, isEvent, isUp, things);
         }
         if (isOnTable != IsOnTable)
         {
@@ -169,6 +184,11 @@ internal static class FarSide
             things.SetOnTable(isOnTable);
         }
         things.SetInFront(isOnTable && _crowd.IsCrab);
+        if (isUp != IsUp)
+        {
+            IsUp = isUp;
+            ui.TopBar.UpdateNavigation();
+        }
         LayOnTable(ui.TopBar, isOnTable);
         LayOnTable(ui.MultiplayerPlayerContainer, isOnTable);
         LayOnTable(ui.DebugInfo, isOnTable);
@@ -266,13 +286,14 @@ internal static class FarSide
         }
     }
 
-    private static void Arrange(NGlobalUi ui, bool isFight, bool isEvent, TableThings things)
+    private static void Arrange(NGlobalUi ui, bool isFight, bool isEvent, bool isUp, TableThings things)
     {
         Crowd crowd = new(
             ui.GetViewportRect().Size,
             isFight,
             isFight && NCombatRoom.Instance is { } room && TablePatch.CrabIn(room) != null,
             isEvent,
+            isUp,
             isFight ? EnergyCards.Count : 0,
             1 + ui.TopBar.PotionContainer.Holders.Count,
             ui.RelicInventory.RelicNodes.Count,
@@ -301,6 +322,7 @@ internal static class FarSide
         {
             bottom = Mathf.Max(bottom, crowd.View.Y / 2f + place.Y + CardRows.HeightAt(place.Y) / 2f);
         }
+        bottom = crowd.IsUp ? PlayersOverStrip : bottom;
         if (bottom != Bottom)
         {
             Bottom = bottom;
@@ -310,12 +332,12 @@ internal static class FarSide
 
     private static void LayInRows(Crowd crowd)
     {
-        float row = Top - crowd.View.Y / 2f;
+        float row = TopRow;
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
-        // Relics go on in the row of the gold and the potions during fights and events.
-        CardRows.Region region = crowd.IsFight || crowd.IsEvent
+        // Relics go on in the row of the gold and the potions, except in rooms and on the map.
+        CardRows.Region region = crowd.IsFight || crowd.IsEvent || crowd.IsUp
             ? new(
-                row, crowd.IsFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
+                row, crowd.IsUp ? row + CardRows.HeightAt(row) : crowd.IsFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
                 Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
             : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
@@ -352,13 +374,13 @@ internal static class FarSide
     {
         Places.Add(new Vector2(GoldAt(row), row));
 
-        float width = RightAt(row) - LeftAt(row);
+        float width = RightAt(row) - LeftAt(row) - (_crowd.IsUp ? RelicsInStrip : 0f);
         float pitch = CardRows.PitchAt(row, CardRows.Pitch);
         int potions = _crowd.Belongings - 1;
         int most = (int)(width / pitch) + 1;
         // Near rows are short next to the page of an event.
         most = _crowd.IsEvent ? most : Mathf.Min(most, MostPotionsInRow);
-        int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, MaxPotionRows);
+        int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, _crowd.IsUp ? 1 : MaxPotionRows);
         most = Mathf.Max(most, Mathf.CeilToInt((float)potions / rows));
         float part = Mathf.Min(1f, width / (Mathf.Max(most - 1, 1) * pitch));
         for (int i = 0; i < potions; i++)
@@ -372,14 +394,16 @@ internal static class FarSide
         return row;
     }
 
-    private static float Towards(float x, float row) => TableView.Towards(x, Top - _crowd.View.Y / 2f, row);
+    private static float TopRow => _crowd.IsUp ? TopInStrip : Top - _crowd.View.Y / 2f;
+
+    private static float Towards(float x, float row) => TableView.Towards(x, TopRow, row);
 
     /// <summary>The middle of a card in the column that has its left side here at the far edge.</summary>
     private static float PlaceAt(float left, float row) => Towards(left + SmallCard.Size.X / 2f, row);
 
-    private static float GoldAt(float row) => PlaceAt(ScreenMargin - _crowd.View.X / 2f, row);
+    private static float GoldAt(float row) => PlaceAt((_crowd.IsUp ? LeftInStrip : ScreenMargin) - _crowd.View.X / 2f, row);
 
-    private static bool IsFirst(float row) => row - CardRows.HeightAt(row) < Top - _crowd.View.Y / 2f;
+    private static bool IsFirst(float row) => row - CardRows.HeightAt(row) < TopRow;
 
     private static float LeftAt(float row)
     {
@@ -393,7 +417,7 @@ internal static class FarSide
 
     private static float RightAt(float row)
     {
-        if (!_crowd.IsFight && !_crowd.IsEvent)
+        if (!_crowd.IsFight && !_crowd.IsEvent && !_crowd.IsUp)
         {
             return PlaceAt(RightAtMap - SmallCard.Size.X, row);
         }
@@ -448,6 +472,11 @@ internal static class FarSide
     }
 
     private static Vector2 PlaceOf(int index) => Places[Mathf.Min(index, Places.Count - 1)] + _crowd.View / 2f;
+
+    /// <summary>Whether a position on the screen is clearly beyond the cards, where potions are used.</summary>
+    public static bool IsPastCards(CanvasItem node, Vector2 position, float margin) => LookingUp.IsStrip
+        ? position.Y < LookingUp.EdgeOf(node) - margin
+        : position.Y > Bottom + margin;
 
     /// <summary>Where the gold (0) and the potions lie.</summary>
     public static Vector2 PlaceOfBelonging(int index) => PlaceOf(index);

@@ -53,7 +53,7 @@ internal sealed class TableThings
     private readonly List<CanvasItem> _hidden = new();
     private bool _isOnTable;
     private bool _areInFront;
-    private (float Pan, Vector2 View) _placed;
+    private (float Pan, float Drop, Vector2 View) _placed;
 
     public TableThings(NGlobalUi ui)
     {
@@ -143,7 +143,7 @@ internal sealed class TableThings
         _token.IsShown = hasToken;
         _token.Update(delta);
         PlaceFlame();
-        (float Pan, Vector2 View) now = (TableView.Pan, _bar.GetViewportRect().Size);
+        (float Pan, float Drop, Vector2 View) now = (TableView.Pan, TableView.Drop, _bar.GetViewportRect().Size);
         if (_placed != now)
         {
             _placed = now;
@@ -296,16 +296,17 @@ internal sealed class TableThing
         float near = TableView.RowAt(depth - _extent.Y, 0f);
         float x = place.X * unit - TableView.Pan;
         Rect2 body = new((x - _extent.X) / unit, far, _extent.X * 2f / unit, near - far);
-        Below = view / 2f + new Vector2(body.GetCenter().X, body.End.Y);
+        Vector2 middle = view / 2f + new Vector2(0f, TableView.Drop);
+        Below = middle + new Vector2(body.GetCenter().X, body.End.Y);
         Rect2 area = body.Grow(Margin);
-        _button.Position = body.Position + view / 2f - _button.GetParent<Control>().GlobalPosition;
+        _button.Position = body.Position + middle - _button.GetParent<Control>().GlobalPosition;
         _button.Size = body.Size;
         _material.SetShaderParameter("origin", area.Position);
         _material.SetShaderParameter("size", area.Size);
         _material.SetShaderParameter("footprint", new Vector4(x, depth, _extent.X, _extent.Y));
         _material.SetShaderParameter("height", _height);
         _thing.Size = area.Size;
-        _thing.Position = area.Position + view / 2f - _button.GlobalPosition - _holder.Position;
+        _thing.Position = area.Position + middle - _button.GlobalPosition - _holder.Position;
         _holder.PivotOffset = _button.Size / 2f;
         if (_count != null)
         {

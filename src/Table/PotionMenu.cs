@@ -17,6 +17,9 @@ internal static class PotionMenu
     /// <summary>The height of the arrow that the paper does not have.</summary>
     public const float ArrowHeight = 44f;
 
+    /// <summary>The lower end of the paper, from the top of the menu.</summary>
+    public static float End => Sheet.End.Y;
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPotionPopup), nameof(NPotionPopup._Ready))]
     [HarmonyPriority(Priority.High)]

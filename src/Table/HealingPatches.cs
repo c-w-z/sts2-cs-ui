@@ -33,7 +33,15 @@ internal static class HealingPatches
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(PlayerFullscreenHealVfx), nameof(PlayerFullscreenHealVfx.Play))]
-    private static bool BeforeSmoke() => !FarSide.IsOnTable;
+    private static bool BeforeSmoke(decimal healAmount)
+    {
+        if (LookingUp.IsBehind)
+        {
+            // Ancients heal before the player can see it, at the start of a run even before there is a table.
+            PlayerToken.Missed = (int)healAmount;
+        }
+        return !FarSide.IsOnTable;
+    }
 }
 
 /// <summary>The flame of the ascension is at the lower edge of the screen, where vanilla has no room for its tip.</summary>

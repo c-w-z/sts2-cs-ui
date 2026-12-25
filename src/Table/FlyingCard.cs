@@ -24,15 +24,17 @@ internal sealed class FlyingCard
 
     private readonly Control _holder;
     private readonly SmallCard _card;
-    private readonly Vector2 _from;
     private float _time;
 
     public int Amount { get; }
 
+    /// <summary>Where the card comes from.</summary>
+    public Vector2 From { private get; set; }
+
     /// <summary>The card is added next to a control. It waits for some seconds before it appears.</summary>
     public FlyingCard(Control sibling, Font font, TextureRect picture, Color color, int amount, Vector2 from, float delay = 0f)
     {
-        (Amount, _from, _time) = (amount, from, -delay);
+        (Amount, From, _time) = (amount, from, -delay);
         (_holder, _card) = Make(sibling, "CsUiFlyingCard", font, picture);
         _holder.MouseFilter = Control.MouseFilterEnum.Ignore;
         _holder.Visible = false;
@@ -62,13 +64,13 @@ internal sealed class FlyingCard
         }
         _holder.Visible = true;
         Layers.Put(_holder, Layers.Tips);
-        Vector2 top = _from - new Vector2(0f, RiseHeight);
+        Vector2 top = From - new Vector2(0f, RiseHeight);
         if (_time < RiseTime)
         {
             float way = Overshoot(_time / RiseTime);
-            Vector2 stage = TableView.ToStage(_holder, _from);
+            Vector2 stage = TableView.ToStage(_holder, From);
             _card.Put(
-                _from.Lerp(top, way),
+                From.Lerp(top, way),
                 TableView.Lying(Mathf.Lerp(SmallestScale, 1f, way), stage.Y),
                 TableView.ShearAt(stage));
             return true;

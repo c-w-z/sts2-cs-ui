@@ -26,8 +26,11 @@ internal sealed class SmallCard
     public const float LiftedScale = 1.35f;
     private const float TipGap = 8f;
 
+    /// <summary>The name of the node that the card is drawn on, in the control that is the card.</summary>
+    public const string FaceName = "CsUiCard";
+
     // Held cards stay on the screen, with their border.
-    private const float HeldTop = 14f;
+    private const float HeldMargin = 14f;
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
     private const int NameSize = 22;
@@ -84,7 +87,18 @@ internal sealed class SmallCard
     /// <summary>Whether the card lies where it belongs.</summary>
     public bool IsAtRest => _lift == 0f && _speed.LengthSquared() < 1f && _at is { } at && at.DistanceSquaredTo(Place) < 1f;
 
-    private Vector2 HeldPlace => Place with { Y = Mathf.Max(Place.Y, HeldTop + Size.Y * LiftedScale / 2f) };
+    /// <summary>The screen row above cards that are held up at the lower edge of the screen.</summary>
+    public static float AboveHeldAtEdge(Control holder) =>
+        holder.GetViewportRect().Size.Y - HeldMargin - Size.Y * LiftedScale - TipGap;
+
+    private Vector2 HeldPlace
+    {
+        get
+        {
+            float reach = HeldMargin + Size.Y * LiftedScale / 2f;
+            return Place with { Y = Mathf.Clamp(Place.Y + _slide.Y, reach, _holder.GetViewportRect().Size.Y - reach) - _slide.Y };
+        }
+    }
 
     public SmallCard(Control holder, Font font, int nameSize = NameSize)
     {
@@ -101,7 +115,7 @@ internal sealed class SmallCard
     {
         ColorRect face = new()
         {
-            Name = "CsUiCard",
+            Name = FaceName,
             Material = new ShaderMaterial { Shader = Skin.SmallCard },
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Position = -Vector2.One * Margin,
@@ -147,7 +161,7 @@ internal sealed class SmallCard
 
     /// <summary>The bright border of a card that is hovered or picked up, for upright cards.</summary>
     public static void SetBorder(Control uprightCard, bool hasBorder) =>
-        ((ShaderMaterial)uprightCard.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(
+        ((ShaderMaterial)uprightCard.GetNode<ColorRect>(FaceName).Material).SetShaderParameter(
             Border, hasBorder ? NCardHighlight.playableColor : Colors.Transparent);
 
     /// <summary>An icon that is printed in the color of the card, for its upper part.</summary>
@@ -201,11 +215,14 @@ internal sealed class SmallCard
         _name.SetTextAutoSize("");
     }
 
-    /// <summary>Lays the card at a place on the table where it rests, or holds it up there. The place is on the screen.</summary>
+    /// <summary>
+    /// Lays the card at a place on the table where it rests, or holds it up there. The place is the one on the screen while
+    /// the table is not moved.
+    /// </summary>
     public void Lie(Vector2 at, float scale, float delta)
     {
         Place = at;
-        _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), 0f);
+        _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), TableView.Drop);
         if (IsHeld && !AreCovered)
         {
             if (_lift < 1f)
@@ -224,7 +241,7 @@ internal sealed class SmallCard
         _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
         _lift = _lift < LandedLimit || AreCovered ? 0f : _lift;
         Layers.Put(_holder, _lift > 0f ? Layers.Falling : Layers.Lying);
-        Vector2 stage = TableView.ToStage(_holder, at + _slide);
+        Vector2 stage = TableView.ToStage(_holder, at + new Vector2(_slide.X, 0f));
         MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }
 

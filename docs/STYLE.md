@@ -55,6 +55,7 @@
 
 - 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
 - 桌子可以左右移动（`TablePan`）。放在桌上的东西按所在的行加上 `TableView.PanAt(row)`；角落里的控件不动
+- 抬头看原画时桌子整体下移 `TableView.Drop`（`LookingUp`）；桌上的东西照原来的行计算位置，最后再加上它
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`，线条粗细略有不匀（`map_emblem.gdshader`）
 - 地图在远端桌沿是弯折下去的（`SHEET_BEND`）：内容跟着压缩，纸面转暗，超出 `SHEET_TOP` 的部分直接裁掉，不要淡出；印在地图上的小图案用 `bend_shift` 跟着弯
 - 一局之内的前后顺序只由 `Layers` 决定，从后到前：`Table`（桌子、角色、房间，以及躺在桌上的一切）、`Windows`（格子窗口和里面的牌、能量）、`Effects`（特效、数字、效果名称）、`Screens`（手牌、地图和所有页面）、`Falling`（正在落回桌上或进牌堆）、`Held`（拿起来的东西）、`Tips`（词条纸、刚得到的东西）

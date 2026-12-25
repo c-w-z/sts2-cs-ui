@@ -37,6 +37,9 @@ internal static class TableView
         }
     }
 
+    /// <summary>How far the table is moved down on the screen, in pixels: <see cref="LookingUp"/>. Stage rows move along.</summary>
+    public static float Drop { get; set; }
+
     /// <summary>How far something on the table is moved sideways on the screen, at a stage row.</summary>
     public static float PanAt(float row) => -_pan / UnitAt(row);
 

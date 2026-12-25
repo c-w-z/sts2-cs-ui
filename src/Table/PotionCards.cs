@@ -192,7 +192,7 @@ internal sealed class PotionDrag : TableDrag
     // Potions fill the slot of a window like a card.
     private const float SlotScale = 1.36f;
 
-    // How far below the cards on the far side a potion has to be let go to be used.
+    // How far from the cards on the far side a potion has to be let go to be used.
     private const float UseMargin = 30f;
 
     private readonly PotionModel _potion;
@@ -256,7 +256,7 @@ internal sealed class PotionDrag : TableDrag
 
     protected override bool IsActive => !_isCancelled && FarSide.IsOnTable && Holder.Potion?.Model == _potion;
 
-    private bool IsOverTable => Pointer.Y > FarSide.Bottom + UseMargin;
+    private bool IsOverTable => FarSide.IsPastCards(Holder, Pointer, UseMargin);
 
     protected override NCreature? FindOwner() =>
         IsOverTable && _potion.TargetType is TargetType.Self or TargetType.None or TargetType.AnyPlayer
@@ -364,8 +364,11 @@ internal static class PotionPatches
     {
         if (PotionCards.IsOnTable(____holder))
         {
-            __instance.GlobalPosition =
-                PotionCards.CardOf(____holder).BelowHeld - new Vector2(0f, PotionMenu.ArrowHeight);
+            SmallCard card = PotionCards.CardOf(____holder);
+            float scale = __instance.GetGlobalTransform().Scale.Y;
+            __instance.GlobalPosition = LookingUp.IsStrip
+                ? new Vector2(card.BelowHeld.X, SmallCard.AboveHeldAtEdge(____holder) - PotionMenu.End * scale)
+                : card.BelowHeld - new Vector2(0f, PotionMenu.ArrowHeight);
             // The tips were placed next to where the menu was, and vanilla blocks new ones while it is open.
             NHoverTipSet.Remove(____hoverTipBounds);
             NHoverTipSet.shouldBlockHoverTips = false;
