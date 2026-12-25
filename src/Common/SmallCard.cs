@@ -150,6 +150,7 @@ internal sealed class SmallCard
         Texture = picture,
         TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
         MouseFilter = Control.MouseFilterEnum.Ignore,
         Size = PrintMiddle * 2f,
     };

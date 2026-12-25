@@ -98,7 +98,7 @@ internal static class RunJournal
 
     private static void PrintNumbers(Control row)
     {
-        OwnGlyphs.Health.Cover(row.GetNode<TextureRect>("Hp/HpIcon"), NumberTile);
+        LicensedArt.CoverWithHealth(row.GetNode<TextureRect>("Hp/HpIcon"), NumberTile);
         LicensedArt.Time.Cover(row.GetNode<TextureRect>("TimeContainer/TimerIcon"), NumberTile);
         PutOnTile(row.GetNode<TextureRect>("Gold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
         PutOnTile(row.GetNode<TextureRect>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);

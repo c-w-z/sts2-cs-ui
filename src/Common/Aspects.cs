@@ -38,6 +38,20 @@ internal static class Aspects
         Size = Vector2.One * size,
     };
 
+    /// <summary>Puts a tile in the middle of an icon and hides the icon itself, so that its layout stays.</summary>
+    public static ShaderMaterial CoverWithTile(TextureRect icon, float size)
+    {
+        icon.SelfModulate = Colors.Transparent;
+        ColorRect tile = MakeTile(size);
+        icon.AddChild(tile);
+        tile.SetAnchorsPreset(Control.LayoutPreset.Center);
+        tile.OffsetLeft = -size / 2f;
+        tile.OffsetTop = -size / 2f;
+        tile.OffsetRight = size / 2f;
+        tile.OffsetBottom = size / 2f;
+        return (ShaderMaterial)tile.Material;
+    }
+
     /// <summary>Gives a tile and the icon on it their color.</summary>
     public static void Print(CanvasItem tile, CanvasItem icon, Color color, Pattern pattern)
     {

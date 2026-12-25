@@ -156,7 +156,7 @@ internal sealed class PlayerToken
         if (health > _health)
         {
             TextureRect picture = SmallCard.MakePicture(LicensedArt.Health);
-            _healing.Add(new FlyingCard(_holder, _font, picture, OwnGlyphs.Health.Color, health - _health));
+            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.HealthColor, health - _health));
         }
         _health = health;
         Show(health - Heal(delta));
