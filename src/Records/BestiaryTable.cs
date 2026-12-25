@@ -18,7 +18,7 @@ using MegaCrit.Sts2.Core.Rooms;
 namespace CsUi;
 
 /// <summary>
-/// The bestiary: the monster is on show on a pedestal in front of a round window. A sheet of notes on the left tells what
+/// The bestiary: the monster is on show in front of a round window. A sheet of notes on the left tells what
 /// it does, and the catalogue of all monsters is a window on the right, where a slip of paper marks the open page.
 /// </summary>
 [HarmonyPatch]
@@ -46,16 +46,7 @@ internal static class BestiaryTable
     private const float SecondTile = 28f;
     private const float FilterTile = 56f;
 
-    // The pedestal: how far the feet are below its upper edge, and half of its width.
-    private const float FeetOnTop = 6f;
-    private const float MinHalfWidth = 120f;
-    private const float MaxHalfWidth = 300f;
-    private const float WidthToHalf = 0.54f;
-
     private static readonly Shader Stage = Skin.LoadShader("specimen_stage");
-    private static readonly StringName StageName = "CsUiStage";
-    private static readonly StringName Feet = "feet";
-    private static readonly StringName HalfWidth = "half_width";
     private static readonly Color Unseen = new("4d6c74");
     private static readonly Color PointedAt = new("7fe3e0", 0.16f);
     private static readonly Color CatalogueColor = new("a452f2");
@@ -71,7 +62,7 @@ internal static class BestiaryTable
     private static void BeforeScreen(NBestiary __instance)
     {
         ShaderMaterial material = new() { Shader = Stage };
-        ColorRect stage = new() { Name = StageName, Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
+        ColorRect stage = new() { Name = "CsUiStage", Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
         __instance.AddChild(stage);
         __instance.MoveChild(stage, 0);
         stage.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
@@ -333,12 +324,9 @@ internal static class BestiaryTable
         ____monsterNameLabel.SelfModulate = Colors.White;
         ____monsterNameLabel.Position = ____monsterNameLabel.Position with { Y = 88f };
 
-        List<NCreature> creatures = entry.IsDiscovered && ____currentLayout != null && GodotObject.IsInstanceValid(____currentLayout)
-            ? ____currentLayout.GetCreatures().ToList()
-            : [];
-        MonsterModel? monster = creatures.Count > 0 ? creatures[0].Entity.Monster : null;
-        // The layouts of special monsters bring their own ground.
-        PlacePedestal(__instance, ____currentLayout is NBestiaryLayoutDefault ? creatures : []);
+        MonsterModel? monster = entry.IsDiscovered && ____currentLayout != null && GodotObject.IsInstanceValid(____currentLayout)
+            ? ____currentLayout.GetCreatures().FirstOrDefault()?.Entity.Monster
+            : null;
         foreach (Node child in ____moveList.GetChildren())
         {
             if (child is NBestiaryMoveButton button)
@@ -352,30 +340,6 @@ internal static class BestiaryTable
     }
 
     private static void Mark(NBestiaryEntry entry, Color color) => entry.GetNode<CanvasItem>("%Label").SelfModulate = color;
-
-    private static void PlacePedestal(NBestiary screen, List<NCreature> creatures)
-    {
-        ShaderMaterial stage = (ShaderMaterial)screen.GetNode<CanvasItem>(new NodePath(StageName)).Material;
-        if (creatures.Count == 0)
-        {
-            stage.SetShaderParameter(HalfWidth, 0f);
-            return;
-        }
-        Transform2D toStage = screen.GetGlobalTransform().AffineInverse();
-        float left = float.MaxValue;
-        float right = float.MinValue;
-        float bottom = float.MinValue;
-        foreach (NCreature creature in creatures)
-        {
-            Transform2D place = toStage * creature.GetGlobalTransform();
-            float half = creature.Hitbox.Size.X * place.Scale.X / 2f;
-            left = Mathf.Min(left, place.Origin.X - half);
-            right = Mathf.Max(right, place.Origin.X + half);
-            bottom = Mathf.Max(bottom, place.Origin.Y);
-        }
-        stage.SetShaderParameter(Feet, new Vector2((left + right) / 2f, bottom - FeetOnTop) - screen.Size / 2f);
-        stage.SetShaderParameter(HalfWidth, Mathf.Clamp((right - left) * WidthToHalf, MinHalfWidth, MaxHalfWidth));
-    }
 
     /// <summary>A move with the aspects of what the monster intends with it.</summary>
     private static void PrintMove(NBestiaryMoveButton button, MonsterModel? monster)
