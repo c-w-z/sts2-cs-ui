@@ -35,6 +35,7 @@ internal static class LicensedArt
 {
     public static readonly Glyph Dream = new(Load("dream"), new Color("f2e9c2"), Aspects.Pattern.Rays);
     public static readonly Glyph Forge = new(Load("forge"), new Color("ff8e3e"), Aspects.Pattern.Rays);
+    public static readonly Glyph Knock = new(Load("knock"), new Color("b54efc"), Aspects.Pattern.Circle);
     public static readonly Glyph Lantern = new(Load("lantern"), new Color("ffe300"), Aspects.Pattern.Rays);
     public static readonly Glyph Time = new(Load("time"), new Color("ff8e3e"), Aspects.Pattern.Rays);
     public static readonly Texture2D Health = Load("health");

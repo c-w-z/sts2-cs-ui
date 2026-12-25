@@ -60,9 +60,7 @@ void fragment() {
 	vec4 result = vec4(0.0);
 	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 20.0, box(q - vec2(5.0, 8.0), size * 0.5, 6.0))));
 	over(result, paint, fill(sheet, aa));
-	// The sheet bends down at the far edge of the table.
-	float bend = clamp((SHEET_EDGE - row) / (SHEET_EDGE - SHEET_TOP), 0.0, 1.0);
-	result.rgb *= 1.0 + 0.16 * smoothstep(-22.0, 0.0, SHEET_EDGE - row) - 0.62 * bend * bend;
+	result.rgb *= bend_shade(row);
 	result.a *= smoothstep(SHEET_TOP - 0.7, SHEET_TOP + 0.7, row);
 	COLOR = result * modulate_color;
 }

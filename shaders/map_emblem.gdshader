@@ -71,5 +71,6 @@ void fragment() {
 	float thick = radius * (0.062 + 0.026 * dot(n / max(length(n), 0.001), vec2(0.6, 0.8)) + 0.02 * noise(hand * 1.3 + 9.0));
 	over(result, BLUE_INK, 0.96 * fill(r - radius, aa));
 	over(result, paint, fill(r - radius + thick, aa));
+	result.rgb *= view.x > 0.0 ? bend_shade(spot.y - view.y * 0.5) : 1.0;
 	COLOR = result * modulate_color;
 }

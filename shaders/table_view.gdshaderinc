@@ -62,12 +62,6 @@ float line(float d, float thickness, float aa) {
 	return 1.0 - smoothstep(thickness - aa, thickness + aa, abs(d));
 }
 
-// A line that is cut into something: its shadow and the light on its lower edge.
-vec3 carved(vec3 paint, float d, float thickness, float aa) {
-	paint = mix(paint, INK, 0.62 * line(d, thickness, aa));
-	return mix(paint, STONE * 2.0, 0.42 * line(d - thickness - 0.9, 0.7, aa));
-}
-
 float fill(float d, float aa) {
 	return 1.0 - smoothstep(-aa, aa, d);
 }
@@ -75,6 +69,41 @@ float fill(float d, float aa) {
 float box(vec2 at, vec2 half_extent, float corner) {
 	vec2 q = abs(at) - half_extent + corner;
 	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+}
+
+// A block of stone with a sloped border and round edges. The distances are those to its four sides in the order far,
+// right, near, left: from the outer edge, negative inside, and from the inner edge of the border, positive on the border.
+float rounded(vec4 sides, float corner) {
+	vec2 q = vec2(max(sides.y, sides.w), max(sides.x, sides.z)) + corner;
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - corner;
+}
+
+// Where a point is between the outer edge (0) and the inner edge (1), for every side.
+vec4 up_the_slope(vec4 outer, vec4 inner) {
+	vec4 from = max(-outer, 0.0);
+	return from / max(from + max(inner, 0.0), 0.001);
+}
+
+vec3 bevel(vec4 climb, vec2 at) {
+	// The sides run into each other instead of meeting in a sharp line.
+	vec4 near = exp(-14.0 * climb);
+	float light = dot(near, vec4(0.92, 0.3, 0.1, 0.8)) / dot(near, vec4(1.0));
+	float up = min(min(climb.x, climb.y), min(climb.z, climb.w));
+	return rock(light, at) * (0.86 + 0.18 * smoothstep(0.0, 0.3, up) + 0.34 * smoothstep(0.74, 1.0, up));
+}
+
+// A dent in the border, across which one runs along a side. It is widest at the inner edge.
+float dent(float across, float climb, float aa) {
+	float shape = fill(abs(across + 0.05 * climb) - 0.024 * climb, aa);
+	return shape * smoothstep(0.28, 0.5, climb) * step(climb, 0.995);
+}
+
+// A few dents. One unit is half of the width of the block.
+float dents(vec2 at, vec4 climb, float aa) {
+	float far = max(dent(at.x - 0.1, climb.x, aa), dent(at.x - 0.52, climb.x, aa)) * step(climb.x, min(climb.y, climb.w));
+	float right = dent(at.y - 0.08, climb.y, aa) * step(climb.y, min(climb.x, climb.z));
+	float near = dent(at.x + 0.16, climb.z, aa) * step(climb.z, min(climb.y, climb.w));
+	return max(far, max(right, near));
 }
 
 void over(inout vec4 base, vec3 paint, float alpha) {
@@ -153,6 +182,13 @@ vec2 screen_to_sheet(vec2 at, vec2 view) {
 		place.y = SHEET_BENT + SHEET_BEND * turn;
 	}
 	return vec2((place.x + csui_pan) / SHEET_UNIT + view.x * 0.5, view.y - (place.y - SHEET_NEAR) / SHEET_UNIT);
+}
+
+// How dark everything on the sheet gets towards the edge where it bends down. It begins long before the bend, because a
+// change within these few rows would look like a line across the sheet.
+float bend_shade(float row) {
+	float far = clamp((SHEET_EDGE + 130.0 - row) / (SHEET_EDGE + 130.0 - SHEET_TOP), 0.0, 1.0);
+	return 1.0 - 0.5 * far * far;
 }
 
 // For small pictures that lie on the sheet as if it was flat. Returns how far above a screen position the part of the

@@ -40,4 +40,5 @@ void fragment() {
 		rim = max(rim, max(near.a, textureGrad(TEXTURE, at + way * RIM_REACH, across, along).a));
 	}
 	COLOR = (ink + vec4(RIM, 1.0) * rim * (1.0 - ink.a)) * shown * inside;
+	COLOR.rgb *= bend_shade(spot.y - view.y * 0.5);
 }

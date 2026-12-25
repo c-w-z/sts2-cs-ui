@@ -20,5 +20,5 @@ void fragment() {
 	float turn = atan(p.y, p.x) / TAU + 0.5;
 	float arc = 1.7 * smoothstep(0.0, 0.5, turn);
 	float light = max(line(r, 0.6 + arc, aa), 0.4 * (1.0 - smoothstep(0.0, 9.0, abs(r))));
-	COLOR = vec4(GLOW, light) * modulate_color;
+	COLOR = vec4(GLOW * bend_shade(spot.y - view.y * 0.5), light) * modulate_color;
 }

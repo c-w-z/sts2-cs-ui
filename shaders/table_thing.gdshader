@@ -10,6 +10,8 @@ uniform vec2 size;
 // The middle (x, depth) and half of the extent on the table.
 uniform vec4 footprint;
 uniform float height = 24.0;
+// How much deeper the right end of the roll lies than the left one, as a part of its length.
+uniform float skew = 0.0;
 uniform float lit = 0.0;
 
 const vec3 IVORY = vec3(0.955, 0.93, 0.85);
@@ -86,7 +88,8 @@ vec4 winding(vec3 at, vec3 ray, float aa, float toward) {
 		float r = length(cap);
 		// The same length on the cut end subtends fewer pixels across than along the ellipse.
 		float slope = dot(cap, ray.yz) / max(r, 0.01);
-		edge_dist = (r - radius) * abs(ray.x) / length(vec2(slope, ray.x));
+		// This is too short next to the ends of the ellipse, which do not reach beyond the cylinder.
+		edge_dist = max((r - radius) * abs(ray.x) / length(vec2(slope, ray.x)), across - radius);
 	}
 	float shape = min(body, edge_dist);
 	vec4 result = vec4(0.0);
@@ -121,7 +124,6 @@ vec4 winding(vec3 at, vec3 ray, float aa, float toward) {
 }
 
 void roll(inout vec4 result, vec2 p, vec2 ground) {
-	float skew = 0.23 * clamp(footprint.x / 390.0, -1.0, 1.0);
 	vec2 axis = normalize(vec2(1.0, skew));
 	mat2 local = mat2(vec2(axis.x, -axis.y), axis.yx);
 	vec2 foot = local * ground;

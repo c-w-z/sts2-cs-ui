@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
 
-// A verb: a square stone block with sloped sides and a black-framed tile, on a dark disc. The rim of the disc shows
+// A verb: a square stone block on a low foot, with a gently sloped border around a black-framed tile, on a dark disc. The rim of the disc shows
 // the health of a creature.
 // Set by StoneBlock.
 uniform vec2 origin;
@@ -16,6 +16,8 @@ uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 uniform float occupied = 0.0;
 // 1.0 while the block is targeted.
 uniform float lit = 0.0;
+// 1.0 for a circle on the tile instead of strokes in its corners.
+uniform float circled = 0.0;
 
 // Fractions of the maximum health: what is left, where the poison starts, the end of the doom and the trail of the
 // last damage. The ring starts at the front and runs clockwise.
@@ -30,19 +32,29 @@ const vec3 TRAIL = vec3(0.95, 0.88, 0.72);
 const vec3 GUARD = vec3(0.4, 0.8, 0.95);
 
 // Parts of the half width of the foot.
-const float SHOULDER = 0.84;
-const float FRAME = 0.72;
-const float TILE = 0.62;
+const float SHOULDER = 0.83;
+const float FRAME = 0.77;
+const float TILE = 0.65;
+const float CORNER = 0.07;
+// The part of the height that rises straight up.
+const float WALL = 0.62;
 
-// Signed distance to a convex quad on the screen, given clockwise.
-float quad(vec2 at, vec2 a, vec2 b, vec2 c, vec2 d) {
+// Signed distances to the sides of a quad on the screen, given clockwise from the far left corner.
+vec4 sides_of(vec2 at, vec2 a, vec2 b, vec2 c, vec2 d) {
 	vec2 ab = normalize(b - a);
 	vec2 bc = normalize(c - b);
 	vec2 cd = normalize(d - c);
 	vec2 da = normalize(a - d);
-	float first = max(dot(at - a, vec2(ab.y, -ab.x)), dot(at - b, vec2(bc.y, -bc.x)));
-	float second = max(dot(at - c, vec2(cd.y, -cd.x)), dot(at - d, vec2(da.y, -da.x)));
-	return max(first, second);
+	return vec4(
+		dot(at - a, vec2(ab.y, -ab.x)), dot(at - b, vec2(bc.y, -bc.x)),
+		dot(at - c, vec2(cd.y, -cd.x)), dot(at - d, vec2(da.y, -da.x)));
+}
+
+// The same for a square that lies this far above the table.
+vec4 square_at(vec2 at, vec2 center, float reach, float above) {
+	return sides_of(at,
+		to_screen(vec3(center + vec2(-reach, reach), above)), to_screen(vec3(center + vec2(reach, reach), above)),
+		to_screen(vec3(center + vec2(reach, -reach), above)), to_screen(vec3(center + vec2(-reach, -reach), above)));
 }
 
 void fragment() {
@@ -59,8 +71,7 @@ void fragment() {
 	float r = length(ground);
 	float r_aa = max(fwidth(r), 0.001) * 0.75;
 	over(result, GLOW, lit * 0.55 * exp(-max(r - radius, 0.0) * 0.11));
-	over(result, INK, 0.42 * fill(r - radius, r_aa));
-	over(result, INK, 0.5 * line(r - radius, 4.2, r_aa));
+	over(result, INK, 0.4 * fill(r - radius, r_aa));
 
 	float turn = fract(atan(-ground.x, -ground.y) / TAU + 1.0);
 	vec3 paint = TRAIL;
@@ -68,49 +79,45 @@ void fragment() {
 	paint = mix(paint, health_color.rgb, step(turn, min(health.x, health.y)));
 	paint = mix(paint, DOOM, step(turn, health.z));
 	float shown = step(turn, max(max(health.x, health.w), health.z)) * step(0.0001, health.x);
+	over(result, INK, 0.45 * shown * line(r - radius, 4.2, r_aa));
 	over(result, paint, shown * line(r - radius, 3.4, r_aa));
 	over(result, INK, guarded * 0.8 * line(r - radius - 8.0, 3.2, r_aa));
 	over(result, GUARD, guarded * line(r - radius - 8.0, 1.9, r_aa));
 
-	// Corners on the screen, clockwise from the far left one: the foot, then the shoulder.
-	float top_half = foot * SHOULDER;
-	vec2 f0 = to_screen(vec3(center + vec2(-foot, foot), 0.0));
-	vec2 f1 = to_screen(vec3(center + vec2(foot, foot), 0.0));
-	vec2 f2 = to_screen(vec3(center + vec2(foot, -foot), 0.0));
-	vec2 f3 = to_screen(vec3(center + vec2(-foot, -foot), 0.0));
-	vec2 t0 = to_screen(vec3(center + vec2(-top_half, top_half), height));
-	vec2 t1 = to_screen(vec3(center + vec2(top_half, top_half), height));
-	vec2 t2 = to_screen(vec3(center + vec2(top_half, -top_half), height));
-	vec2 t3 = to_screen(vec3(center + vec2(-top_half, -top_half), height));
+	float corner = foot * CORNER;
+	vec4 outer = square_at(p, center, foot, height * WALL);
+	vec4 inner = square_at(p, center, foot * SHOULDER, height);
+	float ground_edge = rounded(square_at(p, center, foot, 0.0), corner);
+	float edge = rounded(outer, corner);
+	float body = min(min(ground_edge, edge), rounded(square_at(p, center, foot, height * WALL * 0.5), corner));
 
-	over(result, INK, 0.3 * (1.0 - smoothstep(0.0, 9.0, quad(p, f0, f1, f2, f3))));
-	over(result, INK, 0.7 * fill(quad(p, f0, f1, f2, f3) - 1.4, pixel));
-	over(result, rock(1.0, ground), fill(quad(p, f0, f1, t1, t0), pixel));
-	over(result, rock(0.78, ground), fill(quad(p, f0, t0, t3, f3), pixel));
-	over(result, rock(0.24, ground), fill(quad(p, t1, f1, f2, t2), pixel));
-	over(result, rock(0.06, ground), fill(quad(p, t3, t2, f2, f3), pixel));
-	// Lamplight on the edges, and a few places where the stone is chipped.
-	float slope = quad(p, f0, f1, f2, f3);
-	over(result, rock(1.0, ground) * 1.25, 0.4 * line(slope + 1.6, 1.0, pixel));
-	vec2 worn = ground / foot;
-	float chip = min(abs(worn.x - 0.38 - 0.3 * (worn.y + 1.0)), abs(worn.x + 0.55 + 0.5 * (worn.y - 1.0)));
-	chip = min(chip, abs(worn.y - 0.3 + 0.4 * (worn.x - 1.0)) + step(worn.x, 0.0));
-	over(result, INK, 0.5 * fill(chip * foot - 1.1, pixel) * fill(slope, pixel));
+	over(result, INK, 0.55 * (1.0 - smoothstep(-2.0, 11.0, rounded(square_at(p - vec2(-2.0, 3.0), center, foot, 0.0), corner))));
+	over(result, INK, 0.45 * fill(body - 1.0, pixel));
+	// The foot rises straight up, and only its near side can be seen.
+	float below = clamp(-ground_edge / max(edge - ground_edge, 0.001), 0.0, 1.0);
+	over(result, rock(0.0, ground) * mix(0.48, 0.72, below), fill(body, pixel));
 
-	// The top: a stone ledge with a bright edge, the black frame and the tile.
+	vec2 at = (on_plane(p, height * 0.8) - center) * vec2(1.0, -1.0);
+	vec4 climb = up_the_slope(outer, inner);
+	vec3 border = bevel(climb, at);
+	border = mix(border, border * 0.45, 0.8 * dents(at / foot, climb, pixel / foot));
+	over(result, border, fill(edge, pixel * 1.4));
+
+	// The top: a narrow dark groove, the black frame and the tile.
 	vec2 top = on_plane(p, height) - center;
 	float reach = max(abs(top.x), abs(top.y));
 	float top_aa = max(fwidth(top.x), fwidth(top.y)) * 0.75;
-	vec3 surface = rock(0.62, top);
-	surface = mix(surface, rock(1.0, top) * 1.35, 0.7 * line(reach - top_half + 1.2, 1.2, top_aa));
-	surface = mix(surface, INK, fill(box(top, vec2(foot * FRAME), 5.0), top_aa));
+	vec3 surface = rock(0.3, top) * 0.62;
+	surface = mix(surface, INK, fill(box(top, vec2(foot * FRAME), foot * 0.09), top_aa));
 
 	vec2 n = top / (foot * TILE);
-	float ray = strokes(n, false, top_aa / (foot * TILE));
+	float n_aa = top_aa / (foot * TILE);
+	float ray = circled > 0.5 ? line(length(n) - 0.93, 0.045, n_aa) : strokes(n, false, n_aa);
 	vec3 tile = flat_color.rgb * (1.0 - occupied * 0.62 * exp(-dot(n, n) * 1.8));
 	surface = mix(surface, mix(tile, INK, ray), fill(reach - foot * TILE, top_aa));
-	surface = mix(surface, GLOW, lit * line(reach - top_half + 1.5, 2.6, top_aa));
-	over(result, surface, fill(quad(p, t0, t1, t2, t3), pixel));
+	float ledge = rounded(inner, corner * 0.7);
+	over(result, surface, fill(ledge, pixel * 1.8));
+	over(result, GLOW, lit * line(ledge, 1.8, pixel));
 
 	COLOR = result * modulate_color;
 }

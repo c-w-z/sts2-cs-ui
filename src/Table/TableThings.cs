@@ -22,8 +22,10 @@ internal sealed class TableThings
     // The icons of the bar are smaller on the table.
     private const float IconScale = 0.72f;
     private const float BarHeight = 80f;
-    // The roll does not lie quite across.
-    private const float IconsTurn = -0.12f;
+    // The roll does not lie quite across: its right end is closer to the player at the far edge, and further away in front
+    // of the crab. The first one matches how far the other one turns things on the screen.
+    private const float RollSkew = 0.23f;
+    private const float IconsTurn = 0.12f;
 
     // Modifiers lie in two rows.
     private const float ModifierPitch = 40f;
@@ -81,6 +83,9 @@ internal sealed class TableThings
         foreach (NClickableControl icon in new NClickableControl[] { _bar.RoomIcon, _bar.FloorIcon, _bar.BossIcon })
         {
             icon.Released += _ => PressMap();
+            // They are a part of the map, so it is what lights up.
+            icon.MouseEntered += () => _map.SetLit(true);
+            icon.MouseExited += () => _map.SetLit(false);
         }
     }
 
@@ -205,8 +210,9 @@ internal sealed class TableThings
         _icons.Size = new Vector2(_icons.GetCombinedMinimumSize().X, BarHeight);
         Vector2 half = _icons.Size * IconScale / 2f;
         _icons.Scale = Vector2.One * IconScale;
-        _icons.Rotation = IconsTurn;
-        _icons.GlobalPosition = _map.Area.GetCenter() - half.Rotated(IconsTurn);
+        float turn = _areInFront ? -IconsTurn : IconsTurn;
+        _icons.Rotation = turn;
+        _icons.GlobalPosition = _map.Area.GetCenter() - half.Rotated(turn);
 
         int columns = ModifierColumns;
         _modifiers.Scale = Vector2.One * IconScale;
@@ -227,6 +233,7 @@ internal sealed class TableThings
         }
         Vector2 corner = _bar.GetViewportRect().Size / 2f;
         _deck.Place(_areInFront ? corner + DeckInFront : DeckPlace);
+        _map.SetSkew(_areInFront ? RollSkew : -RollSkew);
         _map.Place(_areInFront ? corner + MapInFront : MapPlace);
         PlaceIcons();
         Control clock = _bar.Timer;
@@ -282,12 +289,17 @@ internal sealed class TableThing
             Visible = false,
         };
         _holder.AddChild(_thing);
-        button.MouseEntered += () => _material.SetShaderParameter("lit", 0.9f);
-        button.MouseExited += () => _material.SetShaderParameter("lit", 0f);
+        button.MouseEntered += () => SetLit(true);
+        button.MouseExited += () => SetLit(false);
     }
 
     /// <summary>Where it is on the screen.</summary>
     public Rect2 Area { get; private set; }
+
+    public void SetLit(bool isLit) => _material.SetShaderParameter("lit", isLit ? 0.9f : 0f);
+
+    /// <summary>How much deeper the right end of the map lies than the left one.</summary>
+    public void SetSkew(float skew) => _material.SetShaderParameter("skew", skew);
 
     public void SetOnTable(bool isOnTable)
     {

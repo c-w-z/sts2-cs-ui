@@ -7,7 +7,7 @@ shader_type canvas_item;
 uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
 // 0: rings with stations on a split ground, 1: diagonal bands, 2: a sunburst.
 uniform int pattern = 0;
-// 1.0 for an empty place, where a card can lie.
+// 1.0 for an empty place for a potion: a shallow pocket in the cloth with the outline of a bottle.
 uniform float empty = 0.0;
 // Around cards that are picked up, like the highlight of the cards in the hand.
 uniform vec4 border : source_color = vec4(0.0);
@@ -42,6 +42,15 @@ vec3 print(vec2 p, float aa) {
 	return mix(tone, light, max(rings, line(station - 3.6, 0.9, aa)));
 }
 
+float flask(vec2 q) {
+	float belly = length(q) - 25.0;
+	float neck = box(q - vec2(0.0, -32.0), vec2(7.5, 13.0), 1.5);
+	float lip = box(q - vec2(0.0, -45.0), vec2(12.0, 4.0), 2.5);
+	// The neck runs into the belly.
+	float k = clamp(0.5 + 0.5 * (belly - neck) / 7.0, 0.0, 1.0);
+	return min(mix(belly, neck, k) - 7.0 * k * (1.0 - k), lip);
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = UV * (CARD + 2.0 * MARGIN) - MARGIN;
@@ -51,9 +60,18 @@ void fragment() {
 	vec4 result = vec4(0.0);
 
 	if (empty > 0.5) {
-		// As large as a card with its rim.
-		over(result, INK, 0.5 * fill(card - RIM, aa));
-		over(result, GLOW * vec3(0.55, 0.75, 0.8), 0.6 * line(card - RIM + 0.8, 0.8, aa));
+		// As large as a card with its rim. The far and the left wall are in the shade, the near edge catches the light.
+		float pocket = box(p - middle, middle + RIM, 9.0);
+		over(result, STONE * 1.75, 0.5 * line(box(p - middle - vec2(0.7, 1.6), middle + RIM, 9.0), 1.1, aa));
+		vec3 felt = NIGHT * (0.72 + 0.4 * brushed(p * 1.4));
+		over(result, felt, 0.86 * fill(pocket, aa));
+		float shade = 1.0 - smoothstep(0.0, 17.0, -box(p - middle - vec2(4.0, 9.0), middle + RIM, 9.0));
+		over(result, INK, 0.75 * shade * fill(pocket, aa));
+		float bottle = flask(p - middle - vec2(0.0, 9.0));
+		over(result, INK, 0.6 * fill(bottle, aa));
+		// Only the near edge of the dent catches the light.
+		float near_edge = fill(flask(p - middle - vec2(1.0, 11.2)), aa * 1.5) * (1.0 - fill(bottle, aa));
+		over(result, STONE * 1.5, 0.6 * near_edge * fill(pocket, aa));
 	} else {
 		over(result, vec3(0.0), 0.75 * (1.0 - smoothstep(-3.0, 7.0, box(p - middle - vec2(5.0, 6.0), middle, 5.0))));
 		over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));

@@ -10,7 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
 namespace CsUi;
 
 /// <summary>
-/// The relics of the chest as small cards. They come out of the chest and lie down in front of it, and the one that is
+/// The relics of the chest as small cards. They come out of the verb and lie down in front of it, and the one that is
 /// pointed at is picked up. When a hand takes a relic, or players fight for it, it stands up and vanilla moves it.
 /// </summary>
 [HarmonyPatch]
@@ -184,7 +184,7 @@ internal sealed class TreasureRelic
             Draw(Vector2.Zero, Vector2.One * HeldScale, 0f);
             return;
         }
-        Vector2 way = TreasureTable.ChestMouth + new Vector2(TableView.PanAt(TreasureTable.ChestMouth.Y), 0f) - stage;
+        Vector2 way = TreasureVerb.Place + new Vector2(TableView.PanAt(TreasureVerb.Place.Y), 0f) - stage;
         Vector2 offset = way * (1f - _rise) - new Vector2(0f, RiseHeight * Mathf.Sin(_rise * Mathf.Pi));
         float scale = _scale * Mathf.Lerp(FirstScale, 1f, _rise);
         Draw(offset, TableView.Lying(scale, stage.Y), TableView.ShearAt(stage + offset));
@@ -213,7 +213,7 @@ internal sealed class TreasureRelic
         Place();
     }
 
-    /// <summary>Lets the card come out of the chest.</summary>
+    /// <summary>Lets the card come out of the verb.</summary>
     public void Rise()
     {
         // This tween is younger than the ones of vanilla, so it has the last word in every frame.

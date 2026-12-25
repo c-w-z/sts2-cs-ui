@@ -28,6 +28,6 @@ void fragment() {
 	vec3 color = mix(ink, paint.rgb, fill(edge, aa));
 	color = mix(color, ink, fill(abs(piece + 1.0) - 1.0, aa));
 	float row = spot.y - view.y * 0.5;
-	color *= mix(0.53, 1.0, smoothstep(SHEET_TOP, SHEET_EDGE, row));
+	color *= bend_shade(row);
 	COLOR *= vec4(color, fill(edge - 2.5, aa) * step(SHEET_TOP, row));
 }

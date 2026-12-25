@@ -21,10 +21,11 @@ uniform float room = 1.0;
 // The middle of the visible part of the table, on its surface.
 const vec2 MIDDLE = vec2(0.0, -230.0);
 
-const vec3 ROOM = vec3(0.03, 0.09, 0.1);
+const vec3 ROOM = vec3(0.012, 0.03, 0.037);
 const vec3 CLOTH = vec3(0.122, 0.262, 0.274);
 const vec3 SMOKE = vec3(0.2, 0.41, 0.42);
-const vec3 WOOD = vec3(0.078, 0.13, 0.137);
+const vec3 WOOD = vec3(0.105, 0.185, 0.198);
+const vec3 LIP = vec3(0.3, 0.52, 0.53);
 const vec3 MOTE = vec3(0.6, 0.85, 0.84);
 
 // Fine marks of long use: short bent scratches, one in some of the cells of a grid.
@@ -63,7 +64,7 @@ void fragment() {
 	cloth = mix(cloth, INK, 0.3 * scratches(q, max(fwidth(q.x), 0.001)));
 	cloth = mix(cloth, SMOKE, 0.22 * scratches(q + 610.0, max(fwidth(q.x), 0.001)));
 	// A lamp hangs over what the player looks at.
-	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length(lamp / vec2(1250.0, 1000.0)));
+	float light = 1.12 - 0.7 * smoothstep(0.1, 1.25, length(lamp / vec2(1250.0, 1250.0)));
 	cloth *= light;
 
 	// A rim of dark wood with a soft bevel, and its shadow on the cloth.
@@ -73,11 +74,10 @@ void fragment() {
 	vec2 board = vec2(along * 0.012, edge * 0.22);
 	vec3 wood = WOOD * light * (0.72 + 0.4 * soft_noise(board) + 0.3 * soft_noise(board * vec2(3.0, 2.6) + 9.0));
 	wood = mix(wood, SMOKE * light, 0.2 * (1.0 - smoothstep(0.0, 9.0, edge + 60.0)));
-	wood *= 1.0 - 0.5 * smoothstep(-22.0, -2.0, edge);
 	cloth = mix(cloth, wood, rim);
 	cloth = mix(cloth, INK, 0.75 * line(edge + 61.0, 1.8, edge_aa));
-	// Lamplight catches the far lip.
-	cloth = mix(cloth, SMOKE, 0.4 * light * line(p.y - far_edge - 1.5, 1.5, aa) * step(side, 0.0));
+	// Lamplight catches the round lip, behind which the table ends.
+	cloth = mix(cloth, LIP * (0.45 + 0.65 * light), 0.85 * smoothstep(-13.0, -4.0, edge));
 
 	// The room behind keeps a hint of the place the fight happens in.
 	float dim = 0.42 + 0.5 * smoothstep(0.15, 1.1, length((p - vec2(0.0, -60.0)) / vec2(1050.0, 560.0)));

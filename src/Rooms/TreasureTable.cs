@@ -7,15 +7,10 @@ using MegaCrit.Sts2.Core.Nodes.TreasureRooms;
 
 namespace CsUi;
 
-/// <summary>The treasure room on the table of the run: a chest, and its relics in front of it.</summary>
+/// <summary>The treasure room on the table of the run: a verb, and the relics that come out of it.</summary>
 [HarmonyPatch(typeof(NTreasureRoom))]
 internal static class TreasureTable
 {
-    /// <summary>Where things come out of the open chest, in stage pixels from the middle of the screen.</summary>
-    public static readonly Vector2 ChestMouth = new(0f, -152f);
-
-    private static readonly Vector2 ChestPlace = new(0f, -76f);
-
     // The title stands in the dark behind the far edge.
     private const float BannerTop = -507f;
     private const float BannerHeight = 162f;
@@ -48,7 +43,7 @@ internal static class TreasureTable
         float height = empty.OffsetBottom - empty.OffsetTop;
         empty.OffsetTop = EmptyRow - height / 2f;
         empty.OffsetBottom = EmptyRow + height / 2f;
-        empty.GetNode<Node2D>("%SmokePuffVfx").Position = new Vector2(empty.Size.X, height) / 2f + ChestMouth - new Vector2(0f, EmptyRow);
+        empty.GetNode<Node2D>("%SmokePuffVfx").Position = new Vector2(empty.Size.X, height) / 2f + TreasureVerb.Place - new Vector2(0f, EmptyRow);
         PrintOnDark(room.GetNode<Label>("%FightLabel"));
         room.GetNode<ColorRect>("%FightBackstop").Color = Night with { A = 0.8f };
     }
@@ -70,7 +65,9 @@ internal static class TreasureTable
         NTreasureRoomRelicCollection ____relicCollection)
     {
         NTreasureRoom room = __instance;
-        TreasureChest chest = new(____chestButton);
+        TreasureVerb verb = new(____chestButton);
+        // The gold flies as small cards instead of coins.
+        ____goldParticles.Visible = false;
         Vector2 laidIn = Vector2.Zero;
         float pan = 0f;
         void Update()
@@ -84,8 +81,7 @@ internal static class TreasureTable
             {
                 laidIn = room.Size;
                 pan = TableView.Pan;
-                chest.Place(ChestPlace + new Vector2(TableView.PanAt(ChestPlace.Y), 0f), middle);
-                ____goldParticles.Position = middle + ChestMouth + new Vector2(TableView.PanAt(ChestMouth.Y), 0f);
+                verb.LieDown(middle);
                 ____banner.Position = ____banner.Position with
                 {
                     X = middle.X - ____banner.Size.X / 2f + TableView.PanAt(TableView.FarEdge),
