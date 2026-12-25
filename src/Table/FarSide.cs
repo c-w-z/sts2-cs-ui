@@ -30,8 +30,10 @@ internal static class FarSide
     // Only the first row goes along the whole edge during fights.
     private const float RightOfNearRows = 60f;
 
-    // The last cards end above the head of the player's character. The list of other players needs room below them.
+    // The last cards end above the player's character. The list of the players needs room below them.
     private const float Limit = -10f;
+    private const float HighestLimit = -160f;
+    private const float HeadGap = 12f;
     private const float LimitInFight = -195f;
     private const float ListEnd = 190f;
     private const float ListPitch = 70f;
@@ -69,7 +71,7 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, int Belongings, int Relics, int Counters, int Players, int Version);
+        Vector2 View, bool IsFight, int Belongings, int Relics, int Counters, int Players, float Head, int Version);
 
     public static bool IsOnTable { get; private set; }
 
@@ -127,7 +129,7 @@ internal static class FarSide
                 && (isInFront || ActiveScreenContext.Instance.IsCurrent(room)));
         if (isOnTable)
         {
-            Arrange(ui, isFight: !isMapOpen && !isRoom && NCombatRoom.Instance != null, delta);
+            Arrange(ui, !isMapOpen && !isRoom && NCombatRoom.Instance != null, things.Head, delta);
         }
         if (isOnTable != IsOnTable)
         {
@@ -143,7 +145,7 @@ internal static class FarSide
             gold.Update(delta);
             RelicCards.Update(ui.RelicInventory, delta);
             PotionCards.Update(ui.TopBar, delta);
-            things.Update(isMapOpen || isRoom);
+            things.Update(isMapOpen || isRoom, delta);
             // The hand does this during fights.
             if (NPlayerHand.Instance == null)
             {
@@ -180,7 +182,7 @@ internal static class FarSide
         }
     }
 
-    private static void Arrange(NGlobalUi ui, bool isFight, float delta)
+    private static void Arrange(NGlobalUi ui, bool isFight, float head, float delta)
     {
         if (isFight)
         {
@@ -193,6 +195,7 @@ internal static class FarSide
             ui.RelicInventory.RelicNodes.Count,
             RelicCards.CountersIn(ui.RelicInventory),
             ui.MultiplayerPlayerContainer.GetChildCount(),
+            head,
             isFight ? _crowd.Version : 0);
         if (crowd == _crowd)
         {
@@ -205,7 +208,7 @@ internal static class FarSide
         // Relics go on in the row of the gold and the potions during fights.
         CardRows.Region region = isFight
             ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + SmallCard.Size.X / 2f + GroupGap)
-            : new(CardRows.Next(row), Mathf.Min(Limit, ListEnd - ListPitch * crowd.Players), LeftAt, RightAt);
+            : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
         if (IsPiled)
         {
@@ -222,6 +225,9 @@ internal static class FarSide
             ui.RelicInventory.EmitSignal(NRelicInventory.SignalName.RelicsChanged);
         }
     }
+
+    private static float LimitFor(Crowd crowd) => Mathf.Max(
+        HighestLimit, Mathf.Min(Limit, Mathf.Min(crowd.Head - HeadGap, ListEnd - ListPitch * crowd.Players)));
 
     /// <summary>Lays gold and potions in as few rows as possible. Returns the last one.</summary>
     private static float LayBelongings(float row)

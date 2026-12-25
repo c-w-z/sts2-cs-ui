@@ -14,7 +14,8 @@ namespace CsUi;
 [HarmonyPatch(typeof(NCombatRoom))]
 internal static class CameraPatches
 {
-    private const float Zoom = 0.82f;
+    /// <summary>The scale of creatures, unless an encounter has a scale of its own.</summary>
+    public const float Zoom = 0.82f;
 
     // The row of the creatures' feet: in the coordinates of the vanilla scene and in stage pixels.
     private const float VanillaFeet = 200f;

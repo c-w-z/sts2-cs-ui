@@ -115,18 +115,9 @@ internal sealed class SmallCard
         Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
         (ColorRect face, MegaLabel label) = MakeFace(font, NameSize);
         card.AddChild(face);
-        const float iconSize = 66f;
-        card.AddChild(new TextureRect
-        {
-            Name = "CsUiIcon",
-            Texture = icon,
-            Material = IconPrint(color),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * iconSize,
-            Position = PrintMiddle - Vector2.One * iconSize / 2f,
-        });
+        TextureRect image = MakeIcon(icon, color, 66f);
+        image.Name = "CsUiIcon";
+        card.AddChild(image);
         parent.AddChild(card);
         label.ApplyLocaleFontSubstitution(FontType.Bold, "font");
         ShaderMaterial material = (ShaderMaterial)face.Material;
@@ -140,6 +131,28 @@ internal sealed class SmallCard
     public static void SetBorder(Control uprightCard, bool hasBorder) =>
         ((ShaderMaterial)uprightCard.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(
             Border, hasBorder ? NCardHighlight.playableColor : Colors.Transparent);
+
+    /// <summary>An icon that is printed in the color of the card, for its upper part.</summary>
+    public static TextureRect MakeIcon(Texture2D icon, Color color, float size) => new()
+    {
+        Texture = icon,
+        Material = IconPrint(color),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        Size = Vector2.One * size,
+        Position = PrintMiddle - Vector2.One * size / 2f,
+    };
+
+    /// <summary>A picture that fills the upper part of a card.</summary>
+    public static TextureRect MakePicture(Texture2D picture) => new()
+    {
+        Texture = picture,
+        TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        Size = PrintMiddle * 2f,
+    };
 
     public bool IsShown
     {

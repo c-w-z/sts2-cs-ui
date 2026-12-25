@@ -24,8 +24,8 @@ internal static class CreatureBases
     // Discs of neighbors shrink until they are this far apart.
     private const float Gap = 22f;
 
-    // The feet stand a little in front of the middle of the block.
-    private const float FeetForward = 10f;
+    /// <summary>The feet stand a little in front of the middle of the block.</summary>
+    public const float FeetForward = 10f;
 
     // The health plate needs some width even on small discs.
     private const float MinHalfDisplay = 84f;
@@ -97,6 +97,9 @@ internal static class CreatureBases
         Arrange();
     }
 
+    /// <summary>The radius of the disc for a creature with enough room.</summary>
+    public static float RadiusFor(float width) => Mathf.Clamp(width * WidthToRadius + RadiusPadding, MinRadius, MaxRadius);
+
     /// <summary>The color of a creature's verb: the pool color for players and their pets, bone for enemies.</summary>
     public static Color ColorOf(NCreature creature)
     {
@@ -141,7 +144,7 @@ internal static class CreatureBases
             Control body = standing[i].Creature.Hitbox;
             Transform2D toStage = ToStage(standing[i]);
             feet[i] = toStage * new Vector2(body.Position.X + body.Size.X / 2f, 0f);
-            wanted[i] = Mathf.Clamp(body.Size.X * WidthToRadius + RadiusPadding, MinRadius, MaxRadius) * toStage.Scale.X;
+            wanted[i] = RadiusFor(body.Size.X) * toStage.Scale.X;
         }
 
         _isArranging = true;
@@ -180,12 +183,12 @@ internal static class CreatureBases
         DisplayOf(slab.Creature).SetCreatureBounds(slab.Creature.Hitbox);
     }
 
-    /// <summary>From a creature's coordinates to stage pixels. The table moves and shakes with the creatures.</summary>
+    /// <summary>From a creature's coordinates to stage pixels, where it is drawn. The table moves and shakes with the creatures.</summary>
     private static Transform2D ToStage(Base slab)
     {
         Control table = slab.Block.Node.GetParent<Control>();
         Transform2D toTable = table.GetGlobalTransform().AffineInverse() * slab.Creature.GetGlobalTransform();
-        return toTable.Translated(-table.Size / 2f);
+        return toTable.Translated(PlayerEntrance.OffsetOf(slab.Creature) - table.Size / 2f);
     }
 
     private static NCreatureStateDisplay DisplayOf(NCreature creature) =>

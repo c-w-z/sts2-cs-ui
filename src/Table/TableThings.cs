@@ -1,13 +1,6 @@
 using System.Collections.Generic;
 using Godot;
-using HarmonyLib;
-using MegaCrit.Sts2.Core.Context;
-using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.HoverTips;
-using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
-using MegaCrit.Sts2.Core.Nodes.HoverTips;
-using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.TopBar;
 using MegaCrit.Sts2.addons.mega_text;
 
@@ -74,10 +67,13 @@ internal sealed class TableThings
         }
     }
 
-    public void Update(bool isMapOpen)
+    /// <summary>The row above the player's character, in stage pixels.</summary>
+    public float Head => _token.Head;
+
+    public void Update(bool hasToken, float delta)
     {
-        _token.IsShown = isMapOpen;
-        _token.Update();
+        _token.IsShown = hasToken;
+        _token.Update(delta);
         if (_pan != TableView.Pan)
         {
             _pan = TableView.Pan;
@@ -193,117 +189,5 @@ internal sealed class TableThing
             _count.GlobalPosition = _button.GlobalPosition + new Vector2((body.Size.X - PlateSize.X) / 2f, body.Size.Y - 10f);
             _count.Size = PlateSize;
         }
-    }
-}
-
-/// <summary>The base of the player with the health around it, for the time between fights.</summary>
-internal sealed class PlayerToken
-{
-    private const float Radius = 92f;
-    private const float IconSize = 104f;
-    private static readonly Vector2 Top = new(-738f, 262f);
-    private static readonly Vector2 PlateSize = new(112f, 30f);
-
-    private readonly NTopBar _bar;
-    private readonly Control _holder;
-    private readonly StoneBlock _block = new("CsUiToken", MainColor.Neutral);
-    private readonly TextureRect _picture;
-    private readonly Label _number;
-    private Vector2 _view;
-    private float _pan;
-    private Player? _player;
-    private float _health = -1f;
-
-    public PlayerToken(NGlobalUi ui)
-    {
-        _bar = ui.TopBar;
-        _holder = new Control { Name = "CsUiPlayer", Visible = false };
-        ui.RelicInventory.AddSibling(_holder);
-        _holder.AddChild(_block.Node);
-        _picture = new TextureRect
-        {
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * IconSize,
-        };
-        _holder.AddChild(_picture);
-        _number = new Label
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _number.AddThemeFontOverride("font", _bar.GetNode<Label>("%HpLabel").GetThemeFont("font"));
-        Paper.PrintTitle(_number, Aspects.NumberColor);
-        _number.AddThemeFontSizeOverride("font_size", 22);
-        _number.AddThemeStyleboxOverride("normal", Skin.Plate);
-        _holder.AddChild(_number);
-        _holder.MouseEntered += () =>
-        {
-            HoverTip tip = new(
-                new LocString("static_hover_tips", "HIT_POINTS.title"),
-                new LocString("static_hover_tips", "HIT_POINTS.description"));
-            NHoverTipSet.CreateAndShow(_holder, tip)?.SetGlobalPosition(_holder.GlobalPosition + new Vector2(_holder.Size.X, 0f));
-        };
-        _holder.MouseExited += () => NHoverTipSet.Remove(_holder);
-    }
-
-    public bool IsShown
-    {
-        set
-        {
-            if (_holder.Visible != value)
-            {
-                _holder.Visible = value;
-                NHoverTipSet.Remove(_holder);
-            }
-        }
-    }
-
-    public void Update()
-    {
-        if (!_holder.Visible)
-        {
-            return;
-        }
-        if (_player == null)
-        {
-            _player = LocalContext.GetMe(MegaCrit.Sts2.Core.Runs.RunManager.Instance.DebugOnlyGetState()!)!;
-            _picture.Texture = _player.Character.IconTexture;
-            _block.Material.SetShaderParameter("flat_color", Skin.Flat(_player.Character.NameColor));
-            _block.Material.SetShaderParameter("health_color", HealthBarPatches.Coral);
-        }
-        Vector2 view = _holder.GetViewportRect().Size;
-        if (view != _view || _pan != TableView.Pan)
-        {
-            _view = view;
-            _pan = TableView.Pan;
-            Place();
-        }
-        float health = _player.Creature.CurrentHp / Mathf.Max(_player.Creature.MaxHp, 1f);
-        if (!Mathf.IsEqualApprox(health, _health))
-        {
-            _health = health;
-            _block.Material.SetShaderParameter("health", new Vector4(health, health, 0f, health));
-        }
-        string text = _bar.GetNode<Label>("%HpLabel").Text;
-        if (_number.Text != text)
-        {
-            _number.Text = text;
-        }
-    }
-
-    private void Place()
-    {
-        Vector2 middle = _view / 2f;
-        Vector2 top = Top + new Vector2(TableView.PanAt(Top.Y), 0f);
-        Rect2 disc = _block.Place(top, Radius, top - new Vector2(Radius, Radius));
-        _holder.Position = middle + top - new Vector2(Radius, Radius);
-        _holder.Size = new Vector2(Radius * 2f, disc.End.Y - Top.Y + Radius);
-        _picture.Scale = TableView.Lying(1f, Top.Y);
-        _picture.Position = new Vector2(Radius, Radius) - _picture.Size * _picture.Scale / 2f;
-        _number.Size = PlateSize;
-        _number.Position = new Vector2(Radius - PlateSize.X / 2f, _holder.Size.Y - PlateSize.Y / 2f);
     }
 }

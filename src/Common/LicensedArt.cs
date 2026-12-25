@@ -45,6 +45,8 @@ internal static class LicensedArt
     public static readonly Glyph Forge = new(Load("forge"), new Color("ff8e3e"), Aspects.Pattern.Rays);
     public static readonly Glyph Lantern = new(Load("lantern"), new Color("ffe300"), Aspects.Pattern.Rays);
     public static readonly Glyph Time = new(Load("time"), new Color("ff8e3e"), Aspects.Pattern.Rays);
+    /// <summary>For small cards, not for tiles.</summary>
+    public static readonly Texture2D Health = Load("health_card");
     public static readonly Texture2D Logo = Load("sixth_history");
 
     public static ImageTexture Load(string name)

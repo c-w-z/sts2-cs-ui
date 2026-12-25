@@ -17,40 +17,22 @@ namespace CsUi;
 internal sealed class GoldCard
 {
     private const float CoinSize = 62f;
-    private const int AmountSize = 36;
-
-    // Seconds that new gold is held up before it falls, and that gold needs to get where it belongs.
-    private const float HoldTime = 0.3f;
-    private const float WayTime = 0.35f;
-
     private static readonly Color Yellow = new("e3bd1e");
 
-    private readonly NGlobalUi _ui;
     private readonly Control _vanilla;
     private readonly Font _font;
     private readonly Control _holder;
     private readonly SmallCard _card;
-    private readonly List<Change> _changes = new();
+    private readonly List<FlyingCard> _changes = new();
     private Player? _player;
     private int _gold;
     private int? _shown;
 
-    /// <summary>Gold on its way.</summary>
-    private sealed class Change
-    {
-        public required Control Holder { get; init; }
-        public required SmallCard Card { get; init; }
-        public required Vector2 Pointer { get; init; }
-        public required int Amount { get; init; }
-        public float Time { get; set; }
-    }
-
     public GoldCard(NGlobalUi ui)
     {
-        _ui = ui;
         _vanilla = ui.TopBar.Gold;
         _font = _vanilla.GetNode<Label>("%GoldLabel").GetThemeFont("font");
-        (_holder, _card) = Make("CsUiGold");
+        (_holder, _card) = FlyingCard.Make(ui.RelicInventory, "CsUiGold", _font, MakeCoin());
         _holder.Visible = false;
         _holder.MouseEntered += () =>
         {
@@ -63,23 +45,7 @@ internal sealed class GoldCard
         _holder.MouseExited += Release;
     }
 
-    private (Control Holder, SmallCard Card) Make(string name)
-    {
-        Control holder = new() { Name = name };
-        _ui.RelicInventory.AddSibling(holder);
-        SmallCard card = new(holder, _font, AmountSize) { IsShown = true };
-        holder.AddChild(new TextureRect
-        {
-            Texture = _vanilla.GetNode<TextureRect>("GoldIcon").Texture,
-            Material = SmallCard.IconPrint(Yellow),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * CoinSize,
-            Position = SmallCard.PrintMiddle - Vector2.One * CoinSize / 2f,
-        });
-        return (holder, card);
-    }
+    private TextureRect MakeCoin() => SmallCard.MakeIcon(_vanilla.GetNode<TextureRect>("GoldIcon").Texture, Yellow, CoinSize);
 
     public void SetOnTable(bool isOnTable)
     {
@@ -88,9 +54,9 @@ internal sealed class GoldCard
         Release();
         _player ??= LocalContext.GetMe(RunManager.Instance.DebugOnlyGetState()!)!;
         _gold = _player.Gold;
-        foreach (Change change in _changes)
+        foreach (FlyingCard change in _changes)
         {
-            change.Holder.QueueFree();
+            change.Remove();
         }
         _changes.Clear();
     }
@@ -108,13 +74,17 @@ internal sealed class GoldCard
         int arrived = _gold;
         for (int i = _changes.Count - 1; i >= 0; i--)
         {
-            if (Move(_changes[i], delta))
+            FlyingCard change = _changes[i];
+            bool isMoving = change.Amount > 0
+                ? change.Bring(FarSide.PlaceOfBelonging(0), isAbsorbed: false, delta)
+                : change.TakeAway(delta);
+            if (isMoving)
             {
-                arrived -= Mathf.Max(_changes[i].Amount, 0);
+                arrived -= Mathf.Max(change.Amount, 0);
             }
             else
             {
-                _changes[i].Holder.QueueFree();
+                change.Remove();
                 _changes.RemoveAt(i);
             }
         }
@@ -128,41 +98,12 @@ internal sealed class GoldCard
 
     private void Start(int amount)
     {
-        (Control holder, SmallCard card) = Make("CsUiGoldChange");
-        holder.MouseFilter = Control.MouseFilterEnum.Ignore;
-        card.Print(amount > 0 ? $"+{amount}" : $"{amount}", Yellow, SmallCard.Pattern.Sunburst);
-        Vector2 pointer = PointerOn(holder);
+        FlyingCard change = new(_holder, _font, MakeCoin(), Yellow, amount);
         if (amount < 0)
         {
-            card.Lie(FarSide.PlaceOfBelonging(0), 1f, 0f);
+            change.StartAt(FarSide.PlaceOfBelonging(0));
         }
-        _changes.Add(new Change { Holder = holder, Card = card, Pointer = pointer, Amount = amount });
-    }
-
-    /// <summary>What the player just clicked, or chose with a controller.</summary>
-    private static Vector2 PointerOn(Control control) =>
-        NControllerManager.Instance is { IsUsingDirectionalNavigation: true }
-            ? control.GetViewport().GuiGetFocusOwner()?.GetGlobalRect().GetCenter() ?? control.GetViewportRect().GetCenter()
-            : control.GetViewport().GetMousePosition();
-
-    /// <summary>Returns false when the gold has arrived.</summary>
-    private static bool Move(Change change, float delta)
-    {
-        change.Time += delta;
-        bool isGain = change.Amount > 0;
-        if (isGain && change.Time > HoldTime)
-        {
-            change.Card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
-            change.Holder.ZIndex = 3;
-            return change.Time < HoldTime + WayTime;
-        }
-        change.Card.Carry(change.Pointer, Vector2.One, 0f, delta);
-        change.Holder.ZIndex = 3;
-        if (!isGain)
-        {
-            change.Holder.Modulate = new Color(1f, 1f, 1f, Mathf.Clamp(2f - 2f * change.Time / WayTime, 0f, 1f));
-        }
-        return isGain || change.Time < WayTime;
+        _changes.Add(change);
     }
 
     private void Release()

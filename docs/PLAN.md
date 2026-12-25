@@ -41,7 +41,7 @@
 | 休息处（`RestTable`）、宝箱（`TreasureTable`） | 完成 |
 | 奖励、选牌（`CardSpread`），三选一（`FarSide.Darken`） | 完成 |
 | 手牌小卡上的类型图案，地图上的角色棋子（`MapPawn`） | 完成 |
-| 角色立绘一直站在底座上：看地图时在左下，开战时滑到战斗位置；休息时休息底座生出健康小卡，被角色底座吸走 | 待做 |
+| 角色立绘站在底座上（`PlayerToken`）：看地图、在房间里时在左下，开战时滑到战斗位置（`PlayerEntrance`）；回血时健康小卡从点击的地方出来，被底座吸走（`FlyingCard`）。多人联机时只有底座和头像，位置留给队友列表 | 完成 |
 | 每种能量一张印着数量的小卡；拖牌时窗口按费用展开格子，写着所需数量的小卡自动滑进去，取消就滑回来（`EnergyCards`） | 完成 |
 | `RitsuLib` 的自定义资源也做成能量小卡 | 待做 |
 | 金币、药水、遗物的排版（`FarSide`、`CardRows`）：大小不变，放不下时叠放，再多就收成一摞（`RelicPile`） | 完成 |
@@ -94,6 +94,6 @@ bash "$TEMP/sts2-cs-ui-work/kit/run.sh" <名字> "room=Shop" 90   # 编译 mod �
 | `enc=<遭遇战类名>` | 战斗 |
 | `char=<角色>` | `Ironclad`、`Silent`、`Defect`、`Necrobinder`、`Regent`、`Fool` |
 
-`uv run regress.py --compat`（在 `kit/`）编译一次并跑所有页面的检查。战斗的完整检查在 `kit/runs/main`，大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
+`uv run regress.py --compat`（在 `kit/`）编译一次并跑所有页面的检查。战斗的完整检查在 `kit/runs/main`（另有 `lay=1` 小卡排版、`energy=1` 能量、`gold=1` 金币、`room=Unassigned walk=1` 立绘和入场），大桌面的检查在 `kit/runs/table`（`enc=…` 或 `room=Unassigned cards=70`）。`kit/ColorsArea.cs` 导出 `art/card_colors.txt`，游戏更新卡图后重新运行。`glyphs/trace.py` 把授权的小图标描成距离场，`kit/runs/MapArt/chart.py` 生成长地图。`kit/look.py` 显示精简后的游戏代码和场景，`kit/pck.py` 列出和取出游戏文件，`src/` 是反编译的游戏代码，`licensed/` 是授权素材的完整清单。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 卡面 mod 兼容检查是 `kit/compat.sh`，其中“all patches applied”写死了旧数量，会显示 FAIL。
