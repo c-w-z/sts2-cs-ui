@@ -16,19 +16,19 @@ namespace CsUi;
 
 /// <summary>
 /// Where gold, potions and relics lie on the table as small cards: in rows on the left side, or along the far edge
-/// during fights. On other screens they go back to the vanilla bar. See <see cref="CardRows"/> for large collections.
-/// What does not even fit then goes to a <see cref="RelicPile"/>.
+/// during fights and events. On other screens they go back to the vanilla bar. See <see cref="CardRows"/> for large
+/// collections. What does not even fit then goes to a <see cref="RelicPile"/>.
 /// </summary>
 [HarmonyPatch(typeof(NRelicInventory))]
 internal static class FarSide
 {
     private const float Top = 122f;
 
-    // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck during fights.
-    // The gold has the first column for itself.
-    private const float GoldLeft = -932f;
+    // The sides at the far edge, in stage pixels: up to the map, or up to the roll of the map and the deck.
+    // The gold has the first column for itself, next to the side of the screen.
+    private const float ScreenMargin = 28f;
     private const float RightAtMap = -444f;
-    private const float RightInFight = 512f;
+    private const float RightAtEdge = 512f;
 
     // Only the first row goes along the whole edge during fights.
     private const float RightOfNearRows = 60f;
@@ -38,6 +38,7 @@ internal static class FarSide
     private const float HighestLimit = -160f;
     private const float HeadGap = 12f;
     private const float LimitInFight = -195f;
+    private const float NearMargin = 6f;
     private const float ListEnd = 190f;
     private const float ListPitch = 70f;
 
@@ -69,7 +70,8 @@ internal static class FarSide
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
-        Vector2 View, bool IsFight, int Belongings, int Relics, int Counters, int Players, float Head, int Version);
+        Vector2 View, bool IsFight, bool IsEvent, int Belongings, int Relics, int Counters, int Players, float Head,
+        int Version);
 
     public static bool IsOnTable { get; private set; }
 
@@ -119,6 +121,7 @@ internal static class FarSide
     {
         TablePan.Update(ui, delta);
         CardSpread.Update();
+        EventPage.Update();
         object? screen = ActiveScreenContext.Instance.GetCurrentScreen();
         Layers.Lying = ui.MapScreen.Visible || RelicCards.Pile is { IsShading: true } ? Layers.Screens : Layers.Table;
         if (IsOnTable && screen is (NInspectRelicScreen or NInspectCardScreen))
@@ -140,7 +143,7 @@ internal static class FarSide
             || isEnding
             || CardSpread.IsShown
             || (NCombatRoom.Instance is { } room && TablePatch.HasFarSide(room)
-                && (isInFront || ActiveScreenContext.Instance.IsCurrent(room)));
+                && (isInFront || screen == room || screen is NEventRoom));
         if (isOnTable)
         {
             // Everything stays where it was at the end of a run, although creatures come and go.
@@ -149,7 +152,8 @@ internal static class FarSide
             {
                 MeasureCreatures(NCombatRoom.Instance!, delta);
             }
-            Arrange(ui, isFight, things.Head);
+            bool isEvent = isEnding ? _crowd.IsEvent : (isRoom && EventPage.IsBehind) || screen is NEventRoom;
+            Arrange(ui, isFight, isEvent, things.Head);
         }
         if (isOnTable != IsOnTable)
         {
@@ -254,11 +258,12 @@ internal static class FarSide
         }
     }
 
-    private static void Arrange(NGlobalUi ui, bool isFight, float head)
+    private static void Arrange(NGlobalUi ui, bool isFight, bool isEvent, float head)
     {
         Crowd crowd = new(
             ui.GetViewportRect().Size,
             isFight,
+            isEvent,
             1 + ui.TopBar.PotionContainer.Holders.Count,
             ui.RelicInventory.RelicNodes.Count,
             RelicCards.CountersIn(ui.RelicInventory),
@@ -273,9 +278,11 @@ internal static class FarSide
         Places.Clear();
         float row = Top - crowd.View.Y / 2f;
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
-        // Relics go on in the row of the gold and the potions during fights.
-        CardRows.Region region = isFight
-            ? new(row, LimitInFight, LeftAt, RightAt, Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
+        // Relics go on in the row of the gold and the potions during fights and events.
+        CardRows.Region region = isFight || isEvent
+            ? new(
+                row, isFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
+                Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
             : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
         if (IsPiled)
@@ -303,12 +310,14 @@ internal static class FarSide
     /// </summary>
     private static float LayBelongings(float row)
     {
-        Places.Add(new Vector2(PlaceAt(GoldLeft, row), row));
+        Places.Add(new Vector2(GoldAt(row), row));
 
         float width = RightAt(row) - LeftAt(row);
         float pitch = CardRows.PitchAt(row, CardRows.Pitch);
         int potions = _crowd.Belongings - 1;
-        int most = Mathf.Min((int)(width / pitch) + 1, MostPotionsInRow);
+        int most = (int)(width / pitch) + 1;
+        // Near rows are short next to the page of an event.
+        most = _crowd.IsEvent ? most : Mathf.Min(most, MostPotionsInRow);
         int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, MaxPotionRows);
         most = Mathf.Max(most, Mathf.CeilToInt((float)potions / rows));
         float part = Mathf.Min(1f, width / (Mathf.Max(most - 1, 1) * pitch));
@@ -328,16 +337,34 @@ internal static class FarSide
     /// <summary>The middle of a card in the column that has its left side here at the far edge.</summary>
     private static float PlaceAt(float left, float row) => Towards(left + SmallCard.Size.X / 2f, row);
 
-    private static float LeftAt(float row) => PlaceAt(GoldLeft, row) + CardRows.PitchAt(row, CardRows.Pitch);
+    private static float GoldAt(float row) => PlaceAt(ScreenMargin - _crowd.View.X / 2f, row);
+
+    private static bool IsFirst(float row) => row - CardRows.HeightAt(row) < Top - _crowd.View.Y / 2f;
+
+    private static float LeftAt(float row)
+    {
+        float gold = GoldAt(row);
+        // There are only a few columns next to the page of an event, so relics also lie below the gold while the screen
+        // is wide enough: the columns run away from the player.
+        bool isBelowGold = _crowd.IsEvent && !IsFirst(row)
+            && gold - SmallCard.Size.X / 2f > NearMargin - _crowd.View.X / 2f;
+        return isBelowGold ? gold : gold + CardRows.PitchAt(row, CardRows.Pitch);
+    }
 
     private static float RightAt(float row)
     {
-        if (!_crowd.IsFight)
+        if (!_crowd.IsFight && !_crowd.IsEvent)
         {
             return PlaceAt(RightAtMap - SmallCard.Size.X, row);
         }
         float height = CardRows.HeightAt(row);
-        float right = row - height < Top - _crowd.View.Y / 2f ? RightInFight : RightOfNearRows;
+        float right = IsFirst(row) ? RightAtEdge
+            : !_crowd.IsEvent ? RightOfNearRows
+            : (_crowd.IsFight ? EventPage.LeftOverFight : EventPage.Left) - CardRows.Gap;
+        if (!_crowd.IsFight)
+        {
+            return right - SmallCard.Size.X / 2f;
+        }
         foreach (Rect2 creature in Creatures)
         {
             if (creature.Position.Y - CreatureGap < row + height / 2f)

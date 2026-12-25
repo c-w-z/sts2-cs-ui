@@ -38,9 +38,10 @@ internal static class PlayerEntrance
     [HarmonyPriority(Priority.Last)]
     private static void AfterTable(NCombatRoom __instance)
     {
-        // Fights that start in an event have no map before them.
+        // Some events are already a fight, where the player stands in place.
         if (__instance.Mode != CombatRoomMode.ActiveCombat || !TablePatch.HasFarSide(__instance)
-            || NRun.Instance?.EventRoom != null || RunManager.Instance.DebugOnlyGetState() is not { Players.Count: 1 }
+            || (NRun.Instance?.EventRoom != null && !EventPage.IsBehind)
+            || RunManager.Instance.DebugOnlyGetState() is not { Players.Count: 1 }
             || __instance.CreatureNodes.FirstOrDefault(node => LocalContext.IsMe(node.Entity)) is not { } player)
         {
             return;

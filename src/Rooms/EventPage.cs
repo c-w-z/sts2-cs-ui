@@ -1,32 +1,48 @@
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Events;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
 
 /// <summary>
-/// An event is a page on the table: the story is printed on a sheet of paper, the painting is a print that is clipped
-/// to it, and the choices lie below as strips of paper.
+/// An event is a page in front of the table: the story is printed on a sheet of paper, the painting is a print that is
+/// clipped to it, and the choices are strips of paper below. The character stands to the left of it.
 /// </summary>
 [HarmonyPatch(typeof(NEventLayout))]
 internal static class EventPage
 {
-    // The layout is moved up by this in the vanilla scene. Places below are measured on the screen.
+    /// <summary>The left side of the page in stage pixels, right of the character.</summary>
+    public const float Left = -604f;
+
+    /// <summary>The left side of the story before a fight, in stage pixels.</summary>
+    public const float LeftOverFight = StoryMiddle - StoryWidth / 2f - StoryMargin;
+
+    // Between the player and the enemies.
+    private const float StoryMiddle = -62f;
+    private const float StoryWidth = 680f;
+    private const float StoryMargin = 38f;
+
+    // The layout is moved up by this in the vanilla scene. Places below are measured on a screen of 1920x1080.
     private static readonly Vector2 LayoutOffset = new(0f, -39f);
 
-    private static readonly Rect2 Print = new(108f, 190f, 690f, 760f);
+    private static readonly Vector2 Stage = new(1920f, 1080f);
+    private static readonly Rect2 Print = new(Stage.X / 2f + Left, 244f, 552f, 608f);
     private const float PrintMargin = 13f;
     private const float PrintTilt = -1.2f;
-    private const float PictureScale = 0.93f;
+    private const float PictureScale = 0.744f;
     // The middle of what the paintings show, in the texture. The rest of them is mostly dark, for the vanilla text.
     private static readonly Vector2 PictureMiddle = new(790f, 640f);
-    private static readonly Vector2 ClipPosition = new(642f, -20f);
+    private static readonly Vector2 ClipPosition = new(504f, -20f);
 
-    private const float ColumnLeft = 848f;
-    private const float ColumnTop = 176f;
+    private const float ColumnLeft = 958f;
+    // Below the cards at the far edge of the table.
+    private const float ColumnTop = 230f;
     private const float ColumnBottom = 1052f;
     private const float ColumnWidth = EventOptions.Width;
     private const float TextWidth = 868f;
@@ -38,6 +54,11 @@ internal static class EventPage
     private const float SheetTop = 22f;
     private const float SheetBottom = 26f;
     private const float OptionGap = 22f;
+
+    // Free space next to the page on narrow screens, where the page is smaller.
+    private const float ScreenMargin = 24f;
+    // The row of the table that the page moves with.
+    private const float PanRow = 300f;
 
     private const int TextSize = 26;
     private const int SmallestTextSize = 17;
@@ -53,6 +74,13 @@ internal static class EventPage
 
     private static readonly ConditionalWeakTable<NEventLayout, Page> Pages = new();
 
+    private static NEventLayout? _layout;
+    private static Vector2 _view;
+    private static float _pan;
+
+    /// <summary>Whether the player is at an event with a page, even if another screen covers it.</summary>
+    public static bool IsBehind => GodotObject.IsInstanceValid(_layout) && _layout!.IsInsideTree();
+
     private sealed record Page(
         VBoxContainer Column, ColorRect Sheet, Label Title, RichTextLabel Text, Label Shared, Control Options);
 
@@ -67,11 +95,43 @@ internal static class EventPage
         else if (__instance.GetNodeOrNull<TextureRect>("%Portrait") is { } portrait
             && __instance.GetNodeOrNull<VBoxContainer>("VBoxContainer") is { } column)
         {
-            ColorRect table = Backdrop.LayTable(__instance);
+            RoomTable.Lay((Control)__instance.GetParent().Owner, 0);
             Page page = PrintPage(__instance, column);
-            __instance.MoveChild(page.Sheet, table.GetIndex() + 1);
-            ClipPicture(__instance, portrait, page.Sheet.GetIndex() + 1);
+            __instance.MoveChild(page.Sheet, 0);
+            ClipPicture(__instance, portrait, 1);
             Pages.Add(__instance, page);
+            _layout = __instance;
+            _view = Vector2.Zero;
+            Update();
+        }
+    }
+
+    /// <summary>Runs every frame of a run, after the table has moved.</summary>
+    public static void Update()
+    {
+        if (!IsBehind)
+        {
+            return;
+        }
+        NEventLayout layout = _layout!;
+        // The last page of a run covers the room with its own table.
+        Layers.Put(layout, FarSide.IsEnding ? Layers.Table : Layers.Screens);
+        Vector2 view = layout.GetViewportRect().Size;
+        if (view == _view && TableView.Pan == _pan)
+        {
+            return;
+        }
+        (_view, _pan) = (view, TableView.Pan);
+        float scale = Mathf.Min(1f, (view.X / 2f - ScreenMargin - Left) / (ColumnLeft + ColumnWidth - Print.Position.X));
+        Vector2 corner = view / 2f + new Vector2(Left, 0f)
+            - new Vector2(Print.Position.X, Stage.Y / 2f) * scale;
+        layout.Scale = Vector2.One * scale;
+        layout.Position = corner + LayoutOffset * scale + new Vector2(TableView.PanAt(PanRow), 0f);
+        // Rain and other effects still fill the screen.
+        if (layout.GetNodeOrNull<Control>("%VfxContainer") is { } effects)
+        {
+            effects.Scale = Vector2.One / scale;
+            effects.Position = -(corner / scale + LayoutOffset);
         }
     }
 
@@ -217,25 +277,51 @@ internal static class EventPage
         }
     }
 
+    /// <summary>Vanilla shows no health before the fight, because the bar at the top has it.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCombatEventLayout), nameof(NCombatEventLayout.SetEvent))]
+    private static void AfterSetEvent(NCombatEventLayout __instance)
+    {
+        if (__instance.EmbeddedCombatRoom is not { } room || !TablePatch.HasFarSide(room))
+        {
+            return;
+        }
+        foreach (NCreature creature in room.CreatureNodes)
+        {
+            if (LocalContext.IsMe(creature.Entity))
+            {
+                NCreatureStateDisplay display = creature.GetNode<NCreatureStateDisplay>("%HealthBar");
+                display.Visible = true;
+                display.Modulate = Colors.White;
+            }
+        }
+    }
+
+    /// <summary>The health that is already there does not appear again when the fight starts.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimateInStateDisplayForCombatStart))]
+    private static bool BeforeAnimateIn(NCreature __instance) =>
+        NEventRoom.Instance?.EmbeddedCombatRoom is not { } room || !TablePatch.HasFarSide(room)
+        || !LocalContext.IsMe(__instance.Entity);
+
     /// <summary>Before a fight, the story is a slip of paper over the enemies.</summary>
     private static void PrintOverFight(NEventLayout layout)
     {
         RichTextLabel text = layout.GetNode<RichTextLabel>("%EventDescription");
         Paper.PrintText(text);
         text.HorizontalAlignment = HorizontalAlignment.Left;
-        const float width = 680f;
-        text.CustomMinimumSize = new Vector2(width, 0f);
-        text.OffsetLeft = -width / 2f;
-        text.OffsetRight = width / 2f;
-        text.OffsetTop = 138f;
+        text.CustomMinimumSize = new Vector2(StoryWidth, 0f);
+        text.OffsetLeft = StoryMiddle - StoryWidth / 2f;
+        text.OffsetRight = StoryMiddle + StoryWidth / 2f;
+        text.OffsetTop = 240f;
         text.OffsetBottom = text.OffsetTop;
         ColorRect sheet = Paper.Make();
         sheet.ShowBehindParent = true;
         text.AddChild(sheet);
         sheet.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        sheet.OffsetLeft = -38f;
+        sheet.OffsetLeft = -StoryMargin;
         sheet.OffsetTop = -24f;
-        sheet.OffsetRight = 38f;
+        sheet.OffsetRight = StoryMargin;
         sheet.OffsetBottom = 26f;
 
         Control options = layout.GetNode<Control>("%OptionsContainer");
