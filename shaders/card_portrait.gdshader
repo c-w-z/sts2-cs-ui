@@ -7,14 +7,10 @@ uniform vec4 flat_color : source_color = vec4(0.08, 0.76, 0.82, 1.0);
 const vec3 PRINT_INK = vec3(0.035, 0.05, 0.07);
 const vec3 PAPER = vec3(0.985, 0.965, 0.9);
 
-// The middle of the card, from the corner of the portrait. Matches CardPatches.
-const vec2 MIDDLE = vec2(132.0, 207.0);
-
 varying vec2 local;
 
 void vertex() {
 	local = VERTEX;
-	lay_corner(VERTEX, MIDDLE, MODEL_MATRIX);
 }
 
 float cut(float light, float level, float softness) {

@@ -195,7 +195,7 @@ internal sealed class TreasureRelic
         NRelic relic = _holder.Relic;
         relic.Scale = scale * RelicScale;
         relic.Position = _holder.Size / 2f + offset - relic.PivotOffset;
-        TableView.Shear(_card, shear, SmallCard.Size.Y / 2f);
+        TableView.Lay(_card, new Rect2(Vector2.Zero, SmallCard.Size), shear);
     }
 
     public void Hold(bool isHeld)

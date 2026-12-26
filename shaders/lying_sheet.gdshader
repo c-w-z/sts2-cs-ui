@@ -2,28 +2,31 @@ shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
 
-// Everything on a large sheet that lies on the table, drawn as one picture. Controls can only be squeezed and sheared, so
-// their sides stay parallel. That is fine for cards, but on something this large the far side has to be shorter.
+// Everything in a control that lies on the table, drawn as one picture. Controls can only be squeezed and sheared, which
+// leaves their sides parallel. This moves every point of the picture to where it is in the view of the table, so the far
+// side gets shorter. The transform tells where on the table the control lies. Set by TableView.
 uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear;
-uniform vec2 view = vec2(1920.0, 1080.0);
-// The middle of the sheet, from the middle of the screen. There, both ways to draw it agree.
+// The middle of the thing in the units of its control. There, both ways to draw it agree.
 uniform vec2 middle = vec2(0.0);
 
-varying vec2 spot;
+// From the middle, in stage pixels.
+varying vec2 place;
+// How far the thing leans per pixel of its height, its row below the horizon, and whether it lies at all.
+varying vec3 pose;
 
 void vertex() {
-	spot = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	mat2 basis = mat2(MODEL_MATRIX[0].xy, MODEL_MATRIX[1].xy);
+	float flatness = flatness_of(basis);
+	place = basis * (VERTEX - middle);
+	pose = vec3(basis[1].x / max(basis[1].y, 0.0001), flatness * FOCAL, lies(flatness));
 }
 
 void fragment() {
-	vec4 modulate_color = COLOR;
-	vec2 at = spot - view * 0.5;
-	vec2 place = on_plane(at, 0.0);
-	vec2 origin = on_plane(middle, 0.0);
-	float unit = origin.y / FOCAL;
-	vec2 offset = vec2(place.x - origin.x, (origin.y - place.y) * (middle.y - HORIZON) / FOCAL) / unit;
-	vec2 flat_at = middle + offset + vec2(offset.y * middle.x / (middle.y - HORIZON), 0.0);
-	vec4 paint = textureLod(screen, SCREEN_UV + (flat_at - at) / dFdx(spot.x) * SCREEN_PIXEL_SIZE, 0.0);
-	paint.rgb /= max(paint.a, 0.001);
-	COLOR = paint * modulate_color;
+	float closer = 1.0 + place.y / max(pose.y, 1.0);
+	float down = place.y / closer;
+	vec2 drawn = vec2((place.x + pose.x * pose.y) / closer - pose.x * (pose.y - down), down);
+	vec2 moved = (drawn - place) * pose.z / max(abs(dFdx(place.x)), 0.0001);
+	vec4 paint = textureLod(screen, SCREEN_UV + moved * SCREEN_PIXEL_SIZE, 0.0);
+	// What is in the picture is already as transparent as the control.
+	COLOR = vec4(paint.rgb / max(paint.a, 0.001), paint.a);
 }

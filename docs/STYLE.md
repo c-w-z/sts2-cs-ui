@@ -11,7 +11,7 @@
 | 东西 | 样子 | 组件 |
 | --- | --- | --- |
 | 桌子 | 灰蓝绿的旧绒面：斜向的笔触、磨亮的云斑和几道划痕，没有图案，四周是同色系的深色木边，最外面一道受光的圆棱就是桌沿，外面几乎全黑；桌上的东西不压到木边 | `Backdrop.LayTable`、`table.gdshader`；一局之内的宽桌子用 `Backdrop.Widen` |
-| 结局的桌面 | 从正上方看的绒面，没有边和透视，上面的东西平放，投影是硬边的，可以稍微歪一点 | `ending_ground.gdshader` |
+| 结局的桌面 | 从正上方看的绒面，没有边和透视，上面的东西平放，投影是硬边的，方向和别处一样，可以稍微歪一点 | `ending_ground.gdshader` |
 | 墨渍 | 从角落漫进来的大团墨水，边缘像地衣；从桌面连续地渗到纸和按钮上，桌面上深，纸上只是一层淡影；结局的牌上没有墨渍 | `ending_ink.gdshader` |
 | 结局的牌 | 方角的黑色塔罗牌，黑边很宽，里面一圈象牙白细线；画面干净，一直铺到细线，只有很轻的笔触，墨线粗细不匀 | `ending_print.gdshader` |
 | 旧纸 | 更黄，边上一片片撕掉，折角分明，左右比上下破得多，边缘露出一圈发褐的底层；只用于结局 | `old_paper.gdshader` |
@@ -106,7 +106,8 @@
 
 ## 立体感
 
-- 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的东西用 `TableView.Lying` 加 `Shear`
+- 桌上的东西共用一个视角：`TableView` 和 `table_view.gdshaderinc`。平放的控件用 `TableView.Lying` 压扁，再用 `TableView.Lay` 放平：里面的一切，包括其他 mod 画的卡面，会作为一整张图按透视变形，不用改它们的 shader。误差不到一个像素的小东西由 `Lay` 自己跳过。自己计算每个点位置的 shader 用 `on_plane`、`to_screen`
+- 只有一盏灯，在左上方，所有影子都落向右下。影子的方向、深浅和虚实只在 `table_view.gdshaderinc` 里定：shader 用 `from_lamp` 移动自己的轮廓，再用 `cast_shadow` 画出来，只需要给出东西有多高：`FIXED`（按钮、手柄）、`LAID`（平放的牌和纸）、`RAISED`（窗口和拿起来的东西），石块用自己的高度。卡片的大小不影响影子，用 `card_lift`。`StyleBoxFlat` 用 `Backdrop.CastShadow`。不要在别处写影子的数字
 - 桌子可以左右移动（`TablePan`）。放在桌上的东西按所在的行加上 `TableView.PanAt(row)`；角落里的控件不动
 - 抬头看原画时桌子整体下移 `TableView.Drop`（`LookingUp`）；桌上的东西照原来的行计算位置，最后再加上它
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`，线条粗细略有不匀（`map_emblem.gdshader`）
@@ -153,7 +154,9 @@
 - 卡面的贴图和材质会被原版和其他 mod 反复设回去（`RitsuLib` 在每次 `UpdatePortrait`、`ReloadOverlay` 之后），要在 `CardPatches.PrintPaper` 里设置，并且排在它们后面（`AfterOthers`）
 - 接其他 mod 的功能时用反射，没装就什么都不做，接口对不上就保留它自己的样子（`ModResources`）
 - 平放物品下面的标签对准物品最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。verb 用 `LyingVerb.Hang`，角色底座用 `StoneBlock.Front`，其他物品用 `TableView.Towards` 或 `ShearAt` 算
-- 平放的控件用 `TableView.Lying` 压扁、用 `TableView.ShearAt` 倾斜，这样两边是平行的，并排时缝会一头宽一头窄。画出边缘的 shader 要在 `vertex()` 里调用 `lay_corner`，远端才会变短；上面的文字和小图标不用。由很多控件组成的大纸，如图例，整张套上 `shaders/lying_sheet.gdshader`
+- `TableView.Shear` 只能得到平行的两边，只用于文字和小牌子；看得出边缘的东西都用 `TableView.Lay`
+- `TableView.Lay` 把控件变成 canvas group，Godot 不能在 group 里再画 group。原版卡牌的插画本来就是一个 group，所以平放时由 `CardPatches.CutPicture` 拆开，Ancient 版式的圆角改用 `ancient_cut.gdshader` 裁
+- shader 的 uniform 不能和 `table_view.gdshaderinc` 里函数的参数同名，否则编译失败
 - 拉丁和西里尔字母用 `Lettering` 换上的 Philosopher，也就是密教的字体；波兰文、中文等用游戏自带的字体。游戏的文字是距离场，字体里几乎重合的点会画坏，换字体前先用 `kit/clean_font.py` 清理
 - 上下几排东西对齐到同一列：同一列的倾斜度相同，错开会显得杂乱
 - 位置从画面大小算，不要写死 1920×1080：画面在 1680×1260（4:3）到 2580×1080（21:9）之间，更宽的屏幕两边是黑边
@@ -161,5 +164,5 @@
 - 设置里的行可能是其他 mod 后来加的，也不一定用原版的设置按钮；`SettingsWindow.PrintRows` 会等它们加完再处理
 - 能被选中的宠物都站在底座上（`CreatureBases`），所以各种召唤物不需要单独适配；会飞的 Wuppy 除外
 - 每帧不分配内存、不重复设置没有变化的 shader 参数
-- `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 失效，要在之后重新施加
+- `_Ready` 里 `IsNodeReady()` 已经是 true；`Label` 不会小于文字，换大小前先清空文字；`Control` 改 scale 会让 `TableView.Shear` 和 `Lay` 失效，要在之后重新施加
 - 注释只写代码看不出来的原因，不写改动历史

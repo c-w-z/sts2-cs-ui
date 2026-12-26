@@ -201,6 +201,10 @@ internal sealed class SmallCard
         set
         {
             _face.Visible = value;
+            if (!value)
+            {
+                TableView.Stand(_holder);
+            }
             _lift = 0f;
             _at = null;
             _speed = Vector2.Zero;
@@ -380,7 +384,7 @@ internal sealed class SmallCard
         }
         else
         {
-            TableView.Shear(_holder, shear, Size.Y / 2f);
+            TableView.Lay(_holder, new Rect2(Vector2.Zero, Size), shear);
         }
     }
 

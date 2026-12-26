@@ -30,10 +30,6 @@ float stamp(vec2 p) {
 	return max(p.x, p.y) + 2.0 * min(p.x, p.y) - 15.0; // Star
 }
 
-void vertex() {
-	lay_corner(VERTEX, SIZE * 0.5, MODEL_MATRIX);
-}
-
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;

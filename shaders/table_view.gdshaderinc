@@ -292,7 +292,7 @@ float flatness_of(mat2 basis) {
 	return basis[1].y / max(length(basis[0]), 0.0001);
 }
 
-// Whether a control that is squeezed this much lies on the table. Things that are held up do not.
+// Whether a control that is squeezed this much lies on the table. Things that are held up do not. Matches TableView.
 float lies(float flatness) {
 	return step(0.01, flatness) * (1.0 - smoothstep(0.77, 0.85, flatness));
 }
@@ -302,23 +302,6 @@ float card_lift(mat4 model) {
 	mat2 basis = mat2(model[0].xy, model[1].xy);
 	float flatness = flatness_of(basis);
 	return mix(RAISED, LAID * flatness * FOCAL / CAMERA, lies(flatness)) / max(length(basis[0]), 0.0001);
-}
-
-// Controls that lie on the table are squeezed and sheared, which leaves their sides parallel. This moves a corner of one
-// to where it really is, so that the far side is shorter. The transform tells where on the table the control lies. The
-// middle is that of the whole thing, in the same units as the corner.
-void lay_corner(inout vec2 corner, vec2 middle, mat4 model) {
-	mat2 basis = mat2(model[0].xy, model[1].xy);
-	float flatness = flatness_of(basis);
-	float lying = lies(flatness);
-	if (lying > 0.0) {
-		vec2 drawn = basis * (corner - middle);
-		float lean = basis[1].x / basis[1].y;
-		float row = flatness * FOCAL;
-		float closer = 1.0 / (1.0 - drawn.y / row);
-		vec2 place = vec2((lean * (row - drawn.y) + drawn.x) * closer - lean * row, row * (closer - 1.0));
-		corner = middle + inverse(basis) * mix(drawn, place, lying);
-	}
 }
 
 // The sheet of the long map lies flat on the table. Vanilla scrolls it on a screen of the size view, and these functions

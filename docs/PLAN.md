@@ -143,6 +143,8 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
 | `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物，`part=names` 各语言的长名字，`part=faces` 历史记录的头像；`menu=1 part=signs` 地点图标和原版并排，`menu=1 part=health` 各种底纹、金币和能量的样张 |
 | `Resources` | RitsuLib 的自定义资源：`char=HornetModCharacter part=silk card=HornetSilkBladeDash cost=4 mods=3747602295,3747589529`；`part=colors` 并排显示每个角色的角色颜色和能量颜色 |
+| `Depth` | `menu=1 part=shaders` 编译全部 shader；`room=Unassigned part=deck`、`enc=NibbitsNormal part=hand` 平放的全图卡面（`mods=3737335127,3747602295,3862259160`），`room=Shop part=shop`、`menu=1 part=menu` 阴影和首页；`style=vanilla`、`style=color` 比较卡牌样式，`tag=` 改截图的名字 |
+| `Perf` | 帧时间、CPU、GPU 和 draw call：`enc=NibbitsNormal part=fight`、`room=Shop part=shop`、`room=Unassigned part=map`、`part=deck`，参数加 `nomod` 量原版。一次只运行一个 |
 | `Covers` | 没有调试文字的宣传图：`room=Unassigned part=cover view=1728x1260 lang=eng scroll=1800 names=<遗物类名,…>` 是封面的底图 |
 | `Whole_Run` | 带全部 mod 走完整一局：在它的文件夹里运行 `bash check.sh <角色>`，每个角色约 2 分钟 |
 | `Res_All` | 各种分辨率的所有页面：`menu=1`、`room=Unassigned part=rooms`、`enc=NibbitsNormal part=fight`、`part=rewards`、`enc=KaiserCrabBoss part=crab`，`view=1680x1260,1728x1080,2580x1080` 改画面大小 |

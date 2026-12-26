@@ -243,11 +243,6 @@ internal static class MapLegend
     private const float Gap = 56f;
     private const float ScreenMargin = 10f;
 
-    // How far the true sides of the sheet are from the ones of the drawing that they are made from.
-    private const float Spill = 24f;
-
-    private static readonly ShaderMaterial Lying = new() { Shader = Skin.LoadShader("lying_sheet") };
-
     public static void Print(TextureRect legend)
     {
         legend.Texture = null;
@@ -278,10 +273,6 @@ internal static class MapLegend
             label.MaxFontSize = 31;
         }
 
-        legend.Material = Lying;
-        RenderingServer.CanvasItemSetCanvasGroupMode(
-            legend.GetCanvasItem(), RenderingServer.CanvasGroupMode.Transparent, Spill, true, Spill);
-
         // Vanilla slides the legend in, which undoes its shear in every frame.
         void Lie()
         {
@@ -291,9 +282,7 @@ internal static class MapLegend
                 legend.Scale = TableView.Lying(SizeOn(view.X), Row);
                 legend.Position = legend.Position with { Y = view.Y / 2f + Row - Sheet.GetCenter().Y * legend.Scale.Y };
                 Vector2 middle = new(legend.Position.X + Sheet.GetCenter().X * legend.Scale.X - view.X / 2f, Row);
-                TableView.Shear(legend, TableView.ShearAt(middle), Sheet.GetCenter().Y);
-                Lying.SetShaderParameter("view", view);
-                Lying.SetShaderParameter("middle", middle);
+                TableView.Lay(legend, Sheet, TableView.ShearAt(middle));
             }
         }
         RenderingServer.FramePreDraw += Lie;

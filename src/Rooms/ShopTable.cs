@@ -360,7 +360,7 @@ internal static class ShopTable
         }
         else if (MerchantWares.WareIn(slot) is { } ware)
         {
-            TableView.Shear(ware, shear, ware.Size.Y / 2f);
+            TableView.Lay(ware, new Rect2(Vector2.Zero, ware.Size), shear);
         }
     }
 

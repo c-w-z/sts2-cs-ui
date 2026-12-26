@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -80,6 +81,14 @@ internal static class CardPatches
     private static readonly Dictionary<(CardRarity Rarity, Color Foot, int Mark), ShaderMaterial> Frames = new();
     private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
     private static readonly HashSet<NCard> SmallCards = new();
+    private static readonly Shader AncientCut = Skin.LoadShader("ancient_cut");
+    private static readonly string[] CutParameters =
+    [
+        "mask_texture", "mask_region", "mask_offset",
+        "glass_mask", "glass_rect", "glass_add", "glass_corner_color", "glass_corner_weight",
+    ];
+    // By the material of the group.
+    private static readonly ConditionalWeakTable<ShaderMaterial, ShaderMaterial> Cuts = new();
 
     private sealed record Layout
     {
@@ -164,21 +173,62 @@ internal static class CardPatches
     [HarmonyPostfix]
     [HarmonyPriority(AfterOthers)]
     [HarmonyPatch("UpdatePortrait")]
-    private static void AfterUpdatePortrait(NCard __instance) => RestorePaper(__instance);
+    private static void AfterUpdatePortrait(NCard __instance) => Restore(__instance);
 
     // RitsuLib puts the frames of cards from other mods back after this one as well.
     [HarmonyPostfix]
     [HarmonyPriority(AfterOthers)]
     [HarmonyPatch("ReloadOverlay")]
-    private static void AfterReloadOverlay(NCard __instance) => RestorePaper(__instance);
+    private static void AfterReloadOverlay(NCard __instance) => Restore(__instance);
 
-    private static void RestorePaper(NCard card)
+    private static void Restore(NCard card)
     {
+        CutPicture(card);
         if (IsPaper(card) && WantsPaper(card))
         {
             PrintPaper(card);
         }
     }
+
+    /// <summary>
+    /// Vanilla draws the picture of a card as a group, which the border of an ancient card cuts out. A card on the table is
+    /// a group itself, and Godot cannot draw one in another. There the picture is cut out without the group.
+    /// </summary>
+    private static void CutPicture(NCard card)
+    {
+        CanvasGroup group = card.GetNode<CanvasGroup>("%PortraitCanvasGroup");
+        TextureRect picture = card.GetNode<TextureRect>("%AncientPortrait");
+        Rid item = group.GetCanvasItem();
+        if (!SmallCards.Contains(card))
+        {
+            RenderingServer.CanvasItemSetCanvasGroupMode(
+                item, RenderingServer.CanvasGroupMode.Transparent, group.ClearMargin, true, group.FitMargin, group.UseMipmaps);
+            RenderingServer.CanvasItemSetMaterial(picture.GetCanvasItem(), picture.Material?.GetRid() ?? default);
+            return;
+        }
+        RenderingServer.CanvasItemSetCanvasGroupMode(item, RenderingServer.CanvasGroupMode.Disabled);
+        // The rectangle that Godot added for the picture of the group.
+        RenderingServer.CanvasItemClear(item);
+        if (picture.Material == null && group.Material is ShaderMaterial mask
+            && mask.GetShaderParameter("mask_texture").VariantType != Variant.Type.Nil)
+        {
+            RenderingServer.CanvasItemSetMaterial(picture.GetCanvasItem(), CutFor(mask).GetRid());
+        }
+    }
+
+    private static ShaderMaterial CutFor(ShaderMaterial mask) => Cuts.GetValue(mask, static mask =>
+    {
+        ShaderMaterial cut = new() { Shader = AncientCut };
+        foreach (string parameter in CutParameters)
+        {
+            Variant value = mask.GetShaderParameter(parameter);
+            if (value.VariantType != Variant.Type.Nil)
+            {
+                cut.SetShaderParameter(parameter, value);
+            }
+        }
+        return cut;
+    });
 
     /// <summary>Switches between the full face and the one for cards on the table.</summary>
     public static void SetSmall(NCard card, bool isSmall)
@@ -243,6 +293,7 @@ internal static class CardPatches
         CardModel model = card.Model!;
         bool paper = WantsPaper(card);
         Layout layout = LayoutOf(card);
+        CutPicture(card);
 
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
         MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");

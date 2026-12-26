@@ -13,7 +13,6 @@ varying float above;
 
 void vertex() {
 	above = min(card_lift(MODEL_MATRIX), lift_within(MARGIN));
-	lay_corner(VERTEX, SIZE * 0.5, MODEL_MATRIX);
 }
 
 void fragment() {
