@@ -216,8 +216,9 @@ internal sealed class TipStack
         }
     }
 
-    /// <summary>A single column that is on the screen, with its icons, stays where it was placed.</summary>
+    /// <summary>A single column that is on the screen, with its icons and cards, stays where it was placed.</summary>
     private bool IsFine() => _columns == 1 && !IsLost()
+        && (CardsNow() is not { } cards || _tips.GetViewportRect().Encloses(cards))
         && _tips.GetViewportRect().GrowIndividual(-Margin, 0f, 0f, 0f).Encloses(_text.GetGlobalRect());
 
     private bool IsLost()
