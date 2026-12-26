@@ -20,7 +20,7 @@ internal enum Ground
     ManyRays,
 
     /// <summary>
-    /// Rings with two small circles, and four marks at the lower right, on a ground whose right half is darker: energy.
+    /// Rings with two small circles, and four marks at the lower right, on a ground whose right half is darker: the main energy.
     /// </summary>
     Reason,
 
@@ -36,6 +36,12 @@ internal enum Ground
     /// <summary>Nothing but broad rings, on a ground whose right half is darker: health.</summary>
     Pulse,
 
-    /// <summary>The same as <see cref="Reason"/>, but turned upside down.</summary>
+    /// <summary>The same as <see cref="Reason"/>, but turned upside down: every energy next to the main one.</summary>
     Passion,
+
+    /// <summary><see cref="Reason"/> in dashes, when nothing is left.</summary>
+    ReasonSpent,
+
+    /// <summary><see cref="Passion"/> in dashes, when nothing is left.</summary>
+    PassionSpent,
 }

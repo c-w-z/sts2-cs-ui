@@ -138,6 +138,12 @@ vec4 glyph_print(sampler2D shape, bool is_pale, vec2 n) {
 	return vec4(is_pale ? vec3(0.985, 0.965, 0.9) : INK, glyph_ink(shape, n));
 }
 
+// Dashes along a circle with this radius. The turn goes from 0 to 1 around it.
+float dash(float turn, float count, float radius, float aa) {
+	float soft = aa * count / (TAU * max(radius, 0.05));
+	return smoothstep(-soft, soft, 0.31 - abs(fract(turn * count) - 0.5));
+}
+
 // Wooden boards that lead up to the right, with grain and dark gaps.
 vec3 boards(vec3 tone, vec2 n, float aa) {
 	const float WIDTH = 0.86;
@@ -185,13 +191,24 @@ vec3 ground_print(vec3 tone, int which, vec2 n, float aa) {
 		return mix(mix(mix(tone, PALE, 0.1), mix(tone, INK, 0.04), right), PALE, 0.52 * line(ring, 0.026, aa));
 	}
 	// The first ring runs through two small circles. Four marks point outwards at its lower right, or on the other version,
-	// which is turned upside down, at its upper left.
+	// which is turned upside down, at its upper left. The two versions for what is used up have dashes and no marks.
 	const float RING = 0.76;
 	const vec4 DEGREES = vec4(5.0, 30.0, 51.0, 75.0);
 	const vec4 REACH = vec4(0.045, 0.1, 0.1, 0.045);
-	vec2 q = which == 9 ? -n : n;
+	bool used_up = which > 9;
+	vec2 q = which == 9 || which == 11 ? -n : n;
 	float thin = max(0.019, aa * 0.8);
 	float station = min(length(q - vec2(0.56, -0.51)) - 0.075, length(q - vec2(-0.56, 0.51)) - 0.1);
+	if (used_up) {
+		float turn = atan(q.y, q.x) / TAU;
+		vec2 at_station = q - (q.x > 0.0 ? vec2(0.56, -0.51) : vec2(-0.56, 0.51));
+		float round_it = atan(at_station.y, at_station.x) / TAU;
+		float dashes = line(r - RING, thin, aa) * dash(turn, 18.0, r, aa) * smoothstep(-aa, aa, station);
+		dashes = max(dashes, line(station, thin, aa) * dash(round_it, 4.0, 0.09, aa));
+		dashes = max(dashes, line(r - 1.04, thin, aa) * dash(turn, 24.0, r, aa));
+		dashes = max(dashes, line(r - 1.28, thin, aa) * dash(turn, 30.0, r, aa));
+		return mix(tone * mix(1.0, 0.86, right), light, dashes);
+	}
 	float marks = 1.0;
 	for (int i = 0; i < 4; i++) {
 		vec2 way = vec2(cos(radians(DEGREES[i])), sin(radians(DEGREES[i])));

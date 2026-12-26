@@ -55,7 +55,7 @@ internal static class EnergyCards
         Texture2D orb = ResourceLoader.Load<Texture2D>(player.Character.CardPool.EnergyIconPath);
         Kinds.Add(new EnergyKind(
             __instance, ____energyCounter.GetParent<Control>(), ____energyCounter.Size, () => orb,
-            () => energy.Energy, amount => $"{amount}/{energy.MaxEnergy}", card => VanillaCosts(card).Energy));
+            () => energy.Energy, amount => $"{amount}/{energy.MaxEnergy}", card => VanillaCosts(card).Energy) { IsMain = true });
         Kinds.Add(new EnergyKind(
             __instance, ____starCounter, ____starCounter.Size, () => PictureOf(____starCounter),
             () => energy.Stars, amount => $"{amount}", card => VanillaCosts(card).Stars));
@@ -178,12 +178,15 @@ internal static class EnergyCards
 /// <summary>A small card with a kind of energy on it.</summary>
 internal sealed class EnergyFace
 {
-    private const float IconSize = 66f;
+    // Matches OUTLINE in energy_icon.gdshader, which takes a part of it.
+    private const float IconSize = 76f;
     private const int AmountSize = 34;
 
+    private static readonly Shader Look = Skin.LoadShader("energy_icon");
+
     private readonly TextureRect _icon;
-    private readonly ShaderMaterial _print = SmallCard.IconPrint(Colors.White);
-    private (string, Texture2D?, Color) _shown;
+    private readonly ShaderMaterial _look = new() { Shader = Look };
+    private (string, Texture2D?, Color, Ground) _shown;
 
     public Control Holder { get; }
     public SmallCard Card { get; }
@@ -198,7 +201,7 @@ internal sealed class EnergyFace
         Card = new SmallCard(Holder, font, AmountSize) { IsShown = true };
         _icon = new TextureRect
         {
-            Material = _print,
+            Material = _look,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -208,24 +211,35 @@ internal sealed class EnergyFace
         Holder.AddChild(_icon);
     }
 
-    public void Print(string amount, Texture2D? icon, Color color)
+    public void Print(string amount, Texture2D? icon, Color color, Ground ground)
     {
-        if (_shown == (amount, icon, color))
+        if (_shown == (amount, icon, color, ground))
         {
             return;
         }
-        _shown = (amount, icon, color);
-        Card.Print(amount, color, Ground.Reason);
+        _shown = (amount, icon, color, ground);
+        Card.Print(amount, color, ground);
         _icon.Texture = icon;
-        _print.SetShaderParameter("flat_color", color);
+        _look.SetShaderParameter("is_empty", ground is Ground.ReasonSpent or Ground.PassionSpent ? 1f : 0f);
+        _look.SetShaderParameter("region", RegionOf(icon));
+    }
+
+    /// <summary>Position and size of a picture in its texture, in shares of it.</summary>
+    private static Vector4 RegionOf(Texture2D? icon)
+    {
+        if (icon is not AtlasTexture { Atlas: { } atlas } part)
+        {
+            return new Vector4(0f, 0f, 1f, 1f);
+        }
+        Vector2 at = part.Region.Position / atlas.GetSize();
+        Vector2 size = part.Region.Size / atlas.GetSize();
+        return new Vector4(at.X, at.Y, size.X, size.Y);
     }
 }
 
 /// <summary>The card with all energy of one kind.</summary>
 internal sealed class EnergyKind
 {
-    private static readonly Color Spent = new("6d7775");
-
     private readonly NCombatUi _ui;
     private readonly Control _counter;
     private readonly Vector2 _counterSize;
@@ -236,6 +250,11 @@ internal sealed class EnergyKind
     private Color? _color;
 
     public Func<CardModel, int> CostOf { get; }
+
+    /// <summary>Whether this is the energy that every character has.</summary>
+    public bool IsMain { get; init; }
+
+    public Ground Ground => IsMain ? Ground.Reason : Ground.Passion;
 
     /// <summary>What lies in the slots of windows, but is not spent yet.</summary>
     public int Offered { get; set; }
@@ -273,7 +292,8 @@ internal sealed class EnergyKind
             return;
         }
         int amount = Math.Max(_amount() - Offered, 0);
-        _face.Print(_print(amount), Icon, amount > 0 ? Color : Spent);
+        Ground spent = IsMain ? Ground.ReasonSpent : Ground.PassionSpent;
+        _face.Print(_print(amount), Icon, Color, amount > 0 ? Ground : spent);
         _face.Card.Lie(place, 1f, delta);
         Vector2 slide = new(TableView.PanAt(TableView.ToStage(_counter, place).Y), 0f);
         _counter.GlobalPosition = place + slide - _counterSize * _counter.GetGlobalTransform().Scale / 2f;
@@ -293,7 +313,7 @@ internal sealed class PaidCard
         (_kind, _amount, _isOffered) = (kind, amount, !isSpent);
         kind.Offered += isSpent ? 0 : amount;
         _face = kind.MakeFace();
-        _face.Print($"{amount}", kind.Icon, kind.Color);
+        _face.Print($"{amount}", kind.Icon, kind.Color, kind.Ground);
         _face.Card.Lie(kind.Place, 1f, 0f);
         kind.Pop();
     }

@@ -22,8 +22,9 @@ float stroke(vec2 p, vec2 from, vec2 to) {
 	return length(p - from - way * clamp(dot(p - from, way) / dot(way, way), 0.0, 1.0)) - 0.075;
 }
 
-// The sign on the coins of the game: two strokes that meet at the top, and a wider one through both of them.
+// The sign on the coins of the game: two strokes that meet at the left, and a taller one through both of them.
 float sign_on_it(vec2 p) {
+	p = vec2(-p.y, p.x);
 	float legs = stroke(vec2(abs(p.x), p.y), vec2(0.0, -0.44), vec2(0.31, 0.43));
 	return min(legs, stroke(p, vec2(-0.47, 0.06), vec2(0.47, 0.06)));
 }
