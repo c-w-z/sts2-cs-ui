@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Cards;
@@ -33,7 +34,18 @@ internal sealed class SmallCard
     private const float HeldMargin = 14f;
 
     private static readonly Rect2 NameRect = new(4f, 88f, 84f, 43f);
+    // The label rounds its lines, so the name is measured for a little less than its room.
+    private static readonly Vector2 Printable = NameRect.Size - Vector2.One;
     private const int NameSize = 22;
+    private const int SmallestName = 10;
+    private const int LineSpacing = -4;
+    // What TextServer.AutowrapMode.WordSmart does.
+    private const TextServer.LineBreakFlag LineBreaks =
+        TextServer.LineBreakFlag.Mandatory | TextServer.LineBreakFlag.WordBound | TextServer.LineBreakFlag.Adaptive;
+
+    // Scripts from here on break between any two letters.
+    private const char FirstWideLetter = '\u2e80';
+
     // A card is either upright or flat on the table, because anything between looks like a card that changes its shape.
     // It is picked up at once, and falls back onto the table from the size that it was held at.
     private const float FallSpeed = 10f;
@@ -58,6 +70,7 @@ internal sealed class SmallCard
     private readonly ColorRect _face;
     private readonly ShaderMaterial _material;
     private readonly MegaLabel _name;
+    private readonly int _nameSize;
     private float _lift;
     private bool _hasBorder;
     private Vector2? _at;
@@ -103,7 +116,8 @@ internal sealed class SmallCard
     public SmallCard(Control holder, Font font, int nameSize = NameSize)
     {
         _holder = holder;
-        (_face, _name) = MakeFace(font, nameSize);
+        _nameSize = nameSize;
+        (_face, _name) = MakeFace(font);
         _material = (ShaderMaterial)_face.Material;
         _face.Visible = false;
         holder.AddChild(_face);
@@ -111,7 +125,7 @@ internal sealed class SmallCard
         _name.ApplyLocaleFontSubstitution(FontType.Bold, "font");
     }
 
-    private static (ColorRect Face, MegaLabel Name) MakeFace(Font font, int nameSize)
+    private static (ColorRect Face, MegaLabel Name) MakeFace(Font font)
     {
         ColorRect face = new()
         {
@@ -129,11 +143,13 @@ internal sealed class SmallCard
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MaxFontSize = nameSize,
+            // Otherwise a long text makes the label taller, and then it seems to fit.
+            ClipText = true,
+            AutoSizeEnabled = false,
         };
         name.AddThemeFontOverride("font", font);
         name.AddThemeColorOverride("font_color", NameColor);
-        name.AddThemeConstantOverride("line_spacing", -4);
+        name.AddThemeConstantOverride("line_spacing", LineSpacing);
         face.AddChild(name);
         return (face, name);
     }
@@ -145,7 +161,7 @@ internal sealed class SmallCard
     public static Control MakeUpright(Control parent, Texture2D icon, string name, Color color, Pattern pattern, Font font)
     {
         Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
-        (ColorRect face, MegaLabel label) = MakeFace(font, NameSize);
+        (ColorRect face, MegaLabel label) = MakeFace(font);
         card.AddChild(face);
         TextureRect image = MakeIcon(icon, color, 66f);
         image.Name = "CsUiIcon";
@@ -155,7 +171,7 @@ internal sealed class SmallCard
         ShaderMaterial material = (ShaderMaterial)face.Material;
         material.SetShaderParameter("flat_color", color);
         material.SetShaderParameter("pattern", (int)pattern);
-        label.SetTextAutoSize(name);
+        Fit(label, name, NameSize);
         return card;
     }
 
@@ -205,14 +221,49 @@ internal sealed class SmallCard
         _material.SetShaderParameter("flat_color", color);
         _material.SetShaderParameter("pattern", (int)pattern);
         _material.SetShaderParameter("empty", 0f);
-        _name.SetTextAutoSize(name);
+        Fit(_name, name, _nameSize);
+    }
+
+    /// <summary>
+    /// Prints a name as large as it fits. A long word is printed smaller, and only broken if it would be too small to
+    /// read. Vanilla breaks every long word, and measures lines a little too low, which hides the last one.
+    /// </summary>
+    private static void Fit(MegaLabel label, string name, int largest)
+    {
+        if (label.Text == name)
+        {
+            return;
+        }
+        Font font = label.GetThemeFont("font");
+        float widest = name.Replace("-", "- ").Split(' ')
+            .Where(word => word.All(letter => letter < FirstWideLetter))
+            .Select(word => font.GetStringSize(word, HorizontalAlignment.Left, -1, largest).X)
+            .DefaultIfEmpty(0f)
+            .Max();
+        int size = Mathf.FloorToInt(largest * Mathf.Min(1f, Printable.X / Mathf.Max(widest, 1f)));
+        size = size < SmallestName ? largest : size;
+        while (size > SmallestName && HeightOf(name, font, size) > Printable.Y)
+        {
+            size--;
+        }
+        label.Text = name;
+        label.AddThemeFontSizeOverride("font_size", size);
+    }
+
+    private static float HeightOf(string name, Font font, int size)
+    {
+        float all = font.GetMultilineStringSize(
+            name, HorizontalAlignment.Center, Printable.X, size, brkFlags: LineBreaks).Y;
+        int lines = Mathf.RoundToInt(all / font.GetStringSize(name, HorizontalAlignment.Left, -1, size).Y);
+        // The label gives its lines whole pixels.
+        return lines * font.GetHeight(size) + (lines - 1) * LineSpacing;
     }
 
     /// <summary>Shows a place where a card can lie.</summary>
     public void PrintEmpty()
     {
         _material.SetShaderParameter("empty", 1f);
-        _name.SetTextAutoSize("");
+        _name.Text = "";
     }
 
     /// <summary>
