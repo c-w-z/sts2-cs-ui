@@ -2,11 +2,10 @@ shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
 
-// Drawings on the tiles of verbs outside of fights: bare paper with thick ink outlines. Matches VerbGlyph.
+// Drawings on the tiles of verbs outside of fights: thick ink outlines on the color of the tile. Matches VerbGlyph.
 uniform int kind = 0;
 
-const float INKED = 0.05;
-const vec3 PAPER = vec3(0.985, 0.965, 0.9);
+const float INKED = 0.07;
 
 vec2 turned(vec2 p, float angle) {
 	return vec2(p.x * cos(angle) + p.y * sin(angle), p.y * cos(angle) - p.x * sin(angle));
@@ -31,10 +30,10 @@ float zigzag(float x) {
 	return abs(fract(x) - 0.5) - 0.25;
 }
 
-// Paper with an ink outline.
+// A shape with an ink outline, which hides what is drawn behind it.
 void cut(inout vec4 result, float shape, float aa) {
 	over(result, INK, fill(shape - INKED, aa));
-	over(result, PAPER, fill(shape + INKED, aa));
+	result.a *= 1.0 - fill(shape + INKED, aa);
 }
 
 void ink(inout vec4 result, float cover) {

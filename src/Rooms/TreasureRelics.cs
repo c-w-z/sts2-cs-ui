@@ -132,7 +132,7 @@ internal sealed class TreasureRelic
         NRelic node = holder.Relic;
         node.Icon.Visible = false;
         node.Outline.Visible = false;
-        _card = WareCard.Make(node, relic.BigIcon, relic.Title.GetFormattedText(), SmallCard.Pattern.Rings);
+        _card = WareCard.Make(node, relic.BigIcon, relic.Title.GetFormattedText(), Ground.Reason);
         _card.Position = node.PivotOffset - SmallCard.Size / 2f;
         _card.Scale = Vector2.One / RelicScale;
 

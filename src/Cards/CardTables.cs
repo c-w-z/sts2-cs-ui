@@ -121,7 +121,7 @@ internal static class CardTables
         ____enchantmentIcon.CustomMinimumSize = Vector2.One * EnchantmentTile;
         ____enchantmentIcon.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Aspects.PutOnTile(
-            ____enchantmentIcon, EnchantmentTile, MainColor.Of(____enchantmentIcon.Texture), Aspects.Pattern.Circle, 0.76f);
+            ____enchantmentIcon, EnchantmentTile, MainColor.Of(____enchantmentIcon.Texture), Ground.Circle, 0.76f);
     }
 
     [HarmonyPostfix]

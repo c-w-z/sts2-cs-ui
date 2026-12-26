@@ -3,10 +3,10 @@ shader_type canvas_item;
 #include "table_view.gdshaderinc"
 
 // A small card on the table: a flat color print up to the edges above a strip of paper for the name. The print only has
-// hard edges and thin lines in the same color, never a gradient. Matches SmallCard.
+// hard edges in tones of the same color, never a gradient. Matches SmallCard.
 uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
-// 0: rings with stations on a split ground, 1: diagonal bands, 2: a sunburst.
-uniform int pattern = 0;
+// Matches Ground.
+uniform int ground = 4;
 // 1.0 for an empty place for a potion: a shallow pocket in the cloth with the outline of a bottle.
 uniform float empty = 0.0;
 // Around cards that are picked up, like the highlight of the cards in the hand.
@@ -17,30 +17,9 @@ const float MARGIN = 16.0;
 const float RIM = 2.4;
 const float BORDER = 5.0;
 const float PRINT_BOTTOM = 86.0;
+const float HALF_PRINT = 46.0;
 
 const vec3 PAPER = vec3(0.965, 0.945, 0.87);
-
-vec3 print(vec2 p, float aa) {
-	vec3 light = mix(flat_color.rgb, PAPER, 0.3);
-	vec2 q = p - vec2(CARD.x * 0.5, PRINT_BOTTOM * 0.5);
-	if (pattern == 1) {
-		float across = p.x + p.y * 0.7;
-		float band = max(fill(abs(across - 58.0) - 15.0, aa), fill(abs(across - 84.0) - 4.0, aa));
-		return mix(flat_color.rgb, mix(flat_color.rgb, PAPER, 0.16), band);
-	}
-	if (pattern == 2) {
-		float r = length(q);
-		float ray = abs(fract(atan(q.y, q.x) / TAU * 12.0) - 0.5) * 2.0;
-		return mix(flat_color.rgb, light, smoothstep(0.5 - aa / max(r, 1.0) * 4.0, 0.5 + aa / max(r, 1.0) * 4.0, ray));
-	}
-	vec3 tone = flat_color.rgb * mix(1.0, 0.86, smoothstep(-aa, aa, q.x));
-	float r = length(q);
-	vec2 first = vec2(0.78, -0.62) * 38.0;
-	vec2 second = vec2(-0.86, 0.51) * 38.0;
-	float station = min(length(q - first), length(q - second));
-	float rings = max(line(r - 38.0, 0.9, aa), line(r - 32.0, 0.5, aa)) * smoothstep(3.6 - aa, 3.6 + aa, station);
-	return mix(tone, light, max(rings, line(station - 3.6, 0.9, aa)));
-}
 
 float flask(vec2 q) {
 	float belly = length(q) - 25.0;
@@ -81,7 +60,7 @@ void fragment() {
 		over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));
 		over(result, border.rgb, border.a * fill(card - RIM - BORDER, aa));
 		over(result, INK, fill(card - RIM, aa));
-		over(result, mix(PAPER, print(p, aa), fill(p.y - PRINT_BOTTOM, aa)), fill(card, aa));
+		over(result, mix(PAPER, ground_print(flat_color.rgb, ground, (p - vec2(CARD.x, PRINT_BOTTOM) * 0.5) / HALF_PRINT, aa / HALF_PRINT), fill(p.y - PRINT_BOTTOM, aa)), fill(card, aa));
 	}
 	COLOR = result * modulate_color;
 }

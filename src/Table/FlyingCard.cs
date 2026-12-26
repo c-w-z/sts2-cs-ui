@@ -32,13 +32,14 @@ internal sealed class FlyingCard
     public Vector2 From { private get; set; }
 
     /// <summary>The card is added next to a control. It waits for some seconds before it appears.</summary>
-    public FlyingCard(Control sibling, Font font, TextureRect picture, Color color, int amount, Vector2 from, float delay = 0f)
+    public FlyingCard(Control sibling, Font font, TextureRect picture, Color color, Ground ground, int amount, Vector2 from,
+        float delay = 0f)
     {
         (Amount, From, _time) = (amount, from, -delay);
         (_holder, _card) = Make(sibling, "CsUiFlyingCard", font, picture);
         _holder.MouseFilter = Control.MouseFilterEnum.Ignore;
         _holder.Visible = false;
-        _card.Print(amount > 0 ? $"+{amount}" : $"{amount}", color, SmallCard.Pattern.Sunburst);
+        _card.Print(amount > 0 ? $"+{amount}" : $"{amount}", color, ground);
     }
 
     /// <summary>A small card with a picture and room for a large number.</summary>

@@ -61,10 +61,9 @@ internal sealed class LyingVerb
         set => _stone.Material.SetShaderParameter(HealthColor, value);
     }
 
-    /// <summary>A circle on the tile instead of strokes in its corners.</summary>
-    public bool IsCircled
+    public Ground Ground
     {
-        set => _stone.Material.SetShaderParameter("circled", value ? 1f : 0f);
+        set => _stone.Material.SetShaderParameter("ground", (int)value);
     }
 
     /// <summary>Someone stands on the tile, which is darker there.</summary>

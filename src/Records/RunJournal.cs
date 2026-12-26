@@ -48,7 +48,6 @@ internal static class RunJournal
     private const float PlaceScale = 1.25f;
     private const float PlaceInset = 0.84f;
 
-    private static readonly Color FloorColor = new("3fbfa6");
     private static readonly Color WayInk = new("18264a");
     private static readonly Color BossColor = new("d9689c");
     private static readonly Color AncientColor = new("5fa8dc");
@@ -132,8 +131,7 @@ internal static class RunJournal
         LicensedArt.Health.Cover(row.GetNode<TextureRect>("Hp/HpIcon"), NumberTile);
         LicensedArt.Time.Cover(row.GetNode<TextureRect>("TimeContainer/TimerIcon"), NumberTile);
         Coin.PutOnTile(row.GetNode<TextureRect>("Gold/GoldIcon"), NumberTile);
-        Aspects.PutOnTile(
-            row.GetNode<TextureRect>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon"), NumberTile, FloorColor, Aspects.Pattern.Plain);
+        FloorSign.PutOnTile(row.GetNode<TextureRect>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon"), NumberTile);
         row.GetNode<CanvasItem>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon/FloorInfoIcon2").Visible = false;
         foreach (string number in new[] { "%HpLabel", "%GoldLabel", "%FloorNumLabel", "%RunTimeLabel" })
         {
@@ -240,7 +238,7 @@ internal static class RunJournal
     private static void AfterPlayer(NRunHistoryPlayerIcon __instance, RunHistoryPlayer player, TextureRect ____icon)
     {
         CharacterModel character = SaveUtil.CharacterOrDeprecated(player.Character);
-        Aspects.PutOnTile(____icon, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays, PortraitShare);
+        Aspects.PutOnTile(____icon, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, PortraitShare);
     }
 
     [HarmonyPostfix]
@@ -294,7 +292,7 @@ internal static class RunJournal
             return;
         }
         Color color = MainColor.Of(potion.Model.LargeImage);
-        Aspects.PutOnTile(potion.Image, PotionTile, color, Aspects.Pattern.Circle, PotionShare);
+        Aspects.PutOnTile(potion.Image, PotionTile, color, Ground.Passion, PotionShare);
         PrintOutline(potion.Outline, potion.Image);
     }
 
@@ -309,7 +307,7 @@ internal static class RunJournal
                 continue;
             }
             NRelic relic = holder.Relic;
-            Aspects.PutOnTile(relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Aspects.Pattern.Rays, RelicShare);
+            Aspects.PutOnTile(relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Ground.Reason, RelicShare);
             PrintOutline(relic.Outline, relic.Icon);
         }
     }

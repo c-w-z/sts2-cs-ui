@@ -138,7 +138,7 @@ internal sealed class RelicPile
 
     private void Print()
     {
-        _card.Print($"×{_relics.Count}", Slate, SmallCard.Pattern.Rings);
+        _card.Print($"×{_relics.Count}", Slate, Ground.Reason);
         for (int i = 0; i < _icons.Length; i++)
         {
             RelicModel? relic = i < _relics.Count ? _relics[i] : null;

@@ -25,6 +25,18 @@ internal static class RestSeats
 
     private static readonly ConditionalWeakTable<NRestSiteCharacter, RestSeat> Seats = new();
 
+    public static RestSeat? Of(NRestSiteCharacter character) =>
+        Seats.TryGetValue(character, out RestSeat? seat) ? seat : null;
+
+    /// <summary>Shows that something can be given to the other players.</summary>
+    public static void Invite(NRestSiteRoom room, bool isInvited)
+    {
+        foreach (NRestSiteCharacter character in room.Characters)
+        {
+            Of(character)?.Invite(isInvited);
+        }
+    }
+
     public static List<RestSeat> Take(NRestSiteRoom room)
     {
         List<RestSeat> seats = new();
@@ -79,13 +91,7 @@ internal static class RestSeats
     [HarmonyPatch(nameof(NRestSiteCharacter.Deselect))]
     private static void AfterDeselect(NRestSiteCharacter __instance) => SetLit(__instance, false);
 
-    private static void SetLit(NRestSiteCharacter character, bool isLit)
-    {
-        if (Seats.TryGetValue(character, out RestSeat? seat))
-        {
-            seat.SetLit(isLit);
-        }
-    }
+    private static void SetLit(NRestSiteCharacter character, bool isLit) => Of(character)?.SetLit(isLit);
 }
 
 /// <summary>
@@ -108,8 +114,12 @@ internal sealed class RestSeat
     private const float Patience = 0.5f;
     private const float FadeTime = 0.2f;
 
+    private const float InvitingLight = 0.4f;
+    private const float FlashTime = 0.08f;
+    private const float GlowTime = 0.6f;
+    private const string HealingScene = "vfx_cross_heal";
+
     private static readonly Color NameColor = new("8fbcc4");
-    private static readonly StringName FlatColor = "flat_color";
 
     private readonly Control _container;
     private readonly Control _things;
@@ -121,7 +131,10 @@ internal sealed class RestSeat
     private readonly TextureRect _picture = RestPrint.MakePicture();
     private RestSiteOption? _shown;
     private bool _hasChosen;
+    private bool _isLit;
+    private bool _isInvited;
     private Tween? _fade;
+    private Tween? _flash;
 
     /// <summary>Without a place, it is the own player, whose block is the <see cref="PlayerToken"/>.</summary>
     public RestSeat(NRestSiteCharacter character, Vector2? place)
@@ -161,6 +174,15 @@ internal sealed class RestSeat
             _verb.Hang(name, NameGap);
         }
 
+        // Vanilla shows green crosses on whoever is healed by another player.
+        character.ChildEnteredTree += child =>
+        {
+            if (child is CanvasItem effect && child.SceneFilePath.Contains(HealingScene))
+            {
+                effect.Visible = false;
+                Flash();
+            }
+        };
         _things.AddChild(_mark);
         _tile.Position = -Vector2.One * TileSize / 2f;
         _mark.AddChild(_tile);
@@ -184,11 +206,42 @@ internal sealed class RestSeat
         _hitbox.Size = disc.Size;
     }
 
+    /// <summary>The middle of the top of the block on the screen.</summary>
+    public Vector2 Middle => _verb?.Top.GlobalPosition ?? _container.GlobalPosition;
+
     public void SetLit(bool isLit)
+    {
+        _isLit = isLit;
+        Shine();
+    }
+
+    public void Invite(bool isInvited)
+    {
+        _isInvited = isInvited;
+        Shine();
+    }
+
+    /// <summary>Lights up for a moment, when something falls into it.</summary>
+    public void Flash()
+    {
+        if (_verb == null)
+        {
+            return;
+        }
+        _flash?.Kill();
+        Callable glow = Callable.From<float>(light => _verb.Light = light);
+        _flash = _things.CreateTween();
+        _flash.TweenMethod(glow, _verb.Light, 1f, FlashTime);
+        _flash.TweenMethod(glow, 1f, 0f, GlowTime);
+        _flash.TweenCallback(Callable.From(Shine));
+    }
+
+    private void Shine()
     {
         if (_verb != null)
         {
-            _verb.Light = isLit ? 1f : 0f;
+            _flash?.Kill();
+            _verb.Light = _isLit ? 1f : _isInvited ? InvitingLight : 0f;
         }
     }
 
@@ -223,7 +276,7 @@ internal sealed class RestSeat
             return;
         }
         RestPrint print = RestPrint.Of(option);
-        ((ShaderMaterial)_tile.Material).SetShaderParameter(FlatColor, print.Color);
+        Aspects.Print(_tile, print.Color, print.Ground);
         print.On(_picture, TileSize * TilePart);
         _mark.Modulate = Colors.White;
     }

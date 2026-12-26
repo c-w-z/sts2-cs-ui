@@ -149,8 +149,8 @@ internal static class StatsLedger
         }
         else
         {
-            (Color color, Aspects.Pattern pattern) = LooksOf(____imgUrl);
-            Aspects.PutOnTile(____icon, RowTile, color, pattern);
+            (Color color, Ground ground) = LooksOf(____imgUrl);
+            Aspects.PutOnTile(____icon, RowTile, color, ground);
         }
 
         Control layer = RecordParts.AddLayer(__instance);
@@ -162,18 +162,18 @@ internal static class StatsLedger
     }
 
     /// <summary>The icons are frames of an atlas, which cannot be measured.</summary>
-    private static (Color Color, Aspects.Pattern Pattern) LooksOf(string? path) => path?.GetFile() switch
+    private static (Color Color, Ground Ground) LooksOf(string? path) => path?.GetFile() switch
     {
-        "stats_achievements.tres" => (new Color("e2cb1c"), Aspects.Pattern.Rays),
-        "stats_cards.tres" => (new Color("18c1d0"), Aspects.Pattern.Plain),
-        "stats_swords.tres" => (new Color("f2606a"), Aspects.Pattern.Rays),
-        "stats_monsters.tres" => (new Color("d3c49b"), Aspects.Pattern.Circle),
-        "stats_ancients.tres" => (new Color("9fe0c0"), Aspects.Pattern.Rays),
-        "stats_chest.tres" => (new Color("d98a3c"), Aspects.Pattern.Circle),
-        "stats_potions_seen.tres" => (new Color("e25fc4"), Aspects.Pattern.Circle),
-        "stats_questionmark.tres" => (new Color("52cf94"), Aspects.Pattern.Rays),
-        "stats_chain.tres" => (new Color("a452f2"), Aspects.Pattern.Plain),
-        _ => (MainColor.Neutral, Aspects.Pattern.Plain),
+        "stats_achievements.tres" => (new Color("e2cb1c"), Ground.Rays),
+        "stats_cards.tres" => (new Color("18c1d0"), Ground.Plain),
+        "stats_swords.tres" => (new Color("f2606a"), Ground.Rays),
+        "stats_monsters.tres" => (new Color("d3c49b"), Ground.Circle),
+        "stats_ancients.tres" => (new Color("9fe0c0"), Ground.Rays),
+        "stats_chest.tres" => (new Color("d98a3c"), Ground.Circle),
+        "stats_potions_seen.tres" => (new Color("e25fc4"), Ground.Passion),
+        "stats_questionmark.tres" => (new Color("52cf94"), Ground.Plain),
+        "stats_chain.tres" => (new Color("a452f2"), Ground.Plain),
+        _ => (MainColor.Neutral, Ground.Plain),
     };
 
     [HarmonyPostfix]
@@ -188,7 +188,7 @@ internal static class StatsLedger
         }
         ____characterIcon.CustomMinimumSize = new Vector2(PortraitTile, 48f);
         ColorRect tile = Aspects.Make(
-            character.IconTexture, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays);
+            character.IconTexture, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain);
         ____characterIcon.AddChild(tile);
         tile.Position = new Vector2(-34f, -34f);
         ____characterIcon.AddChild(Paper.MakeClip(new Vector2(18f, -52f)));
@@ -232,7 +232,7 @@ internal static class StatsLedger
         __instance.GetNode<CanvasItem>(Paper.NodeName).Visible = isUnlocked;
         __instance.GetNode<CanvasItem>("CsUiPlace").Visible = !isUnlocked;
         Color color = isUnlocked && ____icon.Texture is { } picture ? MainColor.Of(picture) : DarkPrint;
-        Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Aspects.Pattern.Rays : Aspects.Pattern.Plain);
+        Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Ground.Circle : Ground.Plain);
         ____icon.SelfModulate = isUnlocked ? Colors.White : new Color(0.45f, 0.5f, 0.55f);
         SettingsWindow.PrintLight(____infoLabel, SettingsWindow.Text);
         ____infoLabel.Material = isUnlocked ? Skin.TipText : null;

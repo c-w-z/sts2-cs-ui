@@ -29,7 +29,7 @@ internal static class LegacySheet
     private const float RelicHeight = 150f;
     private const float RelicCardScale = 1.1f;
     private const float RelicCardTilt = -4f;
-    private const float AspectSize = 42f;
+    internal const float AspectSize = 42f;
     private const int NumberSize = 28;
     private const int RelicTextSize = 24;
 
@@ -245,7 +245,7 @@ internal static class LegacySheet
         {
             relic.AddChild(Paper.MakeClip(ClipPosition));
         }
-        Control card = WareCard.Make(relic, icon, name, SmallCard.Pattern.Rings);
+        Control card = WareCard.Make(relic, icon, name, Ground.Reason);
         // Below the clip.
         relic.MoveChild(card, 0);
         card.Position = RelicCardMiddle - SmallCard.Size / 2f;

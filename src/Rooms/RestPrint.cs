@@ -6,7 +6,7 @@ namespace CsUi;
 /// <summary>
 /// What is drawn on the tile of an option of the rest site. Options of other mods show a print of their picture.
 /// </summary>
-internal readonly record struct RestPrint(Color Color, Texture2D Texture, ShaderMaterial Material, float Part)
+internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D Texture, ShaderMaterial Material, float Part)
 {
     // Drawings that leave room around them, in parts of the tile.
     private const float GlyphPart = 0.88f;
@@ -20,17 +20,17 @@ internal readonly record struct RestPrint(Color Color, Texture2D Texture, Shader
     {
         if (PictureOf(option.OptionId) is { } picture)
         {
-            return new RestPrint(picture.Color, Skin.BlankSquare, picture.MakeInk(), 1f);
+            return new RestPrint(picture.Color, picture.Ground, Skin.BlankSquare, picture.MakeInk(), 1f);
         }
         if (GlyphOf(option.OptionId) is { } glyph)
         {
-            return new RestPrint(glyph.Color, Skin.BlankSquare, VerbGlyph.Make(glyph.Kind), GlyphPart);
+            return new RestPrint(glyph.Color, Ground.Rays, Skin.BlankSquare, VerbGlyph.Make(glyph.Kind), GlyphPart);
         }
         Texture2D icon = option.Icon;
         ShaderMaterial print = new() { Shader = Print };
         Color color = MainColor.Of(icon);
         print.SetShaderParameter(FlatColor, color);
-        return new RestPrint(color, icon, print, 1f);
+        return new RestPrint(color, Ground.Rays, icon, print, 1f);
     }
 
     /// <summary>Puts the drawing onto a picture that is as large as the tile, around the origin of its parent.</summary>
@@ -59,7 +59,7 @@ internal readonly record struct RestPrint(Color Color, Texture2D Texture, Shader
     private static Glyph? PictureOf(string option) => option switch
     {
         "HEAL" => LicensedArt.Dream,
-        "MEND" => LicensedArt.Health,
+        "MEND" => LicensedArt.Heart,
         "SMITH" => LicensedArt.Forge,
         "KINDLE" => LicensedArt.Lantern,
         _ => null,

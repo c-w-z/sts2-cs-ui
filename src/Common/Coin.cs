@@ -2,20 +2,39 @@ using Godot;
 
 namespace CsUi;
 
-/// <summary>The gold that a player has, as an aspect that looks the same on every page: the coin of the top bar on rays.</summary>
+/// <summary>The gold that a player has, as an aspect or a small card that looks the same on every page: a coin on boards.</summary>
 internal static class Coin
 {
-    public static readonly Color Color = new("e3bd1e");
+    public static readonly Color Color = new("e0cd12");
+    private static readonly Color TooFew = new("7f8683");
 
-    public static Texture2D Picture =>
-        ResourceLoader.Load<Texture2D>("res://images/atlases/ui_atlas.sprites/top_bar/top_bar_gold.tres");
+    private const float Share = 0.8f;
 
-    public static ColorRect Make(float size) => Aspects.Make(Picture, size, Color, Aspects.Pattern.Rays);
+    private static readonly Shader Look = Skin.LoadShader("coin");
 
-    /// <summary>In the place of an icon of the game.</summary>
-    public static void PutOnTile(TextureRect icon, float size)
+    /// <summary>The coin alone, for a blank square on something that has the color already.</summary>
+    public static ShaderMaterial MakePrint(Color color)
     {
-        icon.Texture = Picture;
-        Aspects.PutOnTile(icon, size, Color, Aspects.Pattern.Rays);
+        ShaderMaterial print = new() { Shader = Look };
+        print.SetShaderParameter("flat_color", color);
+        return print;
+    }
+
+    /// <summary>For the upper part of a small card.</summary>
+    public static TextureRect MakePicture(float size)
+    {
+        TextureRect picture = SmallCard.MakeIcon(Skin.BlankSquare, Color, size);
+        picture.Material = MakePrint(Color);
+        return picture;
+    }
+
+    public static ColorRect Make(float size) =>
+        Aspects.Make(Skin.BlankSquare, size, Color, Ground.Planks, Share, MakePrint(Color));
+
+    /// <summary>In the place of an icon of the game. It is gray as long as the player has too little gold.</summary>
+    public static void PutOnTile(TextureRect icon, float size, bool isEnough = true)
+    {
+        icon.Texture = Skin.BlankSquare;
+        Aspects.PutOnTile(icon, size, isEnough ? Color : TooFew, Ground.Planks, Share, MakePrint);
     }
 }

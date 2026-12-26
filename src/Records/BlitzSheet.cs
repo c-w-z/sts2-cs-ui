@@ -35,6 +35,11 @@ internal static class BlitzSheet
         foreach (RichTextLabel text in column.FindChildren("*", "RichTextLabel"))
             Paper.PrintText(text);
         LegacySheet.PrintBelongings(column.GetNode<Control>("HpGoldSpacer/HpGold"));
+        // As large as those above it, at the same left side.
+        TextureRect floor = column.GetNode<TextureRect>("RunLocation/Icon");
+        floor.Position += Vector2.Down * (floor.Size.Y - LegacySheet.AspectSize) / 2f;
+        floor.Size = Vector2.One * LegacySheet.AspectSize;
+        FloorSign.PutOnTile(floor, LegacySheet.AspectSize);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NBlitzInfoDisclaimer), nameof(NBlitzInfoDisclaimer._Ready))]

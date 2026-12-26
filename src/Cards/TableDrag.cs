@@ -45,10 +45,12 @@ internal abstract class TableDrag
 
     protected Vector2 Pointer => Dragged.GetViewport().GetMousePosition();
 
-    /// <summary>Whether the pointer is over a creature, a player or the merchant.</summary>
-    protected static bool HasTarget => HoveredNode(NTargetManager.Instance) != null;
+    /// <summary>The creature, player or merchant that the player aims at.</summary>
+    public static Node? Target => HoveredNode(NTargetManager.Instance);
 
-    protected static NCreature? Hovered => HoveredNode(NTargetManager.Instance) as NCreature;
+    protected static bool HasTarget => Target != null;
+
+    protected static NCreature? Hovered => Target as NCreature;
 
     /// <summary>The card that has to be paid for, if it is one.</summary>
     protected virtual CardModel? Paying => null;

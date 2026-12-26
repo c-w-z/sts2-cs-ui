@@ -95,7 +95,7 @@ internal static class UnlockPages
         {
             NPotion potion = holder.Potion!;
             potion.Modulate = Colors.Transparent;
-            PrintWare(holder, potion.Model.LargeImage, potion.Model.Title.GetFormattedText(), SmallCard.Pattern.Bands);
+            PrintWare(holder, potion.Model.LargeImage, potion.Model.Title.GetFormattedText(), Ground.Passion);
         }
     }
 
@@ -108,16 +108,16 @@ internal static class UnlockPages
         {
             NRelic relic = holder.Relic;
             relic.Modulate = Colors.Transparent;
-            PrintWare(holder, relic.Model.BigIcon, relic.Model.Title.GetFormattedText(), SmallCard.Pattern.Rings);
+            PrintWare(holder, relic.Model.BigIcon, relic.Model.Title.GetFormattedText(), Ground.Reason);
         }
     }
 
-    private static void PrintWare(NClickableControl holder, Texture2D image, string title, SmallCard.Pattern pattern)
+    private static void PrintWare(NClickableControl holder, Texture2D image, string title, Ground ground)
     {
         holder.Scale = Vector2.One * 2.2f;
         holder.Size = SmallCard.Size;
         holder.PivotOffset = SmallCard.Size / 2f;
-        Control card = WareCard.Make(holder, image, title, pattern);
+        Control card = WareCard.Make(holder, image, title, ground);
         holder.Focused += _ => SmallCard.SetBorder(card, true);
         holder.Unfocused += _ => SmallCard.SetBorder(card, false);
     }

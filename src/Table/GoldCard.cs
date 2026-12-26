@@ -16,7 +16,7 @@ namespace CsUi;
 /// </summary>
 internal sealed class GoldCard
 {
-    private const float CoinSize = 62f;
+    private const float CoinSize = 66f;
 
     // Larger amounts are more cards.
     private static readonly int[] Steps = [5, 15, 40, 100];
@@ -39,7 +39,7 @@ internal sealed class GoldCard
     {
         _vanilla = ui.TopBar.Gold;
         _font = _vanilla.GetNode<Label>("%GoldLabel").GetThemeFont("font");
-        (_holder, _card) = FlyingCard.Make(ui.RelicInventory, "CsUiGold", _font, MakeCoin());
+        (_holder, _card) = FlyingCard.Make(ui.RelicInventory, "CsUiGold", _font, Coin.MakePicture(CoinSize));
         _holder.Visible = false;
         _holder.MouseEntered += () =>
         {
@@ -51,8 +51,6 @@ internal sealed class GoldCard
         };
         _holder.MouseExited += Release;
     }
-
-    private static TextureRect MakeCoin() => SmallCard.MakeIcon(Coin.Picture, Coin.Color, CoinSize);
 
     public void SetOnTable(bool isOnTable)
     {
@@ -103,7 +101,7 @@ internal sealed class GoldCard
         if (_shown != arrived)
         {
             _shown = arrived;
-            _card.Print($"{arrived}", Coin.Color, SmallCard.Pattern.Sunburst);
+            _card.Print($"{arrived}", Coin.Color, Ground.Planks);
         }
         _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
     }
@@ -124,7 +122,8 @@ internal sealed class GoldCard
         {
             int part = size * (i + 1) / count - size * i / count;
             Vector2 from = amount < 0 ? Place : other + new Vector2((i - (count - 1) / 2f) * Spread, 0f);
-            _changes.Add(new FlyingCard(_holder, _font, MakeCoin(), Coin.Color, part * Mathf.Sign(amount), from, i * Delay));
+            _changes.Add(new FlyingCard(
+                _holder, _font, Coin.MakePicture(CoinSize), Coin.Color, Ground.Planks, part * Mathf.Sign(amount), from, i * Delay));
         }
         if (amount < 0)
         {

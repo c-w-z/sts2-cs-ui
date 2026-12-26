@@ -134,21 +134,74 @@ float glyph_ink(sampler2D shape, vec2 n) {
 	return smoothstep(-aa, aa, d) * step(max(abs(n.x), abs(n.y)), 1.0);
 }
 
-// What is printed on the flat color of a tile: the ink of a glyph, or for the health a pale one between pale rings, on a
-// ground whose right half is a little darker.
-vec4 glyph_print(sampler2D shape, bool is_ringed, vec2 n) {
-	float drawn = glyph_ink(shape, n);
-	if (!is_ringed) {
-		return vec4(INK, drawn);
-	}
-	const vec3 PAPER = vec3(0.985, 0.965, 0.9);
-	const float FIRST = 0.753;
-	const float APART = 0.247;
+vec4 glyph_print(sampler2D shape, bool is_pale, vec2 n) {
+	return vec4(is_pale ? vec3(0.985, 0.965, 0.9) : INK, glyph_ink(shape, n));
+}
+
+// Wooden boards that lead up to the right, with grain and dark gaps.
+vec3 boards(vec3 tone, vec2 n, float aa) {
+	const float WIDTH = 0.86;
+	float along = (n.x - n.y) * 0.7071;
+	float across = ((n.x + n.y) * 0.7071 + 0.36) / WIDTH;
+	float board = floor(across);
+	float gap = (0.5 - abs(across - board - 0.5)) * WIDTH;
+	float grain = soft_noise(vec2(along * 1.1 + board * 17.0 + 40.0, across * 19.0 + 60.0));
+	vec3 paint = tone * (0.95 + 0.07 * hash(vec2(board + 9.0, 3.0)));
+	paint *= 1.0 - 0.09 * smoothstep(0.66, 0.78, grain);
+	paint = mix(paint, mix(tone, vec3(1.0), 0.3), 0.7 * line(gap - 0.06, max(0.014, aa * 0.7), aa) * step(0.5, fract(across)));
+	return mix(paint, tone * 0.62, line(gap, max(0.016, aa * 0.8), aa));
+}
+
+// What is under the drawing on a tile or a small card, which reaches from -1 to 1. Verbs and aspects are printed with ink,
+// small cards in tones of their own color. Matches Ground.
+vec3 ground_print(vec3 tone, int which, vec2 n, float aa) {
+	const vec3 PALE = vec3(0.985, 0.965, 0.9);
 	float r = length(n);
-	float aa = max(fwidth(n.x), fwidth(n.y)) * 0.75;
-	float ring = r < FIRST - APART * 0.5 ? 1.0 : abs(mod(r - FIRST + APART * 0.5, APART) - APART * 0.5);
-	vec4 ground = mix(vec4(PAPER, 0.1), vec4(INK, 0.04), smoothstep(-aa, aa, n.x));
-	return mix(mix(ground, vec4(PAPER, 0.52), line(ring, 0.026, aa)), vec4(PAPER, 1.0), drawn);
+	if (which == 0) {
+		return tone;
+	}
+	if (which == 1) {
+		return mix(tone, INK, line(r - 0.93, 0.045, aa));
+	}
+	if (which < 4) {
+		return mix(tone, INK, strokes(n, which == 3, aa));
+	}
+	vec3 light = mix(tone, vec3(0.965, 0.945, 0.87), 0.3);
+	if (which == 5) {
+		float across = n.x + n.y * 0.7;
+		return mix(tone, light, 0.53 * max(fill(abs(across + 0.39) - 0.33, aa), fill(abs(across - 0.17) - 0.087, aa)));
+	}
+	if (which == 6) {
+		float ray = abs(fract(atan(n.y, n.x) / TAU * 12.0) - 0.5) * 2.0;
+		float soft = aa / max(r, 0.02) * 4.0;
+		return mix(tone, light, smoothstep(0.5 - soft, 0.5 + soft, ray));
+	}
+	if (which == 7) {
+		return boards(tone, n, aa);
+	}
+	float right = smoothstep(-aa, aa, n.x);
+	if (which == 8) {
+		float ring = r < 0.63 ? 1.0 : abs(mod(r - 0.63, 0.247) - 0.1235);
+		return mix(mix(mix(tone, PALE, 0.1), mix(tone, INK, 0.04), right), PALE, 0.52 * line(ring, 0.026, aa));
+	}
+	// The first ring runs through two small circles. Four marks point outwards at its lower right, or on the other version,
+	// which is turned upside down, at its upper left.
+	const float RING = 0.76;
+	const vec4 DEGREES = vec4(5.0, 30.0, 51.0, 75.0);
+	const vec4 REACH = vec4(0.045, 0.1, 0.1, 0.045);
+	vec2 q = which == 9 ? -n : n;
+	float thin = max(0.019, aa * 0.8);
+	float station = min(length(q - vec2(0.56, -0.51)) - 0.075, length(q - vec2(-0.56, 0.51)) - 0.1);
+	float marks = 1.0;
+	for (int i = 0; i < 4; i++) {
+		vec2 way = vec2(cos(radians(DEGREES[i])), sin(radians(DEGREES[i])));
+		float out_by = dot(q, way) - RING - REACH[i] * 0.5;
+		marks = min(marks, max(abs(dot(q, vec2(-way.y, way.x))) - thin, abs(out_by) - REACH[i] * 0.5));
+	}
+	float rings = max(line(r - RING, thin, aa), fill(marks, aa)) * smoothstep(-aa, aa, station);
+	rings = max(rings, line(station, thin, aa));
+	rings = max(rings, max(line(r - 1.04, thin, aa), line(r - 1.28, thin, aa)));
+	return mix(tone * mix(1.0, 0.86, right), light, rings);
 }
 
 // The point (x, depth) seen at a screen position on the plane that lies this far above the table.

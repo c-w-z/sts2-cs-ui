@@ -63,7 +63,7 @@ internal static class PlayerPlates
 
     /// <summary>The portrait of a player in a list, which nearly fills its tile.</summary>
     public static void PrintPortrait(TextureRect portrait, CharacterModel character) => Aspects.PutOnTile(
-        portrait, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays, 48f / PortraitTile);
+        portrait, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, 48f / PortraitTile);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NHealthBar), "SetHpBarContainerSizeWithOffsetsImmediately")]

@@ -211,7 +211,7 @@ internal static class CharacterCards
             parent.RemoveChild(old);
             old.QueueFree();
         }
-        Control card = WareCard.Make(parent, icon, name, SmallCard.Pattern.Rings);
+        Control card = WareCard.Make(parent, icon, name, Ground.Reason);
         card.GetNode<CanvasItem>("CsUiIcon").Visible = false;
         ((ShaderMaterial)card.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(FlatColor, color);
         return card;

@@ -302,7 +302,7 @@ internal static class ModifierRows
     /// <summary>The aspect tile of a modifier for a container.</summary>
     public static Control MakeTile(ModifierModel modifier)
     {
-        ColorRect tile = Aspects.Make(modifier.Icon, TileSize, LooksOf(modifier).Tile, Aspects.Pattern.Circle, IconShare);
+        ColorRect tile = Aspects.Make(modifier.Icon, TileSize, LooksOf(modifier).Tile, Ground.Circle, IconShare);
         tile.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         return tile;
     }

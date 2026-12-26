@@ -105,7 +105,7 @@ internal static class Skin
         return plate;
     }
 
-    private static ImageTexture Blank(int width, int height)
+    public static ImageTexture Blank(int width, int height)
     {
         using Image image = Image.CreateEmpty(width, height, false, Image.Format.L8);
         image.Fill(Colors.White);

@@ -104,6 +104,7 @@ internal sealed class RestVerb
         RestPrint print = RestPrint.Of(option);
         _print = print;
         print.On(_picture, _tile, _isSpent);
+        _verb.Ground = print.Ground;
         _verb.Color = _isSpent ? LyingVerb.Spent : print.Color;
         _name.AddThemeColorOverride("font_color", _isSpent ? SpentName : NameColor);
     }

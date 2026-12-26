@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
@@ -16,15 +17,6 @@ namespace CsUi;
 /// </summary>
 internal static class Aspects
 {
-    /// <summary>Matches aspect.gdshader.</summary>
-    public enum Pattern
-    {
-        Plain,
-        Circle,
-        Rays,
-        ManyRays,
-    }
-
     public static readonly Color NumberColor = new("b4e4e6");
 
     // The box of the icon, as a part of the side of the tile.
@@ -32,12 +24,12 @@ internal static class Aspects
 
     private static readonly NodePath TileName = "CsUiAspect";
     private static readonly StringName FlatColor = "flat_color";
-    private static readonly StringName PatternParameter = "pattern";
+    private static readonly StringName GroundParameter = "ground";
     private static readonly StringName Inset = "inset";
     private static readonly StringName Middle = "middle";
 
     /// <summary>A new tile with a new icon on it. It keeps its size in a container.</summary>
-    public static ColorRect Make(Texture2D? picture, float size, Color color, Pattern pattern, float share = IconShare)
+    public static ColorRect Make(Texture2D? picture, float size, Color color, Ground ground, float share = IconShare, ShaderMaterial? print = null)
     {
         ColorRect tile = MakeTile(size);
         tile.CustomMinimumSize = tile.Size;
@@ -45,27 +37,28 @@ internal static class Aspects
         {
             Name = "Icon",
             Texture = picture,
-            Material = SmallCard.IconPrint(color),
+            Material = print ?? SmallCard.IconPrint(color),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         tile.AddChild(icon);
         Seat(tile, icon, share);
-        Print(tile, color, pattern);
+        Print(tile, color, ground);
         return tile;
     }
 
     /// <summary>
     /// Prints an icon of the game and puts a tile behind it, which moves with it. The icon keeps its place in the layout.
-    /// Doing it again only changes the color.
+    /// Doing it again only changes the color. Another <paramref name="makePrint"/> has to know the same parameters.
     /// </summary>
-    public static void PutOnTile(TextureRect icon, float size, Color color, Pattern pattern, float share = IconShare)
+    public static void PutOnTile(
+        TextureRect icon, float size, Color color, Ground ground, float share = IconShare, Func<Color, ShaderMaterial>? makePrint = null)
     {
         if (TileOf(icon) == null)
         {
-            icon.Material = SmallCard.IconPrint(color);
+            icon.Material = (makePrint ?? SmallCard.IconPrint)(color);
             KeepInBox(icon, size * share);
         }
-        Print(LayTile(icon, size), icon, color, pattern);
+        Print(LayTile(icon, size), icon, color, ground);
     }
 
     /// <summary>Moves an icon of the game onto a tile of its own.</summary>
@@ -140,17 +133,17 @@ internal static class Aspects
     }
 
     /// <summary>Gives a tile and the icon on it their color.</summary>
-    public static void Print(CanvasItem tile, CanvasItem icon, Color color, Pattern pattern)
+    public static void Print(CanvasItem tile, CanvasItem icon, Color color, Ground ground)
     {
-        Print(tile, color, pattern);
+        Print(tile, color, ground);
         ((ShaderMaterial)icon.Material).SetShaderParameter(FlatColor, color);
     }
 
-    public static void Print(CanvasItem tile, Color color, Pattern pattern)
+    public static void Print(CanvasItem tile, Color color, Ground ground)
     {
         ShaderMaterial material = (ShaderMaterial)tile.Material;
         material.SetShaderParameter(FlatColor, color);
-        material.SetShaderParameter(PatternParameter, (int)pattern);
+        material.SetShaderParameter(GroundParameter, (int)ground);
     }
 
     private static void AddToMiddle(Control parent, ColorRect tile)
@@ -203,7 +196,7 @@ internal static class PowerAspects
                 ____icon,
                 TileSize,
                 MainColor.Of(____model.BigIcon),
-                ____model.Type == PowerType.Debuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle,
+                ____model.Type == PowerType.Debuff ? Ground.ManyRays : Ground.Circle,
                 IconShare);
         }
     }
@@ -234,8 +227,8 @@ internal static class PowerAspects
         }
     }
 
-    private static readonly System.Action<NPowerContainer> Arrange =
-        AccessTools.MethodDelegate<System.Action<NPowerContainer>>(AccessTools.Method(typeof(NPowerContainer), "UpdatePositions"));
+    private static readonly Action<NPowerContainer> Arrange =
+        AccessTools.MethodDelegate<Action<NPowerContainer>>(AccessTools.Method(typeof(NPowerContainer), "UpdatePositions"));
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NPowerContainer), "UpdatePositions")]
@@ -331,7 +324,7 @@ internal static class IntentAspects
         MegaRichTextLabel ____valueLabel,
         string? ____animationName)
     {
-        (Color color, Aspects.Pattern pattern) = LooksOf(____animationName);
+        (Color color, Ground ground) = LooksOf(____animationName);
         // The vanilla icons fill their frames to different degrees.
         ____intentSprite.Scale = Vector2.One * ____animationName switch
         {
@@ -339,7 +332,7 @@ internal static class IntentAspects
             { } name when name.StartsWith("attack") => 0.92f,
             _ => 0.76f,
         };
-        Aspects.Print(Aspects.TileOf(____intentHolder)!, ____intentSprite, color, pattern);
+        Aspects.Print(Aspects.TileOf(____intentHolder)!, ____intentSprite, color, ground);
         ____valueLabel.Text = ____valueLabel.Text.Replace(VanillaRepeatSize, RepeatSize);
         float number = ____valueLabel.Text.Length > 0 ? NumberGap + ____valueLabel.GetContentWidth() : 0f;
         __instance.CustomMinimumSize = new Vector2(TileSize + number, Height);
@@ -351,20 +344,20 @@ internal static class IntentAspects
         ____intentHolder.Position = new Vector2(0f, Mathf.Lerp(Rest, ____intentHolder.Position.Y, Bob));
 
     // The main colors of the vanilla icons. They are frames in one large atlas, which is too slow to measure in a fight.
-    public static (Color Color, Aspects.Pattern Pattern) LooksOf(string? animation) => animation switch
+    public static (Color Color, Ground Ground) LooksOf(string? animation) => animation switch
     {
-        "buff" => (new Color("56a6d6"), Aspects.Pattern.Circle),
-        "defend" => (new Color("72b1d6"), Aspects.Pattern.Circle),
-        "heal" => (new Color("7fcf5a"), Aspects.Pattern.Circle),
-        "summon" => (new Color("9974d6"), Aspects.Pattern.Circle),
-        "card_debuff" => (new Color("d66e2f"), Aspects.Pattern.ManyRays),
-        "debuff" or "debuff_strong" => (new Color("d6362f"), Aspects.Pattern.ManyRays),
-        "status" => (new Color("8757d6"), Aspects.Pattern.ManyRays),
-        "stun" => (new Color("d6c22f"), Aspects.Pattern.ManyRays),
-        "escape" => (new Color("d63e35"), Aspects.Pattern.Plain),
-        "sleep" => (new Color("d6bf66"), Aspects.Pattern.Plain),
-        "unknown" => (new Color("d6c96d"), Aspects.Pattern.Plain),
-        { } name when name.StartsWith("attack") || name == "death_blow" => (new Color("e0584a"), Aspects.Pattern.ManyRays),
-        _ => (MainColor.Neutral, Aspects.Pattern.Plain),
+        "buff" => (new Color("56a6d6"), Ground.Circle),
+        "defend" => (new Color("72b1d6"), Ground.Circle),
+        "heal" => (new Color("7fcf5a"), Ground.Circle),
+        "summon" => (new Color("9974d6"), Ground.Circle),
+        "card_debuff" => (new Color("d66e2f"), Ground.ManyRays),
+        "debuff" or "debuff_strong" => (new Color("d6362f"), Ground.ManyRays),
+        "status" => (new Color("8757d6"), Ground.ManyRays),
+        "stun" => (new Color("d6c22f"), Ground.ManyRays),
+        "escape" => (new Color("d63e35"), Ground.Plain),
+        "sleep" => (new Color("d6bf66"), Ground.Plain),
+        "unknown" => (new Color("d6c96d"), Ground.Plain),
+        { } name when name.StartsWith("attack") || name == "death_blow" => (new Color("e0584a"), Ground.ManyRays),
+        _ => (MainColor.Neutral, Ground.Plain),
     };
 }

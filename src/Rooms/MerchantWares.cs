@@ -32,7 +32,6 @@ internal static class MerchantWares
     private const float PriceGap = 9f;
     private const int PriceSize = 40;
 
-    private static readonly Color CoinTooFew = new("77776f");
     private static readonly Color PriceTooHigh = new("f2606a");
 
     [HarmonyPostfix]
@@ -152,7 +151,7 @@ internal static class MerchantWares
             (false, false) => PriceTooHigh,
         });
         TextureRect coin = group.GetNode(RowName).GetChild<TextureRect>(0);
-        Aspects.PutOnTile(coin, CoinSize, isAffordable ? Coin.Color : CoinTooFew, Aspects.Pattern.Rays);
+        Coin.PutOnTile(coin, CoinSize, isAffordable);
 
         float width = CoinSize + PriceGap + PlatePadding * 2f + price.GetThemeFont("font")
             .GetStringSize(price.Text, HorizontalAlignment.Left, -1, PriceSize).X;
@@ -191,7 +190,7 @@ internal static class MerchantWares
                 ____relicNode,
                 model.BigIcon,
                 model.Title.GetFormattedText(),
-                SmallCard.Pattern.Rings);
+                Ground.Reason);
         }
     }
 
@@ -218,7 +217,7 @@ internal static class MerchantWares
                 ____potionNode,
                 model.LargeImage,
                 model.Title.GetFormattedText(),
-                SmallCard.Pattern.Bands);
+                Ground.Passion);
         }
     }
 
@@ -227,10 +226,10 @@ internal static class MerchantWares
     private static void AfterFillBlitz(TextureRect ____icon) =>
         ____icon.Material = SmallCard.IconPrint(MainColor.Of(____icon.Texture));
 
-    private static void LayWare(Control ware, Texture2D icon, string title, SmallCard.Pattern pattern)
+    private static void LayWare(Control ware, Texture2D icon, string title, Ground ground)
     {
         ware.Position = Vector2.Zero;
-        Control card = WareCard.Make(ware, icon, title, pattern);
+        Control card = WareCard.Make(ware, icon, title, ground);
         card.Position = -SmallCard.Size / 2f;
         card.Scale = Vector2.One * SmallScale;
     }

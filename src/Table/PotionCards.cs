@@ -126,7 +126,7 @@ internal static class PotionCards
             return;
         }
         Color color = MainColor.Of(potion.Model.LargeImage);
-        place.Card.Print(potion.Model.Title.GetFormattedText(), color, SmallCard.Pattern.Bands);
+        place.Card.Print(potion.Model.Title.GetFormattedText(), color, Ground.Passion);
         potion.Image.Material = SmallCard.IconPrint(color);
         potion.Outline.Modulate = Skin.Ink;
     }

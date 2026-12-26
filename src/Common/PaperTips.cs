@@ -119,8 +119,8 @@ internal static class PaperTips
 
     private static void ClipIcon(ColorRect paper, HoverTip tip)
     {
-        (Color? color, Aspects.Pattern pattern) = LooksOf(tip);
-        ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, pattern, IconShare);
+        (Color? color, Ground ground) = LooksOf(tip);
+        ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, ground, IconShare);
         tile.Position = TilePosition;
         tile.PivotOffset = tile.Size / 2f;
         tile.RotationDegrees = TileTilt;
@@ -138,7 +138,7 @@ internal static class PaperTips
     /// <summary>
     /// The same looks that the aspect has next to its creature. The color is null when there is no quick way to find it.
     /// </summary>
-    private static (Color? Color, Aspects.Pattern Pattern) LooksOf(HoverTip tip)
+    private static (Color? Color, Ground Ground) LooksOf(HoverTip tip)
     {
         int intent = tip.Id.IndexOf(IntentTitle, System.StringComparison.Ordinal);
         if (intent >= 0)
@@ -146,16 +146,16 @@ internal static class PaperTips
             string key = tip.Id[(intent + IntentTitle.Length)..];
             return IntentAspects.LooksOf(key[..key.IndexOf('.')].ToLowerInvariant());
         }
-        Aspects.Pattern pattern = tip.IsDebuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle;
+        Ground ground = tip.IsDebuff ? Ground.ManyRays : Ground.Circle;
         if (MainColor.OfLoose(tip.Icon) is { } color)
         {
-            return (color, pattern);
+            return (color, ground);
         }
         // Power icons are part of one large atlas, but their large version is not.
         PowerModel? power = tip.Id.StartsWith("LocString")
             ? null
             : ModelDb.GetByIdOrNull<PowerModel>(ModelId.Deserialize(tip.Id));
-        return (power == null ? null : MainColor.Of(power.BigIcon), pattern);
+        return (power == null ? null : MainColor.Of(power.BigIcon), ground);
     }
 
     /// <summary>The summary of a visited place on the map.</summary>

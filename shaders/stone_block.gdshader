@@ -16,8 +16,8 @@ uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
 uniform float occupied = 0.0;
 // 1.0 while the block is targeted.
 uniform float lit = 0.0;
-// 1.0 for a circle on the tile instead of strokes in its corners.
-uniform float circled = 0.0;
+// Matches Ground.
+uniform int ground = 2;
 
 // Fractions of the maximum health: what is left, where the poison starts, the end of the doom and the trail of the
 // last damage. The ring starts at the front and runs clockwise.
@@ -67,13 +67,13 @@ void fragment() {
 	vec4 result = vec4(0.0);
 
 	// The disc on the cloth.
-	vec2 ground = on_plane(p, 0.0) - center;
-	float r = length(ground);
+	vec2 cloth = on_plane(p, 0.0) - center;
+	float r = length(cloth);
 	float r_aa = max(fwidth(r), 0.001) * 0.75;
 	over(result, GLOW, lit * 0.55 * exp(-max(r - radius, 0.0) * 0.11));
 	over(result, INK, 0.4 * fill(r - radius, r_aa));
 
-	float turn = fract(atan(-ground.x, -ground.y) / TAU + 1.0);
+	float turn = fract(atan(-cloth.x, -cloth.y) / TAU + 1.0);
 	vec3 paint = TRAIL;
 	paint = mix(paint, POISON, step(turn, health.x));
 	paint = mix(paint, health_color.rgb, step(turn, min(health.x, health.y)));
@@ -95,7 +95,7 @@ void fragment() {
 	over(result, INK, 0.45 * fill(body - 1.0, pixel));
 	// The foot rises straight up, and only its near side can be seen.
 	float below = clamp(-ground_edge / max(edge - ground_edge, 0.001), 0.0, 1.0);
-	over(result, rock(0.0, ground) * mix(0.48, 0.72, below), fill(body, pixel));
+	over(result, rock(0.0, cloth) * mix(0.48, 0.72, below), fill(body, pixel));
 
 	vec2 at = (on_plane(p, height * 0.8) - center) * vec2(1.0, -1.0);
 	vec4 climb = up_the_slope(outer, inner);
@@ -112,9 +112,8 @@ void fragment() {
 
 	vec2 n = top / (foot * TILE);
 	float n_aa = top_aa / (foot * TILE);
-	float ray = circled > 0.5 ? line(length(n) - 0.93, 0.045, n_aa) : strokes(n, false, n_aa);
-	vec3 tile = flat_color.rgb * (1.0 - occupied * 0.62 * exp(-dot(n, n) * 1.8));
-	surface = mix(surface, mix(tile, INK, ray), fill(reach - foot * TILE, top_aa));
+	vec3 tile = ground_print(flat_color.rgb, ground, n, n_aa) * (1.0 - occupied * 0.62 * exp(-dot(n, n) * 1.8));
+	surface = mix(surface, tile, fill(reach - foot * TILE, top_aa));
 	float ledge = rounded(inner, corner * 0.7);
 	over(result, surface, fill(ledge, pixel * 1.8));
 	over(result, GLOW, lit * line(ledge, 1.8, pixel));

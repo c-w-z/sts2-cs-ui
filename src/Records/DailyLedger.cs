@@ -169,7 +169,7 @@ internal static class DailyLedger
         print.SetShaderParameter("inset", 0.6f);
         print.SetShaderParameter("middle", sign.Size / 2f);
         sign.Material = print;
-        Aspects.Print(Aspects.LayTile(sign, WarningTile), WarningColor, Aspects.Pattern.Rays);
+        Aspects.Print(Aspects.LayTile(sign, WarningTile), WarningColor, Ground.Rays);
     }
 
     private static void PlaceArrow(Control arrow, float middle)
@@ -335,7 +335,7 @@ internal static class DailyCharacterPatches
         flame.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         flame.Position = new Vector2(TextLeft, 116f);
         flame.Size = Vector2.One * TileSize;
-        Aspects.PutOnTile(flame, TileSize, FlameColor, Aspects.Pattern.Rays, IconShare);
+        Aspects.PutOnTile(flame, TileSize, FlameColor, Ground.Plain, IconShare);
 
         MegaLabel level = container.GetNode<MegaLabel>("%AscensionNumberLabel");
         PaperWidgets.PrintValue(level);

@@ -172,9 +172,10 @@ internal sealed class PlayerToken
         Missed = 0;
         if (healed > 0)
         {
-            TextureRect picture = SmallCard.MakePicture(LicensedArt.Health);
+            Glyph drawing = LicensedArt.Health;
             Vector2 from = LastClick.Place ?? _view / 2f + _top + new Vector2(Aside, _drop);
-            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.Health.Color, healed, from));
+            TextureRect picture = SmallCard.MakePicture(drawing);
+            _healing.Add(new FlyingCard(_holder, _font, picture, drawing.Color, drawing.Ground, healed, from));
         }
         else if (health < _health && health > 0)
         {

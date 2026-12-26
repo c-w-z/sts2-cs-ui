@@ -100,7 +100,7 @@ internal static class MenuPapers
     private static void AfterProfileIcon(TextureRect ____icon)
     {
         ____icon.Material = ProfileInk;
-        Aspects.Print(Aspects.LayTile(____icon, ProfileTile), Skin.Flat(MainColor.Of(____icon.Texture)), Aspects.Pattern.Rays);
+        Aspects.Print(Aspects.LayTile(____icon, ProfileTile), Skin.Flat(MainColor.Of(____icon.Texture)), Ground.Plain);
     }
 
     [HarmonyPrefix]
@@ -138,7 +138,7 @@ internal static class MenuPapers
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NContinueRunInfo), "ShowInfo")]
     private static void AfterRun(TextureRect ____charIcon) =>
-        Aspects.PutOnTile(____charIcon, ____charIcon.CustomMinimumSize.X, MainColor.Of(____charIcon.Texture), Aspects.Pattern.Plain, IconShare);
+        Aspects.PutOnTile(____charIcon, ____charIcon.CustomMinimumSize.X, MainColor.Of(____charIcon.Texture), Ground.Plain, IconShare);
 
     /// <summary>The notice of the early access becomes a letter.</summary>
     [HarmonyPrefix]

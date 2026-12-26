@@ -151,7 +151,7 @@ internal static class AscensionWindow
     private static void AfterFireBlue(TextureRect ____standardIcon) => Print(____standardIcon, Together);
 
     private static void Print(TextureRect icon, Color color) =>
-        Aspects.Print(icon.GetParent<ColorRect>(), icon, color, Aspects.Pattern.Rays);
+        Aspects.Print(icon.GetParent<ColorRect>(), icon, color, Ground.Rays);
 
     [HarmonyPostfix]
     [HarmonyPatch("RefreshAscensionText")]

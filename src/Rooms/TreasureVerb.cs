@@ -41,7 +41,7 @@ internal sealed class TreasureVerb
         _button = button;
         button.GetNode<CanvasItem>("%ChestVisual").Visible = false;
         button.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        _verb = new LyingVerb(button, "CsUiVerb", LicensedArt.Knock.Color) { IsCircled = true };
+        _verb = new LyingVerb(button, "CsUiVerb", LicensedArt.Knock.Color) { Ground = LicensedArt.Knock.Ground };
         _verb.Print(LicensedArt.Knock.MakeInk(), 1f);
         _name = _verb.AddName(new LocString("map", "LEGEND_TREASURE.title").GetFormattedText(), NameSize, NameGap, 27, 16);
 

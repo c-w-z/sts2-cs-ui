@@ -123,7 +123,7 @@ internal static class CrystalSphere
         TextureRect icon = button.GetNode<TextureRect>("SizeIcon");
         icon.Material = SmallCard.IconPrint(DivinationColor);
         Aspects.Seat(tile, icon, IconShare);
-        Aspects.Print(tile, DivinationColor, Aspects.Pattern.Plain);
+        Aspects.Print(tile, DivinationColor, Ground.Plain);
         tile.AddChild(Paper.MakeClip(new Vector2(TileSize - 28f, -18f)));
 
         MegaLabel label = button.GetNode<MegaLabel>("%Label");

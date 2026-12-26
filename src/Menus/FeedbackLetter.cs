@@ -46,7 +46,7 @@ internal static class FeedbackLetter
                 _ => new("cf89fe"),
             };
             image.Modulate = Colors.White;
-            Aspects.PutOnTile(image, 68f, color, Aspects.Pattern.Rays, 64f / 68f);
+            Aspects.PutOnTile(image, 68f, color, Ground.Plain, 64f / 68f);
         }
         Pill(__instance.GetNode<Control>("%SendButton"), blank);
         Pill(__instance.GetNode<Control>("%ReturnToGameButton"), blank);

@@ -12,13 +12,6 @@ namespace CsUi;
 /// </summary>
 internal sealed class SmallCard
 {
-    public enum Pattern
-    {
-        Rings,
-        Bands,
-        Sunburst,
-    }
-
     // Match small_card.gdshader.
     public static readonly Vector2 Size = new(92f, 134f);
     public static readonly Vector2 PrintMiddle = new(46f, 43f);
@@ -158,7 +151,7 @@ internal sealed class SmallCard
     /// A small card that stands upright, for screens without a table. Its size is <see cref="Size"/>: scale it as a
     /// whole. The parent has to be in the tree.
     /// </summary>
-    public static Control MakeUpright(Control parent, Texture2D icon, string name, Color color, Pattern pattern, Font font)
+    public static Control MakeUpright(Control parent, Texture2D icon, string name, Color color, Ground ground, Font font)
     {
         Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
         (ColorRect face, MegaLabel label) = MakeFace(font);
@@ -170,7 +163,7 @@ internal sealed class SmallCard
         label.ApplyLocaleFontSubstitution(FontType.Bold, "font");
         ShaderMaterial material = (ShaderMaterial)face.Material;
         material.SetShaderParameter("flat_color", color);
-        material.SetShaderParameter("pattern", (int)pattern);
+        material.SetShaderParameter("ground", (int)ground);
         Fit(label, name, NameSize);
         return card;
     }
@@ -192,26 +185,15 @@ internal sealed class SmallCard
         Position = PrintMiddle - Vector2.One * size / 2f,
     };
 
-    /// <summary>A drawing that covers the whole print of a card, together with its pattern.</summary>
-    public static TextureRect MakePicture(Glyph drawing)
+    /// <summary>A drawing that covers the whole print of a card.</summary>
+    public static TextureRect MakePicture(Glyph drawing) => new()
     {
-        TextureRect picture = new()
-        {
-            Texture = Skin.BlankSquare,
-            Material = drawing.MakeInk(PrintMiddle / Mathf.Max(PrintMiddle.X, PrintMiddle.Y)),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = PrintMiddle * 2f,
-        };
-        picture.AddChild(new ColorRect
-        {
-            Color = drawing.Color,
-            ShowBehindParent = true,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = picture.Size,
-        });
-        return picture;
-    }
+        Texture = Skin.BlankSquare,
+        Material = drawing.MakeInk(PrintMiddle / Mathf.Max(PrintMiddle.X, PrintMiddle.Y)),
+        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+        MouseFilter = Control.MouseFilterEnum.Ignore,
+        Size = PrintMiddle * 2f,
+    };
 
     public bool IsShown
     {
@@ -226,10 +208,10 @@ internal sealed class SmallCard
         }
     }
 
-    public void Print(string name, Color color, Pattern pattern)
+    public void Print(string name, Color color, Ground ground)
     {
         _material.SetShaderParameter("flat_color", color);
-        _material.SetShaderParameter("pattern", (int)pattern);
+        _material.SetShaderParameter("ground", (int)ground);
         _material.SetShaderParameter("empty", 0f);
         Fit(_name, name, _nameSize);
     }

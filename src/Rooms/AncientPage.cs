@@ -107,7 +107,7 @@ internal static class AncientPage
         icon.GetNode<CanvasItem>("Outline").Visible = false;
         Aspects.Seat(tile, icon);
         // Only the tile, because faces are hard to recognize in one color.
-        Aspects.Print(tile, color, Aspects.Pattern.Plain);
+        Aspects.Print(tile, color, Ground.Plain);
         ColorRect clip = Paper.MakeClip(new Vector2(isTileLeft ? TileSize - 24f : 2f, -14f));
         ____iconNode.AddChild(clip);
     }

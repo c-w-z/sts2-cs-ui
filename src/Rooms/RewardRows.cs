@@ -123,15 +123,20 @@ internal static class RewardRows
             potion.Scale = Vector2.One;
             potion.Position = (____iconContainer.Size - potion.Size) / 2f;
         }
-        else if (icon is TextureRect { Texture: { } texture })
+        else if (icon is TextureRect { Texture: { } texture } picture)
         {
-            color = __instance.Reward is GoldReward ? Coin.Color : MainColor.Of(texture);
+            color = MainColor.Of(texture);
             icon.Material = SmallCard.IconPrint(color);
             icon.Position = Vector2.Zero;
+            if (__instance.Reward is GoldReward)
+            {
+                color = Coin.Color;
+                (picture.Texture, picture.Material) = (Skin.BlankSquare, Coin.MakePrint(color));
+            }
         }
         ShaderMaterial material = (ShaderMaterial)____background.Material;
         material.SetShaderParameter("flat_color", color);
-        material.SetShaderParameter("pattern", (int)PatternOf(__instance.Reward));
+        material.SetShaderParameter("ground", (int)GroundOf(__instance.Reward));
     }
 
     /// <summary>Rewards of which only one can be taken are clipped together.</summary>
@@ -156,10 +161,11 @@ internal static class RewardRows
         }
     }
 
-    private static SmallCard.Pattern PatternOf(Reward reward) => reward switch
+    private static Ground GroundOf(Reward reward) => reward switch
     {
-        PotionReward => SmallCard.Pattern.Bands,
-        RelicReward => SmallCard.Pattern.Rings,
-        _ => SmallCard.Pattern.Sunburst,
+        PotionReward => Ground.Passion,
+        RelicReward => Ground.Reason,
+        GoldReward => Ground.Planks,
+        _ => Ground.Sunburst,
     };
 }

@@ -22,14 +22,12 @@ namespace CsUi;
 internal static class StatusBar
 {
     private const float TileSize = 46f;
-    private const float FloorShare = 0.913f;
     private const float RoomShare = 0.67f;
     private const float ModifierShare = 0.73f;
     private const float PortraitSize = 62f;
 
     private static readonly Color NumberColor = new("f3efe2");
     private static readonly Color SubtitleColor = new("88a09f");
-    private static readonly Color FloorColor = new("3fbfa6");
     private static readonly Color BossColor = new("f08aa0");
 
     private static readonly Vector2 PillSize = new(70f, 48f);
@@ -67,8 +65,7 @@ internal static class StatusBar
         PrintNumber(__instance.GetNode<Label>("%FloorNumLabel"));
         LicensedArt.Health.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), TileSize);
         Coin.PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), TileSize);
-        Aspects.PutOnTile(
-            __instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), TileSize, FloorColor, Aspects.Pattern.Plain, FloorShare);
+        FloorSign.PutOnTile(__instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), TileSize);
 
         Label popup = __instance.GetNode<Label>("%GoldPopup");
         PrintLight(popup, Coin.Color);
@@ -88,7 +85,7 @@ internal static class StatusBar
         Aspects.Print(
             Aspects.LayTile(__instance.PortraitTip, PortraitSize),
             Skin.Flat(player.Character.NameColor).Darkened(0.35f),
-            Aspects.Pattern.Circle);
+            Ground.Circle);
         // Modifiers and the map of the shortest game mode need the space.
         if (runState.Modifiers.Count > 0 || !__instance.Map.Visible)
         {
@@ -127,13 +124,13 @@ internal static class StatusBar
         TextureRect ____bossIcon,
         TextureRect? ____secondBossIcon)
     {
-        PrintRoom(____bossIcon, Aspects.Pattern.Rays, BossColor);
+        PrintRoom(____bossIcon, Ground.Rays, BossColor);
         if (____secondBossIcon != null)
         {
             // Two tiles lie next to each other.
             bool isShown = ____secondBossIcon.Visible;
             ____secondBossIcon.Position = new Vector2(TileSize + 4f, (____bossIcon.Size.Y - ____secondBossIcon.Size.Y) / 2f);
-            PrintRoom(____secondBossIcon, Aspects.Pattern.Rays, BossColor);
+            PrintRoom(____secondBossIcon, Ground.Rays, BossColor);
             __instance.AddThemeConstantOverride("margin_right", isShown ? (int)TileSize + 8 : 4);
         }
         // The name of the act changes together with its boss.
@@ -145,10 +142,10 @@ internal static class StatusBar
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTopBarRoomIcon), "UpdateIcon")]
-    private static void AfterRoomIcon(TextureRect ____roomIcon) => PrintRoom(____roomIcon, Aspects.Pattern.Circle, MainColor.Neutral);
+    private static void AfterRoomIcon(TextureRect ____roomIcon) => PrintRoom(____roomIcon, Ground.Circle, MainColor.Neutral);
 
     /// <summary>Icons without a color of their own are printed on the plain one.</summary>
-    private static void PrintRoom(TextureRect icon, Aspects.Pattern pattern, Color plain)
+    private static void PrintRoom(TextureRect icon, Ground ground, Color plain)
     {
         icon.GetNode<CanvasItem>("Outline").SelfModulate = Colors.Transparent;
         if (icon.Texture == null)
@@ -156,13 +153,13 @@ internal static class StatusBar
             return;
         }
         Color color = MainColor.OfLoose(icon.Texture) ?? plain;
-        Aspects.PutOnTile(icon, TileSize, color == MainColor.Neutral ? plain : color, pattern, RoomShare);
+        Aspects.PutOnTile(icon, TileSize, color == MainColor.Neutral ? plain : color, ground, RoomShare);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTopBarModifier), nameof(NTopBarModifier._Ready))]
     private static void AfterModifier(TextureRect ____icon) =>
-        Aspects.PutOnTile(____icon, TileSize, MainColor.OfLoose(____icon.Texture) ?? MainColor.Neutral, Aspects.Pattern.Plain, ModifierShare);
+        Aspects.PutOnTile(____icon, TileSize, MainColor.OfLoose(____icon.Texture) ?? MainColor.Neutral, Ground.Plain, ModifierShare);
 
     /// <summary>A number in a groove that starts at the tile before it.</summary>
     private static void PrintNumber(Label number)

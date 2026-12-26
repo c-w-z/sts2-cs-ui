@@ -215,7 +215,7 @@ internal sealed class EnergyFace
             return;
         }
         _shown = (amount, icon, color);
-        Card.Print(amount, color, SmallCard.Pattern.Sunburst);
+        Card.Print(amount, color, Ground.Sunburst);
         _icon.Texture = icon;
         _print.SetShaderParameter("flat_color", color);
     }

@@ -9,10 +9,10 @@ internal static class WareCard
 
     private const string NodeName = "CsUiWare";
 
-    public static Control Make(Control parent, Texture2D icon, string title, SmallCard.Pattern pattern)
+    public static Control Make(Control parent, Texture2D icon, string title, Ground ground)
     {
         Font font = ResourceLoader.Load<Font>(FontPath);
-        Control card = SmallCard.MakeUpright(parent, icon, title, MainColor.Of(icon), pattern, font);
+        Control card = SmallCard.MakeUpright(parent, icon, title, MainColor.Of(icon), ground, font);
         card.Name = NodeName;
         return card;
     }
