@@ -25,16 +25,15 @@ namespace CsUi;
 internal static class ShopTable
 {
     // Rows of wares, by the middle of what lies there, in stage pixels.
-    private const float CardRow = -300f;
-    private const float ColorlessRow = -8f;
-    private const float RelicRow = -40f;
-    private const float PotionRow = 186f;
-    private static readonly Vector2 RemovalPlace = new(622f, 6f);
+    private const float CardRow = -226f;
+    private const float ColorlessRow = 70f;
+    private const float RelicRow = 38f;
+    private const float PotionRow = 268f;
+    private static readonly Vector2 RemovalPlace = new(672f, 84f);
 
     // Columns at the row of the cards. They spread out towards the player.
     private const float MiddleColumn = 46f;
     private const float ColumnWidth = 198f;
-    private const float SmallColumnWidth = 168f;
     private const int Columns = 5;
 
     private const float CardScale = 0.64f;
@@ -268,12 +267,12 @@ internal static class ShopTable
         int cards = shop.GetAllSlots().OfType<NMerchantCard>().Count(slot => slot.GetParent().Name != "ColorlessCards");
         float cardStep = ColumnWidth * Mathf.Min(1f, Columns / (float)Mathf.Max(cards, 1));
         float left = MiddleColumn - ColumnWidth * (Columns - 1) / 2f;
-        float small = MiddleColumn + ColumnWidth * 0.17f;
         Vector2 halfSmall = MerchantWares.SmallSize / 2f;
         Row<NMerchantCard>(CardRow, MiddleColumn - cardStep * (cards - 1) / 2f, cardStep, CardScale, HalfCard);
         Row<NMerchantCard>(ColorlessRow, left, ColumnWidth, CardScale, HalfCard, isColorless: true);
-        Row<NMerchantRelic>(RelicRow, small, SmallColumnWidth, SmallScale, halfSmall);
-        Row<NMerchantPotion>(PotionRow, small, SmallColumnWidth, SmallScale, halfSmall);
+        // Everything in a column leans the same way, so small cards lie right below the last three cards.
+        Row<NMerchantRelic>(RelicRow, MiddleColumn, ColumnWidth, SmallScale, halfSmall);
+        Row<NMerchantPotion>(PotionRow, MiddleColumn, ColumnWidth, SmallScale, halfSmall);
         foreach (NMerchantCardRemoval removal in shop.GetAllSlots().OfType<NMerchantCardRemoval>())
         {
             wares.Add(new Ware
