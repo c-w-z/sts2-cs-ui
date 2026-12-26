@@ -15,14 +15,14 @@ namespace CsUi;
 /// Paper cards: a flat color print on top, title and text in ink on paper below. The strip at the foot has the color of
 /// the character that the card belongs to, or of bone if it belongs to nobody, and the paper shows the rarity. Curses
 /// are printed on black paper. Cards that lie on the table are small and only show picture, title and
-/// cost. Ancient cards, and cards whose whole face another mod replaces, keep the vanilla layout.
+/// cost. Ancient cards, and cards whose whole face another mod replaces, keep the vanilla layout, and so do all cards if
+/// the player chose that in <see cref="CardStyles"/>.
 /// </summary>
 [HarmonyPatch(typeof(NCard))]
 internal static class CardPatches
 {
     // Card space: the origin is the card center and the vanilla card is 300x422. Paper cards are 270 wide, close to the
-    // proportions of a Cultist Simulator card. The portrait reaches a little under the paper around the frame's window.
-    private static readonly Rect2 PortraitRect = new(-132f, -207f, 264f, 208f);
+    // proportions of a Cultist Simulator card.
 
     // The quad of card_shadow.gdshader.
     private static readonly Rect2 ShadowRect = new Rect2(-150f, -211f, 300f, 422f).Grow(40f);
@@ -30,6 +30,8 @@ internal static class CardPatches
     private static readonly Layout Paper = new()
     {
         WidthScale = 0.9f,
+        // Reaches a little under the paper around the frame's window.
+        Portrait = new Rect2(-132f, -207f, 264f, 208f),
         Title = new Rect2(-129f, 0f, 258f, 48f),
         TitleSize = 33,
         Text = new Rect2(-122f, 46f, 244f, 130f),
@@ -57,6 +59,7 @@ internal static class CardPatches
     private static readonly Layout Vanilla = new()
     {
         WidthScale = 1f,
+        Portrait = new Rect2(-125f, -168f, 250f, 190f),
         Title = new Rect2(-105f, -204f, 210f, 54f),
         TitleSize = 26,
         TitleOutline = 12,
@@ -81,6 +84,7 @@ internal static class CardPatches
     private static readonly Dictionary<(CardRarity Rarity, Color Foot, int Mark), ShaderMaterial> Frames = new();
     private static readonly Dictionary<Color, ShaderMaterial> Portraits = new();
     private static readonly HashSet<NCard> SmallCards = new();
+    private static Texture2D? _vanillaPlate;
     private static readonly Shader AncientCut = Skin.LoadShader("ancient_cut");
     private static readonly string[] CutParameters =
     [
@@ -93,6 +97,7 @@ internal static class CardPatches
     private sealed record Layout
     {
         public required float WidthScale { get; init; }
+        public required Rect2 Portrait { get; init; }
         public required Rect2 Title { get; init; }
         public required int TitleSize { get; init; }
         public int TitleOutline { get; init; }
@@ -126,14 +131,13 @@ internal static class CardPatches
         TextureRect portrait = __instance.GetNode<TextureRect>("%Portrait");
         portrait.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         portrait.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-        Place(portrait, PortraitRect);
 
         // Ink on paper needs a heavier title than the outlined vanilla one.
         Label title = __instance.GetNode<Label>("%TitleLabel");
         title.AddThemeFontOverride("font", __instance.GetNode<Label>("%EnergyLabel").GetThemeFont("font"));
         title.ApplyLocaleFontSubstitution(FontType.Bold, "font");
 
-        __instance.GetNode<NinePatchRect>("%TypePlaque").Texture = Skin.TypePlate;
+        _vanillaPlate ??= __instance.GetNode<NinePatchRect>("%TypePlaque").Texture;
         TextureRect shadow = __instance.GetNode<TextureRect>("CardContainer/Shadow");
         shadow.Texture = Skin.BlankCard;
         shadow.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
@@ -241,7 +245,8 @@ internal static class CardPatches
     }
 
     private static bool WantsPaper(NCard card) =>
-        card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
+        CardStyles.Current != CardStyle.Vanilla
+        && card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
 
     private static Layout LayoutOf(NCard card) =>
         !WantsPaper(card) ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
@@ -295,6 +300,8 @@ internal static class CardPatches
         Layout layout = LayoutOf(card);
         CutPicture(card);
 
+        TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
+        Place(portrait, layout.Portrait);
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
         MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
         if (title.MaxFontSize != layout.TitleSize)
@@ -327,7 +334,9 @@ internal static class CardPatches
         NinePatchRect typePlaque = card.GetNode<NinePatchRect>("%TypePlaque");
         typePlaque.Position = typePlaque.Position with { Y = layout.PlaqueY };
         typePlaque.Modulate = layout.HasText ? Colors.White : Colors.Transparent;
-        typePlaque.SelfModulate = paper ? Colors.Transparent : PrintColor(model.Type);
+        bool isVanilla = CardStyles.Current == CardStyle.Vanilla;
+        typePlaque.Texture = isVanilla ? _vanillaPlate : Skin.TypePlate;
+        typePlaque.SelfModulate = paper ? Colors.Transparent : isVanilla ? Colors.White : PrintColor(model.Type);
 
         // Hidden by color: full-art mods set Visible on these when they let go of a card.
         Color vanillaParts = paper ? Colors.Transparent : Colors.White;
@@ -345,13 +354,12 @@ internal static class CardPatches
         {
             energyIcon.Texture = model.EnergyIcon;
             energyIcon.Material = null;
-            typePlaque.Material = null;
+            typePlaque.Material = isVanilla ? model.BannerMaterial : null;
             return;
         }
         PrintPaper(card);
-        if (card.Visibility == ModelVisibility.Visible)
+        if (card.Visibility == ModelVisibility.Visible && CardStyles.Current == CardStyle.Print)
         {
-            TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
             portrait.Material = PortraitFor(PrintColor(portrait.Texture, model.Type));
         }
     }

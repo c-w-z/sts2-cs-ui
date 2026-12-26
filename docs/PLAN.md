@@ -117,6 +117,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 游戏按每帧 1/60 秒推进，但以最快速度渲染，单组检查约 30 秒；测帧率时加 `REALTIME=1`。`kit/helpers.py` 供 eval 使用：`many((名字, 参数), …)` 只编译一次并行运行，`shared()` 跑改动共用代码后需要的几组，约 3 分钟。整套回归的输出很长，会被工具截断，要按 `BAD` 过滤，确认每一组都有结果。
 截图会一直留在 `kit/runs/<名字>` 里，看之前先确认修改时间，否则看到的可能是很久以前的画面。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
+任何一组都可以加 `card=Picture` 或 `card=Vanilla` 换卡牌样式。
 一个 Godot 约占 2 GB 内存。`run.sh` 和 `compat.sh` 会先等一个空位（`kit/slot.sh`），全机同时最多 2 个，所有 agent 共用；内存充足时可以用 `GODOTS=3` 放宽。
 
 | 参数 | 打开的画面 |
@@ -136,14 +137,14 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
 | `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框；`only=select locked=2` 没解锁的角色，`only=unlock` 解锁动画 |
-| `Settings` | `only=things mods=3747602295,3747607944` 其他 mod 加的设置行 |
+| `Settings` | `only=things mods=3747602295,3747607944` 其他 mod 加的设置行；`only=style` 卡牌样式的选项，加 `card=keep` 沿用上次保存的值 |
 | `CompendiumRecords`、`CompendiumCards` | 统计、历史记录、怪物图鉴；卡牌、遗物、药水，`do=locked` 没解锁的卡牌 |
 | `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=corner` 桌角的图标、保存提示和返回按钮（`mode=Dread`、`mode=Blitz`、`locked=1`），`part=faces` 卡面在大小版面之间切换（`from=Jinxi mods=3747602295,3848530421`），`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面，`enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战，`rules=7` modifier |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
 | `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物，`part=names` 各语言的长名字，`part=faces` 历史记录的头像；`menu=1 part=signs` 地点图标和原版并排，`menu=1 part=health` 各种底纹、金币和能量的样张 |
 | `Resources` | RitsuLib 的自定义资源：`char=HornetModCharacter part=silk card=HornetSilkBladeDash cost=4 mods=3747602295,3747589529`；`part=colors` 并排显示每个角色的角色颜色和能量颜色 |
-| `Depth` | `menu=1 part=shaders` 编译全部 shader；`room=Unassigned part=deck`、`enc=NibbitsNormal part=hand` 平放的全图卡面（`mods=3737335127,3747602295,3862259160`），`room=Shop part=shop`、`menu=1 part=menu` 阴影和首页；`style=vanilla`、`style=color` 比较卡牌样式，`tag=` 改截图的名字 |
+| `Depth` | `menu=1 part=shaders` 编译全部 shader；`room=Unassigned part=deck`、`enc=NibbitsNormal part=hand` 平放的全图卡面（`mods=3737335127,3747602295,3862259160`），`room=Shop part=shop`、`menu=1 part=menu` 阴影和首页；`from=own` 换成角色自己的牌，加 `switch=1` 在一局之中切换卡牌样式，`tag=` 改截图的名字 |
 | `Perf` | 帧时间、CPU、GPU 和 draw call：`enc=NibbitsNormal part=fight`、`room=Shop part=shop`、`room=Unassigned part=map`、`part=deck`，参数加 `nomod` 量原版。一次只运行一个 |
 | `Covers` | 没有调试文字的宣传图：`room=Unassigned part=cover view=1728x1260 lang=eng scroll=1800 names=<遗物类名,…>` 是封面的底图 |
 | `Whole_Run` | 带全部 mod 走完整一局：在它的文件夹里运行 `bash check.sh <角色>`，每个角色约 2 分钟 |
