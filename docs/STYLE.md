@@ -112,7 +112,8 @@
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
 - 卡面的贴图和材质会被原版和其他 mod 反复设回去（`RitsuLib` 在每次 `UpdatePortrait`、`ReloadOverlay` 之后），要在 `CardPatches.PrintPaper` 里设置，并且排在它们后面（`AfterOthers`）
 - 接其他 mod 的功能时用反射，没装就什么都不做，接口对不上就保留它自己的样子（`ModResources`）
-- 平放的控件用 `TableView.Lying` 压扁、用 `TableView.ShearAt` 倾斜，两边是平行的。卡牌大小的东西和真透视只差 2 像素以内；像图例这样大的纸再套上 `shaders/lying_sheet.gdshader`，远端才会变短
+- 平放的控件用 `TableView.Lying` 压扁、用 `TableView.ShearAt` 倾斜，这样两边是平行的，并排时缝会一头宽一头窄。画出边缘的 shader 要在 `vertex()` 里调用 `lay_corner`，远端才会变短；上面的文字和小图标不用。由很多控件组成的大纸，如图例，整张套上 `shaders/lying_sheet.gdshader`
+- 拉丁和西里尔字母用 `Lettering` 换上的 Philosopher，也就是密教的字体；波兰文、中文等用游戏自带的字体。游戏的文字是距离场，字体里几乎重合的点会画坏，换字体前先用 `kit/clean_font.py` 清理
 - 上下几排东西对齐到同一列：同一列的倾斜度相同，错开会显得杂乱
 - 位置从画面大小算，不要写死 1920×1080：画面在 1680×1260（4:3）到 2580×1080（21:9）之间，更宽的屏幕两边是黑边
 - 其他 mod 的东西不能假设齐全：图片可能载入失败（`MainColor.Of` 接受 null），两种状态可能共用一张图，自己生成的场景里子节点不能用 `%名字` 互相查找，要从场景的根节点找

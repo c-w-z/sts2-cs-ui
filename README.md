@@ -29,6 +29,7 @@
 - 教程、反馈、制作人员名单、Blitz、Dread、加入好友：纸张和窗口
 - 奖励：verb 方块的窗口，每件奖励是一张横放的小卡；从几张牌、几个卡包或几件遗物里选一样，或者从牌组、牌堆里选牌（包括升级、移除、附魔）时，它们立在画面中间，桌子变暗，格子窗口暂时收起，按眼睛按钮可以先看战斗；升级预览是一个窗口；查看遗物时是夹在纸上的小卡
 - 设置、模组页面：verb 方块的窗口，名字和数值之间有一条引线；勾选框是性相方块，滑块是古铜尺子上的一颗光珠，下拉框展开一张纸，滚动条的手柄是小纸片，这些控件在全游戏通用
+- 字体：拉丁字母和俄文用密教的 Philosopher；中文、波兰文等用游戏自带的字体
 - 弹窗：夹着图标的纸片，危险的选项用红字
 - 事件：在同一张桌子前面，角色站在左边；故事写在一张纸上，插画是夹在纸边的印刷画；选项是纸条，右端的小方块是会得到的遗物、药水或卡牌，锁住的选项颜色变暗并带挂锁；Ancient 和水晶球保留全屏原画，像是从桌边抬头看，画面下沿露出一条桌面；Ancient 的对话和选项是夹着图标的纸条
 - 主菜单：开局前的桌子，原版的塔印成一张画放在桌上，菜单项是纸质按钮，其他 mod 增加按钮时会一起变矮，始终排得下，存档信息是一张纸；单人、多人模式和存档是一张张卡，未解锁的盖着；暂停菜单是 verb 方块的窗口，更新说明是一封长信
@@ -67,4 +68,5 @@ dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 依 Weather Factory 的 [Sixth History Community Licence](https://weatherfactory.biz/sixth-history-community-licence/) 发布。
 
 `art/` 里的图片都来自该授权页面底部列出的素材，版权属于 Weather Factory Ltd；图标描成了距离场，健康卡的插画（`health.png`）只缩小了，Mansus 地图去掉了地名和路线，改画成长图；Sixth History logo 只缩小并换了颜色，显示在主菜单左下角。
+`fonts/` 里的 Philosopher 是 The Philosopher Project Authors 的作品，依 [SIL Open Font License 1.1](fonts/Philosopher-OFL.txt) 使用，字形轮廓清理过几乎重合的点。
 不得加入清单以外的《Cultist Simulator》《BOOK OF HOURS》美术素材，也不得使用这两个游戏的 logo。
