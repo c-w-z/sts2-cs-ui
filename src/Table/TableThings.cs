@@ -352,7 +352,9 @@ internal sealed class TableThing
         _holder.PivotOffset = _button.Size / 2f;
         if (_count != null)
         {
-            _count.GlobalPosition = _button.GlobalPosition + new Vector2((body.Size.X - PlateSize.X) / 2f, body.Size.Y - 10f);
+            // Under the edge that is nearest to the player, like the labels of the blocks.
+            float front = x * TableView.Focal / (depth - _extent.Y);
+            _count.GlobalPosition = middle + new Vector2(front - PlateSize.X / 2f, near - 10f);
             _count.Size = PlateSize;
         }
     }

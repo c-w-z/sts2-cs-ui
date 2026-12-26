@@ -216,8 +216,9 @@ internal static class CreatureBases
         Rect2 disc = slab.Block.Place(feet, radius, -slab.Block.Node.GetParent<Control>().Size / 2f);
         float half = slab.IsSummon ? radius : Mathf.Max(radius * 0.72f, MinHalfDisplay);
         Transform2D toCreature = ToStage(slab).AffineInverse();
-        slab.Front = (toCreature * new Vector2(feet.X, disc.End.Y)).Y;
-        slab.Bounds.Position = (toCreature * new Vector2(feet.X - half, disc.End.Y)) with { Y = 0f };
+        Vector2 front = slab.Block.Front;
+        slab.Front = (toCreature * front).Y;
+        slab.Bounds.Position = (toCreature * new Vector2(front.X - half, front.Y)) with { Y = 0f };
         slab.Bounds.Size = new Vector2(half * 2f * toCreature.Scale.X, 1f);
         Rect2 touch = slab.Creature.Hitbox.GetTransform().AffineInverse() * (toCreature
             * new Rect2(feet.X - radius * TouchWidth, disc.Position.Y, radius * TouchWidth * 2f, disc.Size.Y));
@@ -285,6 +286,16 @@ internal static class CreatureBases
         nameplate.PivotOffset = new Vector2(bounds.Size.X / 2f, 0f);
         nameplate.Scale = lying;
         slab.Ring.Lay(lying);
+    }
+
+    // Vanilla makes the bars of enemies wider than their bounds, but forgets the zoom when it moves them back to the middle.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NHealthBar), nameof(NHealthBar.UpdateLayoutForCreatureBounds))]
+    private static void AfterHealthBarLayout(NHealthBar __instance, Control bounds)
+    {
+        Control bar = __instance.HpBarContainer;
+        float zoom = __instance.GetGlobalTransform().Scale.X;
+        bar.GlobalPosition = bar.GlobalPosition with { X = Mathf.Lerp(bounds.GlobalPosition.X, bar.GlobalPosition.X, zoom) };
     }
 
     private static void SetRow(NCreatureStateDisplay display, NodePath path, float y)

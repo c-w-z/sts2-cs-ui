@@ -151,7 +151,7 @@ internal sealed class RestVerb
             _name.Size = nameSize;
             _name.SetTextAutoSize(_name.Text);
         }
-        _name.Position = new Vector2((disc.Size.X - nameWidth) / 2f, disc.Size.Y + NameGap);
+        _name.Position = _block.Front - disc.Position + new Vector2(-nameWidth / 2f, NameGap);
     }
 
     public void SetLit(bool isLit) =>

@@ -20,6 +20,12 @@ internal sealed class StoneBlock
     public ColorRect Node { get; }
     public ShaderMaterial Material { get; }
 
+    /// <summary>
+    /// The point of the disc that is nearest to the player, on the stage. The block leans towards the side of the screen
+    /// that it is on, so labels below it go under this point instead of under the middle of its top.
+    /// </summary>
+    public Vector2 Front { get; private set; }
+
     public StoneBlock(string name, Color color)
     {
         Material = new ShaderMaterial { Shader = Skin.StoneBlock };
@@ -45,6 +51,7 @@ internal sealed class StoneBlock
         float near = TableView.RowAt(depth - radius, 0f);
         float reach = radius / unit;
         Rect2 disc = new(top.X - reach, far, reach * 2f, near - far);
+        Front = new Vector2(TableView.Towards(top.X, top.Y, near), near);
         Rect2 area = disc.Expand(new Vector2(top.X, middle - radius)).Grow(Margin);
 
         Node.Position = area.Position - parent;

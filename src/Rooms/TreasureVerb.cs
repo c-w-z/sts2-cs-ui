@@ -109,7 +109,7 @@ internal sealed class TreasureVerb
         Vector2 scale = TableView.Lying(1f, stage.Y);
         _top.Transform = new Transform2D(
             new Vector2(scale.X, 0f), new Vector2(TableView.ShearAt(stage) * scale.Y, scale.Y), stage - disc.Position);
-        _name.Position = new Vector2((disc.Size.X - NameSize.X) / 2f, disc.Size.Y + NameGap);
+        _name.Position = _block.Front - disc.Position + new Vector2(-NameSize.X / 2f, NameGap);
         _button.GetNode<Control>("%HotkeyIcon").Position = disc.Size + HotkeyGap;
     }
 

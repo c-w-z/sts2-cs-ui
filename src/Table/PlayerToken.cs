@@ -259,6 +259,6 @@ internal sealed class PlayerToken
             _figure.Position = corner + new Vector2(-body.GetCenter().X * _figure.Scale.X, CreatureBases.FeetForward * _scale);
         }
         _number.Size = PlateSize;
-        _number.Position = new Vector2(disc.Size.X / 2f - PlateSize.X / 2f, _holder.Size.Y - PlateSize.Y / 2f);
+        _number.Position = _block.Front - disc.Position - PlateSize / 2f;
     }
 }

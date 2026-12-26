@@ -76,11 +76,11 @@ internal static class PileBlocks
     {
         NCombatCardPile button = pile.Button;
         Vector2 stage = pile.Middle + new Vector2(TablePan.HandShift, 0f) - button.GetViewportRect().Size / 2f;
-        Rect2 disc = pile.Block.Place(stage, Radius, stage - button.Size / 2f);
+        pile.Block.Place(stage, Radius, stage - button.Size / 2f);
         Vector2 lying = TableView.Lying(1f, stage.Y);
         pile.Glyph.Position = (button.Size - pile.Glyph.Size) / 2f;
         pile.Glyph.Scale = lying;
-        pile.Count.Position = new Vector2(button.Size.X / 2f, disc.End.Y - stage.Y + button.Size.Y / 2f) - PlateSize / 2f;
+        pile.Count.Position = pile.Block.Front - stage + (button.Size - PlateSize) / 2f;
         pile.Count.Scale = lying;
     }
 

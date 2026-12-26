@@ -29,7 +29,7 @@ internal static class ShopTable
     private const float ColorlessRow = 70f;
     private const float RelicRow = 38f;
     private const float PotionRow = 268f;
-    private static readonly Vector2 RemovalPlace = new(672f, 84f);
+    private static readonly Vector2 RemovalPlace = new(704f, 84f);
 
     // Columns at the row of the cards. They spread out towards the player.
     private const float MiddleColumn = 46f;

@@ -201,7 +201,7 @@ internal sealed class RestSeat
         LieOn(_top!, stage, stage);
         _hitbox.Position = disc.Position - stage;
         _hitbox.Size = disc.Size;
-        _name!.Position = new Vector2(-NameSize.X / 2f, disc.End.Y - stage.Y + 2f);
+        _name!.Position = _block.Front - stage + new Vector2(-NameSize.X / 2f, 2f);
     }
 
     private static void LieOn(Node2D thing, Vector2 at, Vector2 parent)

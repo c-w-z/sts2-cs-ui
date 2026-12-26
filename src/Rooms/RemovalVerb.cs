@@ -68,12 +68,12 @@ internal sealed class RemovalVerb
     public void Place(Vector2 stage)
     {
         Rect2 disc = _block.Place(stage, Radius, stage);
-        float bottom = disc.End.Y - stage.Y;
+        Vector2 front = _block.Front - stage;
         _icon.Scale = TableView.Lying(1f, stage.Y);
         _icon.Position = -_icon.Size * _icon.Scale / 2f;
-        _name.Position = new Vector2(-NameSize.X / 2f, bottom + 2f);
+        _name.Position = front + new Vector2(-NameSize.X / 2f, 2f);
         _price.Scale = Vector2.One * PriceScale;
-        _price.Position = new Vector2(0f, bottom + NameSize.Y + 4f);
+        _price.Position = front + new Vector2(0f, NameSize.Y + 4f);
         _hitbox.PivotOffset = Vector2.Zero;
         _hitbox.Scale = Vector2.One;
         _hitbox.Position = disc.Position - stage;
