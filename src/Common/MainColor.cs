@@ -75,9 +75,37 @@ internal static class MainColor
         return colors;
     }
 
+    /// <summary>Godot returns an empty image for a part of a compressed atlas, so its blocks are copied here.</summary>
+    private static Image? ImageOf(Texture2D icon)
+    {
+        if (icon is not AtlasTexture { Atlas: { } atlas } part)
+        {
+            return icon.GetImage();
+        }
+        using Image whole = atlas.GetImage();
+        Rect2I region = (Rect2I)part.Region;
+        if (!whole.IsCompressed())
+        {
+            return whole.GetRegion(region);
+        }
+        const int blockSide = 4;
+        Vector2I first = region.Position / blockSide;
+        Vector2I size = (region.End + Vector2I.One * (blockSide - 1)) / blockSide - first;
+        int columns = (whole.GetWidth() + blockSide - 1) / blockSide;
+        int rows = (whole.GetHeight() + blockSide - 1) / blockSide;
+        byte[] blocks = whole.GetData();
+        int blockSize = blocks.Length / (columns * rows) >= 16 ? 16 : 8;
+        byte[] copy = new byte[size.X * size.Y * blockSize];
+        for (int row = 0; row < size.Y; row++)
+        {
+            Array.Copy(blocks, ((first.Y + row) * columns + first.X) * blockSize, copy, row * size.X * blockSize, size.X * blockSize);
+        }
+        return Image.CreateFromData(size.X * blockSide, size.Y * blockSide, false, whole.GetFormat(), copy);
+    }
+
     private static Color Measure(Texture2D icon, bool isPicture = false)
     {
-        using Image image = icon.GetImage();
+        using Image? image = ImageOf(icon);
         if (image == null || image.IsEmpty() || (image.IsCompressed() && image.Decompress() != Error.Ok))
         {
             return Neutral;

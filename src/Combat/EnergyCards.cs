@@ -52,14 +52,14 @@ internal static class EnergyCards
         _counter = ____energyCounter;
         // The counter of the stars is a child of this one.
         ____energyCounter.Modulate = Colors.Transparent;
-        CardPoolModel pool = player.Character.CardPool;
-        Texture2D orb = ResourceLoader.Load<Texture2D>(pool.EnergyIconPath);
+        Texture2D orb = ResourceLoader.Load<Texture2D>(player.Character.CardPool.EnergyIconPath);
         Kinds.Add(new EnergyKind(
-            __instance, ____energyCounter.GetParent<Control>(), ____energyCounter.Size, () => orb, Skin.Flat(pool.DeckEntryCardColor),
-            () => energy.Energy, () => energy.MaxEnergy, card => VanillaCosts(card).Energy));
+            __instance, ____energyCounter.GetParent<Control>(), ____energyCounter.Size, () => orb,
+            () => energy.Energy, amount => $"{amount}/{energy.MaxEnergy}", card => VanillaCosts(card).Energy));
         Kinds.Add(new EnergyKind(
-            __instance, ____starCounter, ____starCounter.Size, () => PictureOf(____starCounter), null,
-            () => energy.Stars, null, card => VanillaCosts(card).Stars));
+            __instance, ____starCounter, ____starCounter.Size, () => PictureOf(____starCounter),
+            () => energy.Stars, amount => $"{amount}", card => VanillaCosts(card).Stars));
+        ModResources.Find(__instance, player, Kinds.Add);
     }
 
     /// <summary>Forgets everything when the combat UI goes away.</summary>
@@ -231,7 +231,7 @@ internal sealed class EnergyKind
     private readonly Vector2 _counterSize;
     private readonly Func<Texture2D?> _icon;
     private readonly Func<int> _amount;
-    private readonly Func<int>? _max;
+    private readonly Func<int, string> _print;
     private readonly EnergyFace _face;
     private Color? _color;
 
@@ -248,14 +248,14 @@ internal sealed class EnergyKind
 
     public Texture2D? Icon => _icon();
 
-    /// <summary>The color of the picture, unless there is a better one.</summary>
-    public Color Color => _color ??= Icon is { } icon ? MainColor.Of(icon) : MainColor.Neutral;
+    /// <summary>The color of the picture, as on every other small card. Several characters can share one energy.</summary>
+    public Color Color => _color ??= MainColor.Of(Icon);
 
     /// <summary>The counter is what vanilla shows, and is moved to the card.</summary>
-    public EnergyKind(NCombatUi ui, Control counter, Vector2 counterSize, Func<Texture2D?> icon, Color? color, Func<int> amount,
-        Func<int>? max, Func<CardModel, int> costOf)
+    public EnergyKind(NCombatUi ui, Control counter, Vector2 counterSize, Func<Texture2D?> icon, Func<int> amount,
+        Func<int, string> print, Func<CardModel, int> costOf)
     {
-        (_ui, _counter, _counterSize, _icon, _color, _amount, _max) = (ui, counter, counterSize, icon, color, amount, max);
+        (_ui, _counter, _counterSize, _icon, _amount, _print) = (ui, counter, counterSize, icon, amount, print);
         CostOf = costOf;
         _face = new EnergyFace(ui);
     }
@@ -273,7 +273,7 @@ internal sealed class EnergyKind
             return;
         }
         int amount = Math.Max(_amount() - Offered, 0);
-        _face.Print(_max == null ? $"{amount}" : $"{amount}/{_max()}", Icon, amount > 0 ? Color : Spent);
+        _face.Print(_print(amount), Icon, amount > 0 ? Color : Spent);
         _face.Card.Lie(place, 1f, delta);
         Vector2 slide = new(TableView.PanAt(TableView.ToStage(_counter, place).Y), 0f);
         _counter.GlobalPosition = place + slide - _counterSize * _counter.GetGlobalTransform().Scale / 2f;

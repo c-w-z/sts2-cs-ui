@@ -251,6 +251,7 @@ internal static class CardPatches
         Control starIcon = card.GetNode<Control>("%StarIcon");
         starIcon.Position = layout.Star;
         starIcon.Scale = Vector2.One * layout.CostScale;
+        ModResources.PlaceCosts(card);
 
         Control cardLock = card.GetNode<Control>("%Lock");
         cardLock.Position = cardLock.Position with { Y = layout.LockY };
