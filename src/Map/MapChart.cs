@@ -243,8 +243,10 @@ internal static class MapLegend
     private const float Gap = 56f;
     private const float ScreenMargin = 10f;
 
-    /// <summary>Where the edge of the chart is at the row of the legend, before the table is moved.</summary>
-    private static readonly Vector2 Edge = new(ChartEdge / TableView.UnitAt(Row), Row);
+    // How far the true sides of the sheet are from the ones of the drawing that they are made from.
+    private const float Spill = 24f;
+
+    private static readonly ShaderMaterial Lying = new() { Shader = Skin.LoadShader("lying_sheet") };
 
     public static void Print(TextureRect legend)
     {
@@ -276,6 +278,10 @@ internal static class MapLegend
             label.MaxFontSize = 31;
         }
 
+        legend.Material = Lying;
+        RenderingServer.CanvasItemSetCanvasGroupMode(
+            legend.GetCanvasItem(), RenderingServer.CanvasGroupMode.Transparent, Spill, true, Spill);
+
         // Vanilla slides the legend in, which undoes its shear in every frame.
         void Lie()
         {
@@ -284,8 +290,10 @@ internal static class MapLegend
                 Vector2 view = legend.GetViewportRect().Size;
                 legend.Scale = TableView.Lying(SizeOn(view.X), Row);
                 legend.Position = legend.Position with { Y = view.Y / 2f + Row - Sheet.GetCenter().Y * legend.Scale.Y };
-                // As if the player had put it next to the chart in parallel. Its own place would make it lean more.
-                TableView.Shear(legend, ShearOf(TableView.PanAt(Row)), Sheet.GetCenter().Y);
+                Vector2 middle = new(legend.Position.X + Sheet.GetCenter().X * legend.Scale.X - view.X / 2f, Row);
+                TableView.Shear(legend, TableView.ShearAt(middle), Sheet.GetCenter().Y);
+                Lying.SetShaderParameter("view", view);
+                Lying.SetShaderParameter("middle", middle);
             }
         }
         RenderingServer.FramePreDraw += Lie;
@@ -294,14 +302,13 @@ internal static class MapLegend
 
     private static float SizeOn(float width) => Mathf.Clamp(width * LargestSize / 1920f, 1f, LargestSize);
 
-    private static float ShearOf(float pan) => TableView.ShearAt(Edge + new Vector2(pan, 0f));
-
     /// <summary>Next to the chart, on screens of every width.</summary>
     public static float PlaceOn(float width)
     {
         float size = SizeOn(width);
-        float lean = ShearOf(0f) * Sheet.Size.Y / 2f * TableView.Lying(size, Row).Y;
-        float left = Mathf.Min(width / 2f + Edge.X + Gap, width - ScreenMargin - lean - Sheet.Size.X * size);
+        float right = width / 2f - ScreenMargin;
+        float lean = TableView.ShearAt(new Vector2(right, Row)) * Sheet.Size.Y / 2f * TableView.Lying(size, Row).Y;
+        float left = width / 2f + Mathf.Min(ChartEdge / TableView.UnitAt(Row) + Gap, right - lean - Sheet.Size.X * size);
         return left - Sheet.Position.X * size;
     }
 
