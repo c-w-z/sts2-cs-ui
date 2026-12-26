@@ -240,7 +240,7 @@ internal static class TablePan
             return;
         }
         _mapPlace = (map.Size.X, TableView.Pan);
-        SetX(map.GetNode<Control>("%MapLegend"), map.Size.X * 0.8f + TableView.PanAt(0f));
+        SetX(map.GetNode<Control>("%MapLegend"), MapLegend.PlaceOn(map.Size.X) + TableView.PanAt(MapLegend.Row));
         SetX(map.GetNode<Control>("%ShareButton"), map.Size.X - 220f + TableView.PanAt(ToolRow));
     }
 

@@ -229,10 +229,22 @@ internal static class MapPaths
     }
 }
 
-/// <summary>The legend is a sheet of paper that is clipped to the edge of the chart.</summary>
+/// <summary>The legend is a sheet of paper that lies on the table next to the chart.</summary>
+[HarmonyPatch]
 internal static class MapLegend
 {
     private static readonly Rect2 Sheet = new(24f, 16f, 296f, 398f);
+
+    /// <summary>The stage row of the middle of the sheet.</summary>
+    public const float Row = 40f;
+    private const float LargestSize = 1.12f;
+    // From the middle of the table to the right edge of the chart, in units of the table.
+    private const float ChartEdge = 496f;
+    private const float Gap = 56f;
+    private const float ScreenMargin = 10f;
+
+    /// <summary>Where the edge of the chart is at the row of the legend, before the table is moved.</summary>
+    private static readonly Vector2 Edge = new(ChartEdge / TableView.UnitAt(Row), Row);
 
     public static void Print(TextureRect legend)
     {
@@ -242,14 +254,13 @@ internal static class MapLegend
         paper.Size = Sheet.Size;
         legend.AddChild(paper);
         legend.MoveChild(paper, 0);
-        legend.AddChild(Paper.MakeClip(new Vector2(258f, -2f)));
         legend.AddChild(Paper.MakeLine(new Rect2(48f, 92f, 248f, 2f)));
 
         MegaLabel header = legend.GetNode<MegaLabel>("Header");
         Paper.PrintTitle(header, Skin.Ink);
         header.OffsetTop = 22f;
         header.OffsetBottom = 90f;
-        header.MaxFontSize = 36;
+        header.MaxFontSize = 40;
 
         foreach (NMapLegendItem item in legend.GetNode("LegendItems").GetChildren().OfType<NMapLegendItem>())
         {
@@ -262,8 +273,53 @@ internal static class MapLegend
             MegaLabel label = item.GetNode<MegaLabel>("MegaLabel");
             Paper.PrintTitle(label, Skin.Ink);
             label.OffsetLeft = -46f;
-            label.MaxFontSize = 26;
+            label.MaxFontSize = 31;
         }
+
+        // Vanilla slides the legend in, which undoes its shear in every frame.
+        void Lie()
+        {
+            if (legend.IsVisibleInTree())
+            {
+                Vector2 view = legend.GetViewportRect().Size;
+                legend.Scale = TableView.Lying(SizeOn(view.X), Row);
+                legend.Position = legend.Position with { Y = view.Y / 2f + Row - Sheet.GetCenter().Y * legend.Scale.Y };
+                // As if the player had put it next to the chart in parallel. Its own place would make it lean more.
+                TableView.Shear(legend, ShearOf(TableView.PanAt(Row)), Sheet.GetCenter().Y);
+            }
+        }
+        RenderingServer.FramePreDraw += Lie;
+        legend.TreeExiting += () => RenderingServer.FramePreDraw -= Lie;
+    }
+
+    private static float SizeOn(float width) => Mathf.Clamp(width * LargestSize / 1920f, 1f, LargestSize);
+
+    private static float ShearOf(float pan) => TableView.ShearAt(Edge + new Vector2(pan, 0f));
+
+    /// <summary>Next to the chart, on screens of every width.</summary>
+    public static float PlaceOn(float width)
+    {
+        float size = SizeOn(width);
+        float lean = ShearOf(0f) * Sheet.Size.Y / 2f * TableView.Lying(size, Row).Y;
+        float left = Mathf.Min(width / 2f + Edge.X + Gap, width - ScreenMargin - lean - Sheet.Size.X * size);
+        return left - Sheet.Position.X * size;
+    }
+
+    // Vanilla slides the legend there when the map opens.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMapScreen), "MapLegendX", MethodType.Getter)]
+    private static bool InsteadOfPlace(NMapScreen __instance, ref float __result)
+    {
+        __result = PlaceOn(__instance.Size.X);
+        return false;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapLegendItem), "OnFocus")]
+    private static void AfterFocus(NMapLegendItem __instance)
+    {
+        Control legend = __instance.GetParent().GetParent<Control>();
+        TipPlace.Above(__instance, legend.GlobalPosition.Y + Sheet.Position.Y * legend.Scale.Y);
     }
 
     private static MapPointType? KindOf(string item) => item switch
