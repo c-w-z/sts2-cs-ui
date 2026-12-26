@@ -78,7 +78,11 @@
 ## 待做
 
 - 玩家自由摆放桌上的卡牌和底座
-- Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；材料在 `../sts2-cs-ui-work/workshop/CultistSimulatorUI`，用 Mega Crit 的 `sts2-mod-uploader` 上传，图片都要小于 1 MB；上传前要用户确认
+- Workshop 上架，用户想先修完 bug 再上传，上传前要他确认：
+  - 材料在 `../sts2-cs-ui-work/workshop/CultistSimulatorUI`，用 Mega Crit 的 `sts2-mod-uploader` 上传，图片都要小于 1 MB
+  - 封面要有 Sixth History logo，非官方声明写在说明里；说明还要列出改编了哪些素材，`LicensedArt` 加了新图案就要补上
+  - 上传前重新编译 `content/`，重拍 `previews/` 和封面：现在这些图里的金币、健康、能量和底纹是旧的
+- 可以整理的重复代码：立着的小卡，以及深色底上的文字颜色
 
 ## 没有验证过
 
@@ -89,6 +93,7 @@
 ## 已知问题
 
 - 测试直接退出引擎时，最后一步偶尔崩溃，发生在所有检查和存档之后，原因未明。`Whole_Run` 用游戏自己的退出流程，跑过的几次都没有崩溃。`kit/helpers.py` 会把当时的日志留成 `kit/runs/<名字>/crash_*.log`
+- 游戏启动时偶尔会全屏但画面整体上移，关掉本 mod 也会发生；本 mod 不碰窗口。推测和启动时切到别的窗口有关，没有复现过
 - `STS2_Things`（3747607944）载入第二幕音乐时偶尔让引擎崩溃，调用栈里没有这个 mod
 
 ## 协作方式
@@ -106,10 +111,11 @@
 cd D:/GitHub/sts2-cs-ui-work/kit
 bash new.sh <名字> <仓库路径>       # 建立自己的一份，编辑其中的 Area.cs
 bash run.sh <名字> "room=Shop" 90   # 编译 mod 和测试，运行并列出结果
-uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mod 兼容检查，约 10 分钟
+uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mod 兼容检查，约 35 分钟
 ```
 
 游戏按每帧 1/60 秒推进，但以最快速度渲染，单组检查约 30 秒；测帧率时加 `REALTIME=1`。`kit/helpers.py` 供 eval 使用：`many((名字, 参数), …)` 只编译一次并行运行，`shared()` 跑改动共用代码后需要的几组，约 3 分钟。整套回归的输出很长，会被工具截断，要按 `BAD` 过滤，确认每一组都有结果。
+截图会一直留在 `kit/runs/<名字>` 里，看之前先确认修改时间，否则看到的可能是很久以前的画面。
 同一份 `kit/runs/<名字>` 不能同时运行两次，日志会混在一起。
 一个 Godot 约占 2 GB 内存。`run.sh` 和 `compat.sh` 会先等一个空位（`kit/slot.sh`），全机同时最多 2 个，所有 agent 共用；内存充足时可以用 `GODOTS=3` 放宽。
 
@@ -129,13 +135,15 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `table`、`tableb` | 滑动和摊开的牌：`enc=…` 或 `room=Unassigned cards=70` |
 | `pad`、`padb` | 只用手柄：战斗、奖励、商店、休息处、地图和查看牌组 |
 | `MainMenu` | `part=many` 增加按钮，再加 `ritsu=1` 用 `RitsuLib` 真正的滚动代码；`room=Unassigned part=run` 继续游戏 |
-| `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框 |
-| `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=corner` 桌角的图标、保存提示和返回按钮（`mode=Dread`、`mode=Blitz`、`locked=1`），`part=faces` 卡面在大小版面之间切换（`from=Jinxi mods=3747602295,3848530421`），`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面 |
+| `CharacterSelect` | `strips=both` 用 `BaseLib` 和 `RitsuLib` 真正的滚动框；`only=select locked=2` 没解锁的角色，`only=unlock` 解锁动画 |
+| `Settings` | `only=things mods=3747602295,3747607944` 其他 mod 加的设置行 |
+| `CompendiumRecords`、`CompendiumCards` | 统计、历史记录、怪物图鉴；卡牌、遗物、药水，`do=locked` 没解锁的卡牌 |
+| `Fixes` | `part=lay` 药水栏很多时的排版和列对齐，`part=scroll` 战斗中选牌时滚动，`part=layers` 窗口、特效、遗物、地图的前后顺序，`part=bar asc=10 rules=5` 桌上的图标，`part=moves` 回血、买东西和获得金币的动画，`part=corner` 桌角的图标、保存提示和返回按钮（`mode=Dread`、`mode=Blitz`、`locked=1`），`part=faces` 卡面在大小版面之间切换（`from=Jinxi mods=3747602295,3848530421`），`part=file` 这一局的档案和战斗中的牌堆（`many=1` 加三个队友），`part=mods mods=3747602295,3857879766` 其他 mod 的卡面，`enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `Endings`、`EndingPages` | `enc=…` 或 `room=Event event=Neow`，加 `part=lost`、`part=won`；`EndingPages` 检查结算纸的第二页，`relics=60 cards=80` 改数量，`daily=1` 每日挑战，`rules=7` modifier |
-| `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
-| `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物 |
+| `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物，`part=names` 各语言的长名字，`part=faces` 历史记录的头像；`menu=1 part=signs` 地点图标和原版并排，`menu=1 part=health` 各种底纹、金币和能量的样张 |
 | `Resources` | RitsuLib 的自定义资源：`char=HornetModCharacter part=silk card=HornetSilkBladeDash cost=4 mods=3747602295,3747589529`；`part=colors` 并排显示每个角色的角色颜色和能量颜色 |
+| `Covers` | 没有调试文字的宣传图：`room=Unassigned part=cover view=1728x1260 lang=eng scroll=1800 names=<遗物类名,…>` 是封面的底图 |
 | `Whole_Run` | 带全部 mod 走完整一局：在它的文件夹里运行 `bash check.sh <角色>`，每个角色约 2 分钟 |
 | `Res_All` | 各种分辨率的所有页面：`menu=1`、`room=Unassigned part=rooms`、`enc=NibbitsNormal part=fight`、`part=rewards`、`enc=KaiserCrabBoss part=crab`，`view=1680x1260,1728x1080,2580x1080` 改画面大小 |
 | `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |
@@ -146,9 +154,9 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | --- | --- |
 | `kit/look.py`、`kit/pck.py` | 显示精简后的游戏代码和场景；列出和取出游戏文件 |
 | `kit/ColorsArea.cs` | 导出 `art/card_colors.txt`，游戏更新卡图后重新运行 |
-| `glyphs/trace.py`、`glyphs/trace_health.py`、`kit/runs/MapArt/chart2.py` | 把授权的小图标描成距离场；生成长地图 |
+| `glyphs/trace*.py`、`kit/runs/MapArt/chart2.py` | 把授权的小图标描成距离场，新图案照 `trace_secret.py` 写；生成长地图 |
 | `src/` | 反编译的游戏代码，不能放进仓库 |
 | `libs/` | `BaseLib` v3.4.10、`RitsuLib` 0.6.26 的源码 |
-| `mods_src/Eroder` | 反编译的侵蚀者 |
+| `mods_src/` | 反编译的其他 mod，例如 `Eroder`（侵蚀者）、`Pwie`（噗伊）、`Jinxi`（今汐）、`ThingsImpl`（尖塔：琐事）、`MinionLib` |
 | `licensed/gallery.txt`、`licensed/web/` | 授权网页图库的完整清单，以及从网页下载的图；`licensed/set/` 是打包下载的一份，缺少健康等图 |
 | `ref/` | 参考截图 |
