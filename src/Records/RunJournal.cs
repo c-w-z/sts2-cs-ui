@@ -226,6 +226,9 @@ internal static class RunJournal
     private static void BeforePlayer(NRunHistoryPlayerIcon __instance)
     {
         TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
+        // Vanilla makes the icon as large as its texture, which has any size in mods.
+        icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
         ShaderMaterial print = SmallCard.IconPrint(MainColor.Neutral);
         print.SetShaderParameter("inset", RelicInset);
         print.SetShaderParameter("middle", icon.PivotOffset);
