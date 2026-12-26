@@ -45,6 +45,8 @@ internal static class BestiaryTable
     private const float MoveTile = 40f;
     private const float SecondTile = 28f;
     private const float FilterTile = 56f;
+    private const float FilterShare = 0.8f;
+    private const float QuoteTile = 64f;
 
     private static readonly Shader Stage = Skin.LoadShader("specimen_stage");
     private static readonly Color Unseen = new("4d6c74");
@@ -182,16 +184,9 @@ internal static class BestiaryTable
         margins.AddThemeConstantOverride("margin_bottom", 14);
 
         Control holder = screen.GetNode<Control>("%CharacterIcon");
-        holder.CustomMinimumSize = new Vector2(64f, 64f);
+        holder.CustomMinimumSize = Vector2.One * QuoteTile;
         holder.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        ColorRect tile = Aspects.MakeTile(64f);
-        holder.AddChild(tile);
-        holder.MoveChild(tile, 0);
-        TextureRect icon = screen.GetNode<TextureRect>("%Icon");
-        icon.GetNode<CanvasItem>("%Outline").Visible = false;
-        icon.Material = SmallCard.IconPrint(MainColor.Neutral);
-        icon.OffsetLeft = icon.OffsetTop = 7f;
-        icon.OffsetRight = icon.OffsetBottom = -7f;
+        screen.GetNode<CanvasItem>("%Icon/%Outline").Visible = false;
     }
 
     private static void PrintNotice(Control sign)
@@ -377,7 +372,7 @@ internal static class BestiaryTable
             };
             (Color color, Aspects.Pattern pattern) = IntentAspects.LooksOf(aspect);
             Texture2D texture = PreloadManager.Cache.GetTexture2D(ImageHelper.GetImagePath($"atlases/intent_atlas.sprites/{icon}.tres"));
-            ColorRect tile = RecordParts.MakeAspect(texture, size, color, pattern);
+            ColorRect tile = Aspects.Make(texture, size, color, pattern);
             bool isFirst = size == MoveTile;
             Control home = isFirst ? layer : label;
             home.AddChild(tile);
@@ -455,11 +450,11 @@ internal static class BestiaryTable
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBestiary), "UpdateDialogueBubbleStyle")]
-    private static void AfterQuote(NBestiaryCharacterFilter ____currentFilter, TextureRect ____iconTexture, Control ____characterIcon)
+    private static void AfterQuote(NBestiaryCharacterFilter ____currentFilter, TextureRect ____iconTexture)
     {
         if (____currentFilter.character is { } character)
         {
-            Aspects.Print((CanvasItem)____characterIcon.GetChild(0), ____iconTexture, ColorOf(character), Aspects.Pattern.Rays);
+            Aspects.PutOnTile(____iconTexture, QuoteTile, ColorOf(character), Aspects.Pattern.Rays);
         }
     }
 
@@ -470,14 +465,7 @@ internal static class BestiaryTable
         Color color = __instance.character is { } character ? ColorOf(character) : MainColor.Neutral;
         TextureRect image = __instance.GetNode<TextureRect>("%Image");
         image.GetNode<CanvasItem>("%Shadow").Visible = false;
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", 0.8f);
-        print.SetShaderParameter("middle", Vector2.One * FilterTile / 2f);
-        image.Material = print;
-        ColorRect tile = Aspects.MakeTile(FilterTile);
-        tile.ShowBehindParent = true;
-        image.AddChild(tile);
-        Aspects.Print(tile, image, color, Aspects.Pattern.Rays);
+        Aspects.PutOnTile(image, FilterTile, color, Aspects.Pattern.Rays, FilterShare);
     }
 
     /// <summary>Vanilla dims the filters that are not chosen in the shader that the print replaced.</summary>
@@ -491,12 +479,8 @@ internal static class BestiaryTable
 
     private static void ShadeFilter(NBestiaryCharacterFilter filter, TextureRect image)
     {
-        if (image.GetNodeOrNull<ColorRect>("CsUiAspect") is not { } tile)
-        {
-            return;
-        }
         Color color = filter.IsLocked ? Locked : filter.character is { } character ? ColorOf(character) : MainColor.Neutral;
-        Aspects.Print(tile, image, color, filter.IsSelected ? Aspects.Pattern.Rays : Aspects.Pattern.Plain);
+        Aspects.PutOnTile(image, FilterTile, color, filter.IsSelected ? Aspects.Pattern.Rays : Aspects.Pattern.Plain, FilterShare);
         image.SelfModulate = Colors.White;
         image.Modulate = filter.IsLocked ? new Color(0.5f, 0.55f, 0.6f, 0.75f) : filter.IsSelected ? Colors.White : new Color(0.74f, 0.74f, 0.74f);
     }

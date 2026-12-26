@@ -25,7 +25,6 @@ internal static class MerchantWares
     private const string PlateName = "CsUiPlate";
     private const string PriceName = "Cost";
     private const string RowName = "CsUiRow";
-    private const string CoinPath = "res://images/atlases/ui_atlas.sprites/top_bar/top_bar_gold.tres";
 
     private const float CoinSize = 48f;
     private const float PlateHeight = 60f;
@@ -33,33 +32,8 @@ internal static class MerchantWares
     private const float PriceGap = 9f;
     private const int PriceSize = 40;
 
-    // The main color of the coin, which is part of an atlas.
-    public static readonly Color CoinColor = new("e2cb1c");
     private static readonly Color CoinTooFew = new("77776f");
     private static readonly Color PriceTooHigh = new("f2606a");
-
-    /// <summary>The coin of the vanilla prices, to print onto a tile.</summary>
-    public static TextureRect MakeCoin(float tileSize)
-    {
-        TextureRect coin = new()
-        {
-            Texture = ResourceLoader.Load<Texture2D>(CoinPath),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * tileSize,
-        };
-        PrepareCoin(coin, tileSize);
-        return coin;
-    }
-
-    private static void PrepareCoin(TextureRect coin, float tileSize)
-    {
-        ShaderMaterial print = new() { Shader = Skin.IconPrint };
-        print.SetShaderParameter("inset", 0.72f);
-        print.SetShaderParameter("middle", Vector2.One * tileSize / 2f);
-        coin.Material = print;
-    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMerchantSlot), "ConnectSignals")]
@@ -130,10 +104,7 @@ internal static class MerchantWares
         TextureRect coin = row.GetChild<TextureRect>(0);
         coin.CustomMinimumSize = Vector2.One * CoinSize;
         coin.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        PrepareCoin(coin, CoinSize);
-        ColorRect tile = Aspects.MakeTile(CoinSize);
-        tile.ShowBehindParent = true;
-        coin.AddChild(tile);
+        Coin.PutOnTile(coin, CoinSize);
 
         Paper.PrintTitle(price, Aspects.NumberColor);
         price.MinFontSize = PriceSize;
@@ -181,11 +152,7 @@ internal static class MerchantWares
             (false, false) => PriceTooHigh,
         });
         TextureRect coin = group.GetNode(RowName).GetChild<TextureRect>(0);
-        Aspects.Print(
-            coin.GetNode<ColorRect>("CsUiAspect"),
-            coin,
-            isAffordable ? CoinColor : CoinTooFew,
-            Aspects.Pattern.Circle);
+        Aspects.PutOnTile(coin, CoinSize, isAffordable ? Coin.Color : CoinTooFew, Aspects.Pattern.Rays);
 
         float width = CoinSize + PriceGap + PlatePadding * 2f + price.GetThemeFont("font")
             .GetStringSize(price.Text, HorizontalAlignment.Left, -1, PriceSize).X;

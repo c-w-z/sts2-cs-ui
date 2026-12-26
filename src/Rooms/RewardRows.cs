@@ -29,7 +29,6 @@ internal static class RewardRows
     // Next to the middle of the rows, at their right end, where the text rarely reaches.
     private static readonly Vector2 ClipPlace = new(200f, 24f);
     private static readonly Color LinkedColor = new(0.012f, 0.03f, 0.04f, 0.85f);
-    private static readonly Color Gold = new("e2cb1c");
     private static readonly Shader Row = Skin.LoadShader("reward_row");
 
     [HarmonyPrefix]
@@ -126,7 +125,7 @@ internal static class RewardRows
         }
         else if (icon is TextureRect { Texture: { } texture })
         {
-            color = __instance.Reward is GoldReward ? Gold : MainColor.Of(texture);
+            color = __instance.Reward is GoldReward ? Coin.Color : MainColor.Of(texture);
             icon.Material = SmallCard.IconPrint(color);
             icon.Position = Vector2.Zero;
         }

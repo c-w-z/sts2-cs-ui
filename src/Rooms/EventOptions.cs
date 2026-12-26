@@ -36,7 +36,6 @@ internal static class EventOptions
     private const float TileSize = 62f;
     private const float TileGap = 9f;
     private const float TilesRight = 18f;
-    private const float IconShare = 0.78f;
 
     private const string VanillaTitle = "[gold][b]";
     private const string VanillaTitleEnd = "[/b][/gold]";
@@ -240,24 +239,15 @@ internal static class EventOptions
 
     private static ColorRect MakeTile(Aspect aspect)
     {
-        ColorRect tile = Aspects.MakeTile(TileSize);
-        bool isCard = aspect.Card != null;
-        // The picture of a card fills the tile up to its border.
-        float share = isCard ? 0.83f : IconShare;
-        TextureRect icon = new()
+        if (aspect.Card == null)
         {
-            Texture = aspect.Icon,
-            Material = new ShaderMaterial { Shader = isCard ? Skin.CardPortrait : Skin.IconPrint },
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = isCard
-                ? TextureRect.StretchModeEnum.KeepAspectCovered
-                : TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile.Size * share,
-            Position = tile.Size * (1f - share) / 2f,
-        };
-        tile.AddChild(icon);
-        Aspects.Print(tile, icon, aspect.Color, isCard ? Aspects.Pattern.Plain : Aspects.Pattern.Circle);
+            return Aspects.Make(aspect.Icon, TileSize, aspect.Color, Aspects.Pattern.Circle);
+        }
+        // The picture of a card fills the tile up to its border.
+        ColorRect tile = Aspects.Make(aspect.Icon, TileSize, aspect.Color, Aspects.Pattern.Plain, 0.83f);
+        TextureRect picture = tile.GetChild<TextureRect>(0);
+        picture.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
+        ((ShaderMaterial)picture.Material).Shader = Skin.CardPortrait;
         return tile;
     }
 

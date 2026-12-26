@@ -61,7 +61,6 @@ internal sealed class Dossier
     private const int GainSize = 18;
     private const int FloorWidth = 34;
 
-    private static readonly Color GoldColor = new("e7ca20");
     private static readonly Color GoldInk = new("9a7412");
     private static readonly Color Loss = new("b3262e");
     private static readonly Color Gain = new("2f7d4e");
@@ -266,9 +265,7 @@ internal sealed class Dossier
         LicensedArt.Health.Cover(heart, NumberTile);
         row.AddChild(heart);
         row.AddChild(MakeLabel($"{player.Creature.CurrentHp}/{player.Creature.MaxHp}", NumberSize, Skin.Ink));
-        ColorRect gold = RecordParts.MakeAspect(
-            ResourceLoader.Load<Texture2D>("res://images/packed/sprite_fonts/gold_icon.png"), NumberTile, GoldColor, Aspects.Pattern.Rays);
-        gold.CustomMinimumSize = gold.Size;
+        ColorRect gold = Coin.Make(NumberTile);
         gold.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         row.AddChild(new Control { CustomMinimumSize = new Vector2(6f, 0f) });
         row.AddChild(gold);

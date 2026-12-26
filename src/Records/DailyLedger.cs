@@ -159,18 +159,17 @@ internal static class DailyLedger
         PlaceArrow(board.GetNode<Control>("%RightArrow"), Sheet.End.X - 48f);
     }
 
-    /// <summary>The sign that today's score is already uploaded, as an aspect.</summary>
+    /// <summary>
+    /// The sign that today's score is already uploaded, as an aspect. For C# it is no TextureRect, because its script is
+    /// only a Control, so <see cref="Aspects.PutOnTile"/> cannot take it.
+    /// </summary>
     private static void PrintWarning(Control sign)
     {
         ShaderMaterial print = SmallCard.IconPrint(WarningColor);
         print.SetShaderParameter("inset", 0.6f);
         print.SetShaderParameter("middle", sign.Size / 2f);
         sign.Material = print;
-        ColorRect tile = Aspects.MakeTile(WarningTile);
-        tile.ShowBehindParent = true;
-        tile.Position = (sign.Size - tile.Size) / 2f;
-        sign.AddChild(tile);
-        Aspects.Print(tile, sign, WarningColor, Aspects.Pattern.Rays);
+        Aspects.Print(Aspects.LayTile(sign, WarningTile), WarningColor, Aspects.Pattern.Rays);
     }
 
     private static void PlaceArrow(Control arrow, float middle)
@@ -311,7 +310,7 @@ internal static class DailyCharacterPatches
 {
     private const float CardScale = 1.36f;
     private const float TileSize = 46f;
-    private const float IconScale = 0.76f;
+    private const float IconShare = 0.76f;
     private const float TextLeft = 160f;
 
     private static readonly Vector2 Size = new(330f, 206f);
@@ -336,14 +335,7 @@ internal static class DailyCharacterPatches
         flame.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         flame.Position = new Vector2(TextLeft, 116f);
         flame.Size = Vector2.One * TileSize;
-        ShaderMaterial print = SmallCard.IconPrint(FlameColor);
-        print.SetShaderParameter("inset", IconScale);
-        print.SetShaderParameter("middle", Vector2.One * TileSize / 2f);
-        flame.Material = print;
-        ColorRect tile = Aspects.MakeTile(TileSize);
-        tile.ShowBehindParent = true;
-        flame.AddChild(tile);
-        Aspects.Print(tile, flame, FlameColor, Aspects.Pattern.Rays);
+        Aspects.PutOnTile(flame, TileSize, FlameColor, Aspects.Pattern.Rays, IconShare);
 
         MegaLabel level = container.GetNode<MegaLabel>("%AscensionNumberLabel");
         PaperWidgets.PrintValue(level);

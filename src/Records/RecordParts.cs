@@ -12,8 +12,6 @@ internal static class RecordParts
     /// <summary>The kind of the tile over the corner of a window, see desk_window.gdshader.</summary>
     public const int BookGlyph = 1;
 
-    private const float IconShare = 0.78f;
-
     /// <summary>
     /// A layer behind the other children of a container. The container stretches the layer over its content, so what lies
     /// in the layer can reach out of it on all sides.
@@ -53,26 +51,6 @@ internal static class RecordParts
         title.AddThemeFontSizeOverride("font_size", fontSize);
         VerbWindow.PrintTitle(title);
         return title;
-    }
-
-    /// <summary>An aspect with an icon on it.</summary>
-    public static ColorRect MakeAspect(Texture2D? icon, float size, Color color, Aspects.Pattern pattern)
-    {
-        ColorRect tile = Aspects.MakeTile(size);
-        TextureRect print = new()
-        {
-            Name = "Icon",
-            Texture = icon,
-            Material = SmallCard.IconPrint(color),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile.Size * IconShare,
-            Position = tile.Size * (1f - IconShare) / 2f,
-        };
-        tile.AddChild(print);
-        Aspects.Print(tile, print, color, pattern);
-        return tile;
     }
 
     /// <summary>A pill without color, because this button does nothing yet. Vanilla crosses it out in red instead.</summary>

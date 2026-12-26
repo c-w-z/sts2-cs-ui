@@ -22,17 +22,17 @@ namespace CsUi;
 internal static class StatusBar
 {
     private const float TileSize = 46f;
+    private const float FloorShare = 0.913f;
+    private const float RoomShare = 0.67f;
+    private const float ModifierShare = 0.73f;
     private const float PortraitSize = 62f;
-    private const float IconScale = 0.7f;
 
     private static readonly Color NumberColor = new("f3efe2");
     private static readonly Color SubtitleColor = new("88a09f");
-    private static readonly Color GoldColor = new("e3bd1e");
     private static readonly Color FloorColor = new("3fbfa6");
     private static readonly Color BossColor = new("f08aa0");
 
     private static readonly Vector2 PillSize = new(70f, 48f);
-    private static readonly StringName FlatColor = "flat_color";
 
     private static readonly Shader SlotShader = Skin.LoadShader("bar_slot");
     private static readonly Shader ButtonIconShader = Skin.LoadShader("bar_icon");
@@ -61,18 +61,17 @@ internal static class StatusBar
 
         Control portrait = __instance.GetNode<Control>("%TopBarPortraitTip");
         portrait.GetNode<CanvasItem>("Bg").SelfModulate = Colors.Transparent;
-        AddTile(portrait, PortraitSize);
-        portrait.MoveChild(portrait.GetNode("CsUiAspect"), 0);
 
         PrintNumber(__instance.GetNode<Label>("%HpLabel"));
         PrintNumber(__instance.GetNode<Label>("%GoldLabel"));
         PrintNumber(__instance.GetNode<Label>("%FloorNumLabel"));
         LicensedArt.Health.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), TileSize);
-        PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
-        PutOnTile(__instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);
+        Coin.PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), TileSize);
+        Aspects.PutOnTile(
+            __instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), TileSize, FloorColor, Aspects.Pattern.Plain, FloorShare);
 
         Label popup = __instance.GetNode<Label>("%GoldPopup");
-        PrintLight(popup, GoldColor);
+        PrintLight(popup, Coin.Color);
         popup.AddThemeColorOverride("font_outline_color", Skin.Ink);
         popup.AddThemeConstantOverride("outline_size", 10);
 
@@ -86,8 +85,8 @@ internal static class StatusBar
     private static void AfterInitialize(NTopBar __instance, IRunState runState)
     {
         MegaCrit.Sts2.Core.Entities.Players.Player player = MegaCrit.Sts2.Core.Context.LocalContext.GetMe(runState)!;
-        PrintTile(
-            __instance.PortraitTip.GetNode<ColorRect>("CsUiAspect"),
+        Aspects.Print(
+            Aspects.LayTile(__instance.PortraitTip, PortraitSize),
             Skin.Flat(player.Character.NameColor).Darkened(0.35f),
             Aspects.Pattern.Circle);
         // Modifiers and the map of the shortest game mode need the space.
@@ -156,64 +155,14 @@ internal static class StatusBar
         {
             return;
         }
-        if (icon.GetNodeOrNull("CsUiAspect") == null)
-        {
-            PutOnTile(icon, plain, pattern);
-        }
-        Color color = ColorOf(icon.Texture);
-        Aspects.Print(icon.GetNode<ColorRect>("CsUiAspect"), icon, color == MainColor.Neutral ? plain : color, pattern);
+        Color color = MainColor.OfLoose(icon.Texture) ?? plain;
+        Aspects.PutOnTile(icon, TileSize, color == MainColor.Neutral ? plain : color, pattern, RoomShare);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTopBarModifier), nameof(NTopBarModifier._Ready))]
     private static void AfterModifier(TextureRect ____icon) =>
-        PutOnTile(____icon, ColorOf(____icon.Texture), Aspects.Pattern.Plain);
-
-    // Reading a whole atlas back is too slow.
-    private static Color ColorOf(Texture2D icon) => icon is AtlasTexture ? MainColor.Neutral : MainColor.Of(icon);
-
-    /// <summary>Prints an icon on a tile in its middle, wherever the layout puts it.</summary>
-    private static void PutOnTile(TextureRect icon, Color color, Aspects.Pattern pattern)
-    {
-        ColorRect tile = AddTile(icon, TileSize);
-        tile.ShowBehindParent = true;
-        PrintIcon(icon, IconScale);
-        Aspects.Print(tile, icon, color, pattern);
-    }
-
-    private static void PrintTile(ColorRect tile, Color color, Aspects.Pattern pattern)
-    {
-        ShaderMaterial material = (ShaderMaterial)tile.Material;
-        material.SetShaderParameter(FlatColor, color);
-        material.SetShaderParameter("pattern", (int)pattern);
-    }
-
-    private static ColorRect AddTile(Control parent, float size)
-    {
-        ColorRect tile = Aspects.MakeTile(size);
-        parent.AddChild(tile);
-        PutInMiddle(tile, Vector2.One * size);
-        return tile;
-    }
-
-    private static void PutInMiddle(Control part, Vector2 size)
-    {
-        part.SetAnchorsPreset(Control.LayoutPreset.Center);
-        part.OffsetLeft = -size.X / 2f;
-        part.OffsetTop = -size.Y / 2f;
-        part.OffsetRight = size.X / 2f;
-        part.OffsetBottom = size.Y / 2f;
-    }
-
-    private static void PrintIcon(TextureRect icon, float scale, Shader? shader = null)
-    {
-        ShaderMaterial print = new() { Shader = shader ?? Skin.IconPrint };
-        print.SetShaderParameter("inset", scale);
-        icon.Material = print;
-        void FindMiddle() => print.SetShaderParameter("middle", icon.Size / 2f);
-        FindMiddle();
-        icon.Resized += FindMiddle;
-    }
+        Aspects.PutOnTile(____icon, TileSize, MainColor.OfLoose(____icon.Texture) ?? MainColor.Neutral, Aspects.Pattern.Plain, ModifierShare);
 
     /// <summary>A number in a groove that starts at the tile before it.</summary>
     private static void PrintNumber(Label number)
@@ -321,8 +270,10 @@ internal static class StatusBar
         {
             return;
         }
-        PrintIcon(icon, 0.62f, ButtonIconShader);
-        ((ShaderMaterial)icon.Material).SetShaderParameter(FlatColor, button switch
+        ShaderMaterial print = new() { Shader = ButtonIconShader };
+        icon.Material = print;
+        Aspects.KeepInBox(icon, icon.CustomMinimumSize.X * 0.62f);
+        print.SetShaderParameter("flat_color", button switch
         {
             NTopBarMapButton => new Color("dfa93e"),
             NTopBarDeckButton => new Color("f2606a"),
@@ -335,7 +286,11 @@ internal static class StatusBar
         Control holder = button.GetNode<Control>("Control");
         holder.AddChild(pill);
         holder.MoveChild(pill, 0);
-        PutInMiddle(pill, PillSize);
+        pill.SetAnchorsPreset(Control.LayoutPreset.Center);
+        pill.OffsetLeft = -PillSize.X / 2f;
+        pill.OffsetTop = -PillSize.Y / 2f;
+        pill.OffsetRight = PillSize.X / 2f;
+        pill.OffsetBottom = PillSize.Y / 2f;
 
         if (button is NTopBarDeckButton)
         {

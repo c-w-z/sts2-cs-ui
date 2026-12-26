@@ -30,7 +30,6 @@ internal static class LegacySheet
     private const float RelicCardScale = 1.1f;
     private const float RelicCardTilt = -4f;
     private const float AspectSize = 42f;
-    private const float AspectIconScale = 0.76f;
     private const int NumberSize = 28;
     private const int RelicTextSize = 24;
 
@@ -51,8 +50,6 @@ internal static class LegacySheet
     private static readonly Vector2 ClipPosition = new(-108f, -20f);
 
     private static readonly Color FootColor = new(0.62f, 0.55f, 0.42f, 0.34f);
-    private static readonly Color HealthColor = new("f2606a");
-    private static readonly Color GoldColor = new("e2cb1c");
     private static readonly Color NumberColor = new("2a5c61");
     private static readonly Color TextColor = new("fff6e2");
     private static readonly Color UnknownRelic = new("7d8a86");
@@ -143,13 +140,9 @@ internal static class LegacySheet
         numbers.CustomMinimumSize = new Vector2(0f, FootHeight + FootGap);
         HBoxContainer aspects = numbers.GetNode<HBoxContainer>("HpGold");
         aspects.Alignment = BoxContainer.AlignmentMode.End;
-        aspects.AddThemeConstantOverride("separation", 30);
         aspects.Position = new Vector2(0f, FootGap + (FootHeight - AspectSize) / 2f);
         aspects.Size = new Vector2(TextWidth, AspectSize);
-        Control health = aspects.GetNode<Control>("Hp");
-        PrintAspect(health, HealthColor, Aspects.Pattern.Circle);
-        LicensedArt.Health.Cover(health.GetNode<TextureRect>("Icon"), AspectSize);
-        PrintAspect(aspects.GetNode<Control>("Gold"), GoldColor, Aspects.Pattern.Rays);
+        PrintBelongings(aspects);
 
         column.MinimumSizeChanged += Place;
         column.Resized += Place;
@@ -173,23 +166,25 @@ internal static class LegacySheet
         Paper.PrintText(text, Skin.HistoryText);
     }
 
-    private static void PrintAspect(Control group, Color color, Aspects.Pattern pattern)
+    /// <summary>The health and the gold of a character, as aspects with their numbers.</summary>
+    internal static void PrintBelongings(Control row)
+    {
+        row.AddThemeConstantOverride("separation", 30);
+        LicensedArt.Health.Cover(PrintNumber(row.GetNode<Control>("Hp")), AspectSize);
+        Coin.PutOnTile(PrintNumber(row.GetNode<Control>("Gold")), AspectSize);
+    }
+
+    /// <summary>Returns the icon in front of the number.</summary>
+    private static TextureRect PrintNumber(Control group)
     {
         group.AddThemeConstantOverride("separation", 8);
-        TextureRect icon = group.GetNode<TextureRect>("Icon");
-        icon.CustomMinimumSize = Vector2.One * AspectSize;
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", AspectIconScale);
-        print.SetShaderParameter("middle", Vector2.One * AspectSize / 2f);
-        icon.Material = print;
-        ColorRect tile = Aspects.MakeTile(AspectSize);
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-        Aspects.Print(tile, icon, color, pattern);
         Label number = group.GetNode<Label>("Label");
         Paper.PrintTitle(number, NumberColor);
         number.AddThemeFontSizeOverride("font_size", NumberSize);
         number.VerticalAlignment = VerticalAlignment.Center;
+        TextureRect icon = group.GetNode<TextureRect>("Icon");
+        icon.CustomMinimumSize = Vector2.One * AspectSize;
+        return icon;
     }
 
     /// <summary>

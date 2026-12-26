@@ -34,6 +34,7 @@ internal static class BlitzSheet
             Paper.PrintTitle(label, Skin.Ink);
         foreach (RichTextLabel text in column.FindChildren("*", "RichTextLabel"))
             Paper.PrintText(text);
+        LegacySheet.PrintBelongings(column.GetNode<Control>("HpGoldSpacer/HpGold"));
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NBlitzInfoDisclaimer), nameof(NBlitzInfoDisclaimer._Ready))]

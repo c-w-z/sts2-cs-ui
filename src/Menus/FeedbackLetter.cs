@@ -45,13 +45,8 @@ internal static class FeedbackLetter
                 "Exclaim" => new("e2cb1c"),
                 _ => new("cf89fe"),
             };
-            ColorRect tile = Aspects.MakeTile(68);
-            choice.AddChild(tile);
-            choice.MoveChild(tile, 0);
-            tile.Position = new Vector2(6, 6);
-            image.Material = SmallCard.IconPrint(color);
             image.Modulate = Colors.White;
-            Aspects.Print(tile, image, color, Aspects.Pattern.Rays);
+            Aspects.PutOnTile(image, 68f, color, Aspects.Pattern.Rays, 64f / 68f);
         }
         Pill(__instance.GetNode<Control>("%SendButton"), blank);
         Pill(__instance.GetNode<Control>("%ReturnToGameButton"), blank);

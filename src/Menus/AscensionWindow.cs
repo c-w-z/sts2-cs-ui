@@ -21,7 +21,7 @@ internal static class AscensionWindow
 
     private const float TitleHeight = 50f;
     private const float TileSize = 62f;
-    private const float IconSize = 46f;
+    private const float IconShare = 0.742f;
     private const float TitleLeft = 62f;
     private const float Padding = 14f;
     private const float ArrowWidth = 46f;
@@ -137,11 +137,8 @@ internal static class AscensionWindow
 
         void Hang(TextureRect icon)
         {
-            icon.Reparent(tile, keepGlobalTransform: false);
             icon.Material = print;
-            icon.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-            icon.Size = Vector2.One * IconSize;
-            icon.Position = (tile.Size - icon.Size) / 2f;
+            Aspects.Seat(tile, icon, IconShare);
         }
     }
 

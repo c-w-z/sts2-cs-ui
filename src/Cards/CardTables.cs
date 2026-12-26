@@ -118,19 +118,10 @@ internal static class CardTables
         margins.AddThemeConstantOverride("margin_bottom", 16);
         margins.GetNode("HBoxContainer").Set("theme_override_constants/separation", 16);
 
-        Color color = MainColor.Of(____enchantmentIcon.Texture);
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", 0.76f);
-        print.SetShaderParameter("middle", Vector2.One * EnchantmentTile / 2f);
-        ____enchantmentIcon.Material = print;
-        ____enchantmentIcon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        ____enchantmentIcon.StretchMode = TextureRect.StretchModeEnum.Scale;
         ____enchantmentIcon.CustomMinimumSize = Vector2.One * EnchantmentTile;
         ____enchantmentIcon.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
-        ColorRect tile = Aspects.MakeTile(EnchantmentTile);
-        tile.ShowBehindParent = true;
-        ____enchantmentIcon.AddChild(tile);
-        Aspects.Print(tile, ____enchantmentIcon, color, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(
+            ____enchantmentIcon, EnchantmentTile, MainColor.Of(____enchantmentIcon.Texture), Aspects.Pattern.Circle, 0.76f);
     }
 
     [HarmonyPostfix]
@@ -262,7 +253,7 @@ internal static class PreviewWindow
         }
         if (container.Visible)
         {
-            if (holder.GetNode<ColorRect>("CsUiWindow") is var window && !window.HasNode("CsUiAspect"))
+            if (holder.GetNode<ColorRect>("CsUiWindow") is var window && Aspects.TileOf(window) == null)
             {
                 HangTile(screen, window);
             }

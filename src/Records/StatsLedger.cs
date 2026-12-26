@@ -142,12 +142,16 @@ internal static class StatsLedger
             label.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
             label.AddThemeFontSizeOverride("normal_font_size", 25);
         }
-        (Color color, Aspects.Pattern pattern) = LooksOf(____imgUrl);
-        Texture2D? picture = ____icon.Texture;
-        ____icon.Texture = null;
-        ColorRect tile = RecordParts.MakeAspect(picture, RowTile, color, pattern);
-        ____icon.AddChild(tile);
-        tile.Position = (____icon.CustomMinimumSize - tile.Size) / 2f;
+        ____icon.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
+        if (____imgUrl?.GetFile() == "stats_clock.tres")
+        {
+            LicensedArt.Time.Cover(____icon, RowTile);
+        }
+        else
+        {
+            (Color color, Aspects.Pattern pattern) = LooksOf(____imgUrl);
+            Aspects.PutOnTile(____icon, RowTile, color, pattern);
+        }
 
         Control layer = RecordParts.AddLayer(__instance);
         ColorRect line = Paper.MakeLine(new Rect2());
@@ -161,7 +165,6 @@ internal static class StatsLedger
     private static (Color Color, Aspects.Pattern Pattern) LooksOf(string? path) => path?.GetFile() switch
     {
         "stats_achievements.tres" => (new Color("e2cb1c"), Aspects.Pattern.Rays),
-        "stats_clock.tres" => (new Color("8fd0ea"), Aspects.Pattern.Circle),
         "stats_cards.tres" => (new Color("18c1d0"), Aspects.Pattern.Plain),
         "stats_swords.tres" => (new Color("f2606a"), Aspects.Pattern.Rays),
         "stats_monsters.tres" => (new Color("d3c49b"), Aspects.Pattern.Circle),
@@ -184,7 +187,7 @@ internal static class StatsLedger
             ((CanvasItem)child).Visible = false;
         }
         ____characterIcon.CustomMinimumSize = new Vector2(PortraitTile, 48f);
-        ColorRect tile = RecordParts.MakeAspect(
+        ColorRect tile = Aspects.Make(
             character.IconTexture, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays);
         ____characterIcon.AddChild(tile);
         tile.Position = new Vector2(-34f, -34f);
@@ -201,20 +204,7 @@ internal static class StatsLedger
     [HarmonyPatch(typeof(NAchievementHolder), nameof(NAchievementHolder._Ready))]
     private static void BeforeAchievement(NAchievementHolder __instance)
     {
-        TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
-        TextureRect border = __instance.GetNode<TextureRect>("%Border");
-        border.SelfModulate = Colors.Transparent;
-        ShaderMaterial print = SmallCard.IconPrint(MainColor.Neutral);
-        print.SetShaderParameter("inset", AchievementTile * 0.78f / icon.CustomMinimumSize.X);
-        print.SetShaderParameter("middle", icon.CustomMinimumSize / 2f);
-        icon.Material = print;
-
-        ColorRect tile = Aspects.MakeTile(AchievementTile);
-        tile.ShowBehindParent = true;
-        tile.Position = (icon.CustomMinimumSize - tile.Size) / 2f;
-        icon.AddChild(tile);
-        icon.MoveChild(tile, 0);
-
+        __instance.GetNode<CanvasItem>("%Border").SelfModulate = Colors.Transparent;
         Panel place = new() { Name = "CsUiPlace", MouseFilter = Control.MouseFilterEnum.Ignore };
         place.AddThemeStyleboxOverride("panel", PaperWidgets.Slot);
         ColorRect slip = Paper.Make();
@@ -242,7 +232,7 @@ internal static class StatsLedger
         __instance.GetNode<CanvasItem>(Paper.NodeName).Visible = isUnlocked;
         __instance.GetNode<CanvasItem>("CsUiPlace").Visible = !isUnlocked;
         Color color = isUnlocked && ____icon.Texture is { } picture ? MainColor.Of(picture) : DarkPrint;
-        Aspects.Print(____icon.GetNode<ColorRect>("CsUiAspect"), ____icon, color, isUnlocked ? Aspects.Pattern.Rays : Aspects.Pattern.Plain);
+        Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Aspects.Pattern.Rays : Aspects.Pattern.Plain);
         ____icon.SelfModulate = isUnlocked ? Colors.White : new Color(0.45f, 0.5f, 0.55f);
         SettingsWindow.PrintLight(____infoLabel, SettingsWindow.Text);
         ____infoLabel.Material = isUnlocked ? Skin.TipText : null;

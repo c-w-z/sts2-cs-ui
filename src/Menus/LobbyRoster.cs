@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 
@@ -65,7 +66,16 @@ internal static class LobbyRoster
         name.OffsetBottom = character.Text.Length == 0 ? -4 : -32;
         character.OffsetTop = 32;
         character.OffsetBottom = -4;
-        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        name.VerticalAlignment = character.VerticalAlignment = VerticalAlignment.Center;
+        foreach (Label line in (Label[])[name, character])
+        {
+            // Without the clipping a label grows to the width of its text.
+            line.ClipText = true;
+            line.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            line.VerticalAlignment = VerticalAlignment.Center;
+        }
     }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(NRemoteLobbyPlayer), "RefreshVisuals")]
+    private static void Portrait(TextureRect ____characterIcon, CharacterModel ____character) =>
+        PlayerPlates.PrintPortrait(____characterIcon, ____character);
 }

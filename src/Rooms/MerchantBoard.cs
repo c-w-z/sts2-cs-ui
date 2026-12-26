@@ -68,11 +68,8 @@ internal static class MerchantBoard
 
     private static void MakeHeader(Control rug)
     {
-        ColorRect tile = Aspects.MakeTile(HeaderTile);
+        ColorRect tile = Coin.Make(HeaderTile);
         tile.Position = HeaderAt;
-        TextureRect coin = MerchantWares.MakeCoin(HeaderTile);
-        tile.AddChild(coin);
-        Aspects.Print(tile, coin, MerchantWares.CoinColor, Aspects.Pattern.Circle);
 
         MegaLabel title = new()
         {

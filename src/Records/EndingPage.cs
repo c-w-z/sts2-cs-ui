@@ -463,6 +463,7 @@ internal static class EndingPage
 internal static class ScorePrints
 {
     public const float BadgePitch = 66f;
+    private const float BadgeTile = 58f;
 
     private const float RowHeight = 46f;
     private const float RowTile = 38f;
@@ -499,17 +500,9 @@ internal static class ScorePrints
     /// <summary>Turns an icon in a row into an aspect of this size.</summary>
     public static void PrintTile(TextureRect icon, float size)
     {
-        Color color = MainColor.Of(icon.Texture);
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", IconShare);
-        print.SetShaderParameter("middle", Vector2.One * size / 2f);
-        icon.Material = print;
         icon.CustomMinimumSize = Vector2.One * size;
         icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        ColorRect tile = Aspects.MakeTile(size);
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-        Aspects.Print(tile, icon, color, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(icon, size, MainColor.Of(icon.Texture), Aspects.Pattern.Circle, IconShare);
     }
 
     [HarmonyPostfix]
@@ -533,14 +526,6 @@ internal static class ScorePrints
             _ => BronzeTile,
         };
         badge.GetNode<CanvasItem>("%BadgeHolder").SelfModulate = Colors.Transparent;
-        TextureRect icon = badge.GetNode<TextureRect>("%Icon");
-        ColorRect tile = Aspects.MakeTile(BadgePitch);
-        tile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: 4);
-        icon.GetParent().AddChild(tile);
-        icon.GetParent().MoveChild(tile, 0);
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        icon.Material = print;
-        icon.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: 10);
-        Aspects.Print(tile, icon, color, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(badge.GetNode<TextureRect>("%Icon"), BadgeTile, color, Aspects.Pattern.Circle, 46f / BadgeTile);
     }
 }

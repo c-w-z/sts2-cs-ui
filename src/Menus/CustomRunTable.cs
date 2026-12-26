@@ -277,9 +277,9 @@ internal static class ModifierRows
         PrintName(____label, modifier, LooksOf(modifier).Tag);
         HBoxContainer row = __instance.GetNode<HBoxContainer>("HBoxContainer");
         row.AddThemeConstantOverride("separation", 10);
-        Control holder = MakeTile(modifier);
-        row.AddChild(holder);
-        row.MoveChild(holder, 1);
+        Control tile = MakeTile(modifier);
+        row.AddChild(tile);
+        row.MoveChild(tile, 1);
     }
 
     private static (string Tag, string Name, Color Tile) LooksOf(ModifierModel modifier)
@@ -299,31 +299,12 @@ internal static class ModifierRows
             .ReplaceFirst($"[/{tag}]", "[/color]");
     }
 
-    /// <summary>The aspect tile of a modifier in the middle of a holder for containers.</summary>
+    /// <summary>The aspect tile of a modifier for a container.</summary>
     public static Control MakeTile(ModifierModel modifier)
     {
-        Color color = LooksOf(modifier).Tile;
-        Control holder = new()
-        {
-            CustomMinimumSize = Vector2.One * TileSize,
-            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        ColorRect tile = Aspects.MakeTile(TileSize);
-        TextureRect icon = new()
-        {
-            Texture = modifier.Icon,
-            Material = SmallCard.IconPrint(color),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile.Size * IconShare,
-            Position = tile.Size * (1f - IconShare) / 2f,
-        };
-        tile.AddChild(icon);
-        holder.AddChild(tile);
-        Aspects.Print(tile, icon, color, Aspects.Pattern.Circle);
-        return holder;
+        ColorRect tile = Aspects.Make(modifier.Icon, TileSize, LooksOf(modifier).Tile, Aspects.Pattern.Circle, IconShare);
+        tile.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        return tile;
     }
 
     [HarmonyPostfix]

@@ -11,8 +11,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// Powers and intents as aspects: an icon printed on a small tile of one flat color with an ink border, and the number
-/// next to it.
+/// An aspect: an icon on a small tile of one flat color with an ink border. The icon lies in a box in the middle of the
+/// tile, whatever the size and the shape of its picture, because other mods bring pictures of any size.
 /// </summary>
 internal static class Aspects
 {
@@ -27,12 +27,104 @@ internal static class Aspects
 
     public static readonly Color NumberColor = new("b4e4e6");
 
+    // The box of the icon, as a part of the side of the tile.
+    private const float IconShare = 0.78f;
+
+    private static readonly NodePath TileName = "CsUiAspect";
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName PatternParameter = "pattern";
+    private static readonly StringName Inset = "inset";
+    private static readonly StringName Middle = "middle";
+
+    /// <summary>A new tile with a new icon on it. It keeps its size in a container.</summary>
+    public static ColorRect Make(Texture2D? picture, float size, Color color, Pattern pattern, float share = IconShare)
+    {
+        ColorRect tile = MakeTile(size);
+        tile.CustomMinimumSize = tile.Size;
+        TextureRect icon = new()
+        {
+            Name = "Icon",
+            Texture = picture,
+            Material = SmallCard.IconPrint(color),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        tile.AddChild(icon);
+        Seat(tile, icon, share);
+        Print(tile, color, pattern);
+        return tile;
+    }
+
+    /// <summary>
+    /// Prints an icon of the game and puts a tile behind it, which moves with it. The icon keeps its place in the layout.
+    /// Doing it again only changes the color.
+    /// </summary>
+    public static void PutOnTile(TextureRect icon, float size, Color color, Pattern pattern, float share = IconShare)
+    {
+        if (TileOf(icon) == null)
+        {
+            icon.Material = SmallCard.IconPrint(color);
+            KeepInBox(icon, size * share);
+        }
+        Print(LayTile(icon, size), icon, color, pattern);
+    }
+
+    /// <summary>Moves an icon of the game onto a tile of its own.</summary>
+    public static void Seat(ColorRect tile, TextureRect icon, float share = IconShare)
+    {
+        if (icon.GetParent() != tile)
+        {
+            icon.Reparent(tile, keepGlobalTransform: false);
+        }
+        icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        icon.CustomMinimumSize = Vector2.Zero;
+        icon.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        icon.Size = tile.Size * share;
+        icon.Position = tile.Size * (1f - share) / 2f;
+    }
+
+    /// <summary>
+    /// Draws an icon in a box in its middle, for a material with "inset" and "middle". Its place in the layout can have
+    /// any other size.
+    /// </summary>
+    public static void KeepInBox(TextureRect icon, float side)
+    {
+        ShaderMaterial print = (ShaderMaterial)icon.Material;
+        icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
+        // Godot draws it again after every change of its size or its picture.
+        icon.Draw += () =>
+        {
+            if (icon.Texture is not { } picture)
+            {
+                return;
+            }
+            Vector2 size = picture.GetSize();
+            Vector2 room = icon.Size / size;
+            print.SetShaderParameter(Inset, side / (Mathf.Min(room.X, room.Y) * Mathf.Max(size.X, size.Y)));
+            print.SetShaderParameter(Middle, icon.Size / 2f);
+        };
+    }
+
+    /// <summary>The tile in the middle of a control and behind it.</summary>
+    public static ColorRect LayTile(Control control, float size)
+    {
+        if (TileOf(control) is { } tile)
+        {
+            return tile;
+        }
+        tile = MakeTile(size);
+        tile.ShowBehindParent = true;
+        AddToMiddle(control, tile);
+        control.MoveChild(tile, 0);
+        return tile;
+    }
+
+    public static ColorRect? TileOf(Node parent) => parent.GetNodeOrNull<ColorRect>(TileName);
 
     public static ColorRect MakeTile(float size) => new()
     {
-        Name = "CsUiAspect",
+        Name = TileName.ToString(),
         Material = new ShaderMaterial { Shader = Skin.Aspect },
         MouseFilter = Control.MouseFilterEnum.Ignore,
         Size = Vector2.One * size,
@@ -43,22 +135,33 @@ internal static class Aspects
     {
         icon.SelfModulate = Colors.Transparent;
         ColorRect tile = MakeTile(size);
-        icon.AddChild(tile);
-        tile.SetAnchorsPreset(Control.LayoutPreset.Center);
-        tile.OffsetLeft = -size / 2f;
-        tile.OffsetTop = -size / 2f;
-        tile.OffsetRight = size / 2f;
-        tile.OffsetBottom = size / 2f;
+        AddToMiddle(icon, tile);
         return (ShaderMaterial)tile.Material;
     }
 
     /// <summary>Gives a tile and the icon on it their color.</summary>
     public static void Print(CanvasItem tile, CanvasItem icon, Color color, Pattern pattern)
     {
+        Print(tile, color, pattern);
+        ((ShaderMaterial)icon.Material).SetShaderParameter(FlatColor, color);
+    }
+
+    public static void Print(CanvasItem tile, Color color, Pattern pattern)
+    {
         ShaderMaterial material = (ShaderMaterial)tile.Material;
         material.SetShaderParameter(FlatColor, color);
         material.SetShaderParameter(PatternParameter, (int)pattern);
-        ((ShaderMaterial)icon.Material).SetShaderParameter(FlatColor, color);
+    }
+
+    private static void AddToMiddle(Control parent, ColorRect tile)
+    {
+        Vector2 half = tile.Size / 2f;
+        parent.AddChild(tile);
+        tile.SetAnchorsPreset(Control.LayoutPreset.Center);
+        tile.OffsetLeft = -half.X;
+        tile.OffsetTop = -half.Y;
+        tile.OffsetRight = half.X;
+        tile.OffsetBottom = half.Y;
     }
 }
 
@@ -67,7 +170,7 @@ internal static class Aspects
 internal static class PowerAspects
 {
     private const float TileSize = 40f;
-    private const float IconScale = 0.76f;
+    private const float IconShare = 0.76f;
     private const int NumberSize = 25;
     private const float NumberGap = 4f;
     private const float Gap = 9f;
@@ -80,16 +183,6 @@ internal static class PowerAspects
     [HarmonyPatch(typeof(NPower), nameof(NPower._Ready))]
     private static void BeforeReady(NPower __instance)
     {
-        // The tile follows the icon when vanilla drops it in and enlarges it.
-        TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
-        ShaderMaterial print = new() { Shader = Skin.IconPrint };
-        print.SetShaderParameter("inset", IconScale);
-        print.SetShaderParameter("middle", Vector2.One * TileSize / 2f);
-        icon.Material = print;
-        ColorRect tile = Aspects.MakeTile(TileSize);
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-
         Label number = __instance.GetNode<Label>("%AmountLabel");
         number.Position = new Vector2(TileSize + NumberGap, 0f);
         number.Size = new Vector2(0f, TileSize);
@@ -106,11 +199,12 @@ internal static class PowerAspects
     {
         if (____model != null && __instance.IsNodeReady())
         {
-            Aspects.Print(
-                ____icon.GetNode<ColorRect>("CsUiAspect"),
+            Aspects.PutOnTile(
                 ____icon,
+                TileSize,
                 MainColor.Of(____model.BigIcon),
-                ____model.Type == PowerType.Debuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle);
+                ____model.Type == PowerType.Debuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle,
+                IconShare);
         }
     }
 
@@ -245,7 +339,7 @@ internal static class IntentAspects
             { } name when name.StartsWith("attack") => 0.92f,
             _ => 0.76f,
         };
-        Aspects.Print(____intentHolder.GetNode<ColorRect>("CsUiAspect"), ____intentSprite, color, pattern);
+        Aspects.Print(Aspects.TileOf(____intentHolder)!, ____intentSprite, color, pattern);
         ____valueLabel.Text = ____valueLabel.Text.Replace(VanillaRepeatSize, RepeatSize);
         float number = ____valueLabel.Text.Length > 0 ? NumberGap + ____valueLabel.GetContentWidth() : 0f;
         __instance.CustomMinimumSize = new Vector2(TileSize + number, Height);

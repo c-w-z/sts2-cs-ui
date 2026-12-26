@@ -38,6 +38,9 @@ internal static class MainColor
         return color;
     }
 
+    /// <summary>Null for a part of an atlas, which takes too long to read back while the player waits for something small.</summary>
+    public static Color? OfLoose(Texture2D? icon) => icon is AtlasTexture ? null : Of(icon);
+
     /// <summary>
     /// The pictures of the game's cards are parts of one large atlas, which is too slow to measure in a fight. Their
     /// colors come from a list, and those of other pictures are measured. Null if neither works.

@@ -19,7 +19,6 @@ internal static class AncientPage
     private const float TileSize = 60f;
     private const float TileOverlap = 26f;
     private const float TileTilt = 4f;
-    private const float IconShare = 0.78f;
     private const int NearTile = 44;
     private const int FarFromTile = 26;
 
@@ -106,12 +105,9 @@ internal static class AncientPage
         tile.RotationDegrees = isTileLeft ? -TileTilt : TileTilt;
         ____iconNode.AddChild(tile);
         icon.GetNode<CanvasItem>("Outline").Visible = false;
-        icon.Reparent(tile, keepGlobalTransform: false);
-        icon.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        icon.Size = tile.Size * IconShare;
-        icon.Position = tile.Size * (1f - IconShare) / 2f;
-        // Faces are hard to recognize in one color.
-        ((ShaderMaterial)tile.Material).SetShaderParameter("flat_color", color);
+        Aspects.Seat(tile, icon);
+        // Only the tile, because faces are hard to recognize in one color.
+        Aspects.Print(tile, color, Aspects.Pattern.Plain);
         ColorRect clip = Paper.MakeClip(new Vector2(isTileLeft ? TileSize - 24f : 2f, -14f));
         ____iconNode.AddChild(clip);
     }

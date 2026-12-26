@@ -24,7 +24,6 @@ internal sealed class GoldCard
     private const float Spread = 26f;
     // Where gold comes from and goes to when the player pressed nothing, from its card on the table.
     private static readonly Vector2 Elsewhere = new(150f, 190f);
-    private static readonly Color Yellow = new("e3bd1e");
 
     private readonly Control _vanilla;
     private readonly Font _font;
@@ -53,7 +52,7 @@ internal sealed class GoldCard
         _holder.MouseExited += Release;
     }
 
-    private TextureRect MakeCoin() => SmallCard.MakeIcon(_vanilla.GetNode<TextureRect>("GoldIcon").Texture, Yellow, CoinSize);
+    private static TextureRect MakeCoin() => SmallCard.MakeIcon(Coin.Picture, Coin.Color, CoinSize);
 
     public void SetOnTable(bool isOnTable)
     {
@@ -104,7 +103,7 @@ internal sealed class GoldCard
         if (_shown != arrived)
         {
             _shown = arrived;
-            _card.Print($"{arrived}", Yellow, SmallCard.Pattern.Sunburst);
+            _card.Print($"{arrived}", Coin.Color, SmallCard.Pattern.Sunburst);
         }
         _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
     }
@@ -125,7 +124,7 @@ internal sealed class GoldCard
         {
             int part = size * (i + 1) / count - size * i / count;
             Vector2 from = amount < 0 ? Place : other + new Vector2((i - (count - 1) / 2f) * Spread, 0f);
-            _changes.Add(new FlyingCard(_holder, _font, MakeCoin(), Yellow, part * Mathf.Sign(amount), from, i * Delay));
+            _changes.Add(new FlyingCard(_holder, _font, MakeCoin(), Coin.Color, part * Mathf.Sign(amount), from, i * Delay));
         }
         if (amount < 0)
         {

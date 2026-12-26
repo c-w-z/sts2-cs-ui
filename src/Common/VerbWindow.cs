@@ -61,21 +61,9 @@ internal static class VerbWindow
     /// <summary>Hangs the tile of the verb over the upper left corner of a window.</summary>
     public static void HangTile(ColorRect window, Texture2D icon, Color color)
     {
-        ColorRect tile = Aspects.MakeTile(TileSize);
+        ColorRect tile = Aspects.Make(icon, TileSize, color, Aspects.Pattern.Rays, IconShare);
         tile.Position = TilePosition;
-        TextureRect print = new()
-        {
-            Texture = icon,
-            Material = SmallCard.IconPrint(color),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile.Size * IconShare,
-            Position = tile.Size * (1f - IconShare) / 2f,
-        };
-        tile.AddChild(print);
         window.AddChild(tile);
-        Aspects.Print(tile, print, color, Aspects.Pattern.Rays);
         ((ShaderMaterial)window.Material).SetShaderParameter("line_start", TilePosition.X + TileSize + 6f);
     }
 

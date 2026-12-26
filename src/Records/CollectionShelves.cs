@@ -218,17 +218,8 @@ internal static class CollectionShelves
     /// <summary>The face of an Ancient as an aspect in front of its name.</summary>
     private static void PrintIcon(TextureRect icon)
     {
-        Color color = MainColor.Of(icon.Texture);
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", 0.8f);
-        print.SetShaderParameter("middle", icon.CustomMinimumSize / 2f);
-        icon.Material = print;
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
         icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        ColorRect tile = Aspects.MakeTile(icon.CustomMinimumSize.X);
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-        Aspects.Print(tile, icon, color, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(icon, icon.CustomMinimumSize.X, MainColor.Of(icon.Texture), Aspects.Pattern.Circle, 0.8f);
     }
 
     [HarmonyPostfix]

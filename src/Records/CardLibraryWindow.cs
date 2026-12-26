@@ -97,13 +97,11 @@ internal static class CardLibraryWindow
         TextureRect image = __instance.GetNode<TextureRect>("Image");
         image.GetNode<CanvasItem>("Shadow").Visible = false;
         Vector2 size = image.CustomMinimumSize;
-        // Icons in an atlas cannot be measured.
-        Color color = image.Texture is null or AtlasTexture ? MainColor.Neutral : MainColor.Of(image.Texture);
+        Color color = MainColor.OfLoose(image.Texture) ?? MainColor.Neutral;
         ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", PoolIconShare);
-        print.SetShaderParameter("middle", size / 2f);
         AnimateLikeVanilla(print);
         image.Material = print;
+        Aspects.KeepInBox(image, size.X * PoolIconShare);
         ColorRect tile = CatalogueTile.Make(CatalogueTile.Glyph.None, color, size.X);
         tile.ShowBehindParent = true;
         image.AddChild(tile);

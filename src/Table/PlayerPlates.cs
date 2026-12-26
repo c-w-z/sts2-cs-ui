@@ -1,5 +1,6 @@
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 
@@ -9,13 +10,14 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class PlayerPlates
 {
+    private const float PortraitTile = 52f;
+
     private static readonly Color Title = new("9fdfe2");
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._Ready))]
     private static void Print(NMultiplayerPlayerState __instance)
     {
-        Color character = Skin.Flat(__instance.Player.Character.CardPool.DeckEntryCardColor);
         Panel plate = new()
         {
             Size = new Vector2(322f, 62f),
@@ -26,13 +28,7 @@ internal static class PlayerPlates
         __instance.AddChild(plate);
         __instance.MoveChild(plate, 0);
 
-        TextureRect portrait = __instance.GetNode<TextureRect>("%CharacterIcon");
-        portrait.Material = SmallCard.IconPrint(character);
-        ColorRect tile = Aspects.MakeTile(52f);
-        tile.Position = portrait.Position - Vector2.One * 2f;
-        __instance.AddChild(tile);
-        __instance.MoveChild(tile, 1);
-        Aspects.Print(tile, portrait, character, Aspects.Pattern.Rays);
+        PrintPortrait(__instance.GetNode<TextureRect>("%CharacterIcon"), __instance.Player.Character);
         __instance.GetNode<TextureRect>("%CharacterOutline").SelfModulate = Colors.Transparent;
 
         HBoxContainer line = __instance.GetNode<HBoxContainer>("TopInfoContainer");
@@ -64,6 +60,10 @@ internal static class PlayerPlates
             corner.Material = SmallCard.IconPrint(PaperWidgets.Hover);
         }
     }
+
+    /// <summary>The portrait of a player in a list, which nearly fills its tile.</summary>
+    public static void PrintPortrait(TextureRect portrait, CharacterModel character) => Aspects.PutOnTile(
+        portrait, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays, 48f / PortraitTile);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NHealthBar), "SetHpBarContainerSizeWithOffsetsImmediately")]

@@ -94,6 +94,7 @@ internal static class CharacterCards
     private static void PlacePrint(TextureRect image, Vector2 print)
     {
         image.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        image.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         image.StretchMode = image.Material is ShaderMaterial
             ? TextureRect.StretchModeEnum.Scale
             : TextureRect.StretchModeEnum.KeepAspectCovered;

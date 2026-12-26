@@ -61,20 +61,11 @@ internal static class ConnectionNotices
         text.OffsetBottom = 99f;
         text.AddThemeColorOverride("default_color", new Color("1c565b"));
         text.AddThemeConstantOverride("outline_size", 0);
-        ____icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        Aspects.PutOnTile(____icon, 112f, new Color("f06069"), Aspects.Pattern.Rays, 0.75f);
         ____icon.OffsetLeft = -498f;
         ____icon.OffsetRight = -386f;
         ____icon.OffsetTop = -94f;
         ____icon.OffsetBottom = 18f;
-        ColorRect tile = Aspects.MakeTile(112f);
-        tile.ShowBehindParent = true;
-        ____icon.AddChild(tile);
-        Color warning = new("f06069");
-        ShaderMaterial print = SmallCard.IconPrint(warning);
-        print.SetShaderParameter("middle", Vector2.One * 56f);
-        print.SetShaderParameter("inset", 0.75f);
-        ____icon.Material = print;
-        Aspects.Print(tile, ____icon, warning, Aspects.Pattern.Rays);
         ____icon.AddChild(Paper.MakeClip(new Vector2(80f, -30f)));
     }
 

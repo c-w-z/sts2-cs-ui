@@ -74,12 +74,8 @@ internal static class TimelineAtlas
     {
         Color tint = Ink(__instance.era);
         ____icon.Modulate = new Color(Colors.White, 0f);
-        ____icon.Material = SmallCard.IconPrint(tint);
         ____icon.SelfModulate = Colors.White;
-        ColorRect tile = Aspects.MakeTile(48f);
-        tile.ShowBehindParent = true;
-        ____icon.AddChild(tile);
-        Aspects.Print(tile, ____icon, tint, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(____icon, 48f, tint, Aspects.Pattern.Circle, share: 1f);
         ____name.Modulate = Colors.White;
         ____name.SelfModulate = new Color(Colors.White, 0f);
         ____year.Modulate = new Color(Colors.White, 0f);

@@ -36,7 +36,10 @@ internal static class RunJournal
     private const float PortraitTile = 66f;
     private const float RelicTile = 58f;
     private const float PotionTile = 50f;
-    private const float RelicInset = 0.72f;
+    // The boxes of the icons, as parts of their tiles.
+    private const float PortraitShare = 0.698f;
+    private const float RelicShare = 0.745f;
+    private const float PotionShare = 0.864f;
     private const float CardSize = 40f;
 
     // The distance of two places in a row of the way, and from the name of the act to the middle of the first.
@@ -45,7 +48,6 @@ internal static class RunJournal
     private const float PlaceScale = 1.25f;
     private const float PlaceInset = 0.84f;
 
-    private static readonly Color GoldColor = new("e7ca20");
     private static readonly Color FloorColor = new("3fbfa6");
     private static readonly Color WayInk = new("18264a");
     private static readonly Color BossColor = new("d9689c");
@@ -58,7 +60,6 @@ internal static class RunJournal
     private static readonly Color Asleep = new(0.62f, 0.62f, 0.62f, 0.55f);
     private static readonly char[] ListEnd = [' ', ',', '，', '、', '،'];
     private static readonly Regex CountSpace = new(@"(?<=\d) (?=\S)");
-    private static readonly StringName TileName = "CsUiTile";
     private static readonly StringName SealName = "CsUiSeal";
     private static readonly Shader LedgerCard = Skin.LoadShader("ledger_card");
 
@@ -130,8 +131,9 @@ internal static class RunJournal
     {
         LicensedArt.Health.Cover(row.GetNode<TextureRect>("Hp/HpIcon"), NumberTile);
         LicensedArt.Time.Cover(row.GetNode<TextureRect>("TimeContainer/TimerIcon"), NumberTile);
-        PutOnTile(row.GetNode<TextureRect>("Gold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
-        PutOnTile(row.GetNode<TextureRect>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);
+        Coin.PutOnTile(row.GetNode<TextureRect>("Gold/GoldIcon"), NumberTile);
+        Aspects.PutOnTile(
+            row.GetNode<TextureRect>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon"), NumberTile, FloorColor, Aspects.Pattern.Plain);
         row.GetNode<CanvasItem>("%FloorNumLabel/../FloorIconPositioner/FloorInfoIcon/FloorInfoIcon2").Visible = false;
         foreach (string number in new[] { "%HpLabel", "%GoldLabel", "%FloorNumLabel", "%RunTimeLabel" })
         {
@@ -147,16 +149,6 @@ internal static class RunJournal
         Control potions = row.GetNode<Control>("%PotionContainer");
         potions.GetNode<CanvasItem>("PotionBg").SelfModulate = Colors.Transparent;
         potions.GetNode<CanvasItem>("PotionErrorBg").Visible = false;
-    }
-
-    private static void PutOnTile(TextureRect icon, Color color, Aspects.Pattern pattern)
-    {
-        ColorRect tile = RecordParts.MakeAspect(icon.Texture, NumberTile, color, pattern);
-        icon.SelfModulate = Colors.Transparent;
-        icon.AddChild(tile);
-        tile.SetAnchorsPreset(Control.LayoutPreset.Center);
-        tile.OffsetLeft = tile.OffsetTop = -NumberTile / 2f;
-        tile.OffsetRight = tile.OffsetBottom = NumberTile / 2f;
     }
 
     /// <summary>A note across the page of a run that this version of the game cannot read.</summary>
@@ -225,19 +217,10 @@ internal static class RunJournal
     [HarmonyPatch(typeof(NRunHistoryPlayerIcon), nameof(NRunHistoryPlayerIcon._Ready))]
     private static void BeforePlayer(NRunHistoryPlayerIcon __instance)
     {
+        // The row is higher than the portraits, which stay at its top like the number.
         TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
-        // Vanilla makes the icon as large as its texture, which has any size in mods.
-        icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
-        icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
-        ShaderMaterial print = SmallCard.IconPrint(MainColor.Neutral);
-        print.SetShaderParameter("inset", RelicInset);
-        print.SetShaderParameter("middle", icon.PivotOffset);
-        icon.Material = print;
-        ColorRect tile = Aspects.MakeTile(PortraitTile);
-        tile.Name = TileName;
-        tile.ShowBehindParent = true;
-        tile.Position = icon.PivotOffset - tile.Size / 2f;
-        icon.AddChild(tile);
+        icon.AnchorBottom = 0f;
+        icon.OffsetBottom = icon.PivotOffset.Y * 2f;
 
         // The number of the ascension on a black plate instead of a flame.
         CanvasItem flame = __instance.GetNode<CanvasItem>("%AscensionIconStandard");
@@ -257,7 +240,7 @@ internal static class RunJournal
     private static void AfterPlayer(NRunHistoryPlayerIcon __instance, RunHistoryPlayer player, TextureRect ____icon)
     {
         CharacterModel character = SaveUtil.CharacterOrDeprecated(player.Character);
-        Aspects.Print(____icon.GetNode<ColorRect>(new NodePath(TileName)), ____icon, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays);
+        Aspects.PutOnTile(____icon, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Aspects.Pattern.Rays, PortraitShare);
     }
 
     [HarmonyPostfix]
@@ -311,7 +294,8 @@ internal static class RunJournal
             return;
         }
         Color color = MainColor.Of(potion.Model.LargeImage);
-        PrintSmall(potion.Image, potion.Outline, potion.Size, PotionTile, color, Aspects.Pattern.Circle);
+        Aspects.PutOnTile(potion.Image, PotionTile, color, Aspects.Pattern.Circle, PotionShare);
+        PrintOutline(potion.Outline, potion.Image);
     }
 
     [HarmonyPostfix]
@@ -325,28 +309,18 @@ internal static class RunJournal
                 continue;
             }
             NRelic relic = holder.Relic;
-            PrintSmall(relic.Icon, relic.Outline, relic.Icon.CustomMinimumSize, RelicTile, MainColor.Of(relic.Model.BigIcon), Aspects.Pattern.Rays);
+            Aspects.PutOnTile(relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Aspects.Pattern.Rays, RelicShare);
+            PrintOutline(relic.Outline, relic.Icon);
         }
     }
 
-    /// <summary>Prints an icon of vanilla on a tile that moves with it.</summary>
-    private static void PrintSmall(
-        TextureRect icon, CanvasItem outline, Vector2 size, float tileSize, Color color, Aspects.Pattern pattern)
+    /// <summary>Printed like the icon, so that it shrinks with it.</summary>
+    private static void PrintOutline(TextureRect outline, TextureRect icon)
     {
-        ShaderMaterial print = SmallCard.IconPrint(color);
-        print.SetShaderParameter("inset", RelicInset);
-        print.SetShaderParameter("middle", size / 2f);
-        icon.Material = print;
-        // Printed like the icon, so that it shrinks with it.
-        outline.Material = print;
+        outline.StretchMode = icon.StretchMode;
+        outline.Material = icon.Material;
         outline.Modulate = Colors.White;
         outline.SelfModulate = Skin.Ink;
-        ColorRect tile = Aspects.MakeTile(tileSize);
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-        icon.MoveChild(tile, 0);
-        tile.Position = (size - tile.Size) / 2f;
-        Aspects.Print(tile, icon, color, pattern);
     }
 
     [HarmonyPostfix]

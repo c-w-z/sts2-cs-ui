@@ -121,13 +121,9 @@ internal static class CrystalSphere
         button.AddChild(tile);
         button.MoveChild(tile, image.GetIndex() + 1);
         TextureRect icon = button.GetNode<TextureRect>("SizeIcon");
-        icon.CustomMinimumSize = Vector2.Zero;
-        icon.Reparent(tile, keepGlobalTransform: false);
-        icon.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        icon.Size = tile.Size * IconShare;
-        icon.Position = tile.Size * (1f - IconShare) / 2f;
-        icon.Material = new ShaderMaterial { Shader = Skin.IconPrint };
-        Aspects.Print(tile, icon, DivinationColor, Aspects.Pattern.Plain);
+        icon.Material = SmallCard.IconPrint(DivinationColor);
+        Aspects.Seat(tile, icon, IconShare);
+        Aspects.Print(tile, DivinationColor, Aspects.Pattern.Plain);
         tile.AddChild(Paper.MakeClip(new Vector2(TileSize - 28f, -18f)));
 
         MegaLabel label = button.GetNode<MegaLabel>("%Label");

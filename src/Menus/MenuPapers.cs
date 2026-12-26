@@ -36,10 +36,9 @@ internal static class MenuGlyph
 [HarmonyPatch]
 internal static class MenuPapers
 {
-    private const string TileName = "CsUiAspect";
-    private const float IconScale = 0.74f;
+    private const float IconShare = 0.74f;
+    private const float ProfileTile = 48f;
     private static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
-    private static readonly Color GoldColor = new("e3bd1e");
     private static readonly Color Faint = new("7fa9ad");
     private static readonly Color Light = new("9fdfe2");
 
@@ -101,7 +100,7 @@ internal static class MenuPapers
     private static void AfterProfileIcon(TextureRect ____icon)
     {
         ____icon.Material = ProfileInk;
-        PrintTile(LayTile(____icon), Skin.Flat(MainColor.Of(____icon.Texture)), Aspects.Pattern.Rays);
+        Aspects.Print(Aspects.LayTile(____icon, ProfileTile), Skin.Flat(MainColor.Of(____icon.Texture)), Aspects.Pattern.Rays);
     }
 
     [HarmonyPrefix]
@@ -132,54 +131,14 @@ internal static class MenuPapers
         error.AddThemeColorOverride("default_color", Paper.Warning);
         TextureRect heart = __instance.GetNode<TextureRect>("%HealthLabel/../HeartIcon");
         LicensedArt.Health.Cover(heart, heart.CustomMinimumSize.X);
-        PutOnTile(__instance.GetNode<TextureRect>("%GoldIcon"), GoldColor, Aspects.Pattern.Rays);
+        TextureRect gold = __instance.GetNode<TextureRect>("%GoldIcon");
+        Coin.PutOnTile(gold, gold.CustomMinimumSize.X);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NContinueRunInfo), "ShowInfo")]
     private static void AfterRun(TextureRect ____charIcon) =>
-        PutOnTile(____charIcon, MainColor.Of(____charIcon.Texture), Aspects.Pattern.Plain);
-
-    /// <summary>Makes an icon the aspect on a tile of its size.</summary>
-    private static void PutOnTile(TextureRect icon, Color color, Aspects.Pattern pattern)
-    {
-        if (!icon.HasNode(TileName))
-        {
-            icon.Material = SmallCard.IconPrint(color);
-            icon.Resized += () => Inset(icon);
-            Inset(icon);
-        }
-        Aspects.Print(LayTile(icon), icon, color, pattern);
-    }
-
-    /// <summary>The tile behind an icon.</summary>
-    private static ColorRect LayTile(TextureRect icon)
-    {
-        if (icon.GetNodeOrNull<ColorRect>(TileName) is { } tile)
-        {
-            return tile;
-        }
-        tile = Aspects.MakeTile(0f);
-        tile.Name = TileName;
-        tile.ShowBehindParent = true;
-        icon.AddChild(tile);
-        tile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        return tile;
-    }
-
-    private static void PrintTile(ColorRect tile, Color color, Aspects.Pattern pattern)
-    {
-        ShaderMaterial material = (ShaderMaterial)tile.Material;
-        material.SetShaderParameter("flat_color", color);
-        material.SetShaderParameter("pattern", (int)pattern);
-    }
-
-    private static void Inset(TextureRect icon)
-    {
-        ShaderMaterial print = (ShaderMaterial)icon.Material;
-        print.SetShaderParameter("inset", IconScale);
-        print.SetShaderParameter("middle", icon.Size / 2f);
-    }
+        Aspects.PutOnTile(____charIcon, ____charIcon.CustomMinimumSize.X, MainColor.Of(____charIcon.Texture), Aspects.Pattern.Plain, IconShare);
 
     /// <summary>The notice of the early access becomes a letter.</summary>
     [HarmonyPrefix]

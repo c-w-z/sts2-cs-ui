@@ -57,8 +57,7 @@ internal static class PauseWindow
     {
         ColorRect tile = Aspects.MakeTile(TileSize);
         tile.Position = new Vector2(-16f, -14f);
-        ((ShaderMaterial)tile.Material).SetShaderParameter("flat_color", TileColor);
-        ((ShaderMaterial)tile.Material).SetShaderParameter("pattern", (int)Aspects.Pattern.Rays);
+        Aspects.Print(tile, TileColor, Aspects.Pattern.Rays);
         Vector2 bar = new(9f, 28f);
         foreach (float x in (float[])[-9f, 9f])
         {

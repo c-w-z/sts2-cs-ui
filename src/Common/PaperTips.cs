@@ -120,26 +120,14 @@ internal static class PaperTips
     private static void ClipIcon(ColorRect paper, HoverTip tip)
     {
         (Color? color, Aspects.Pattern pattern) = LooksOf(tip);
-        ColorRect tile = Aspects.MakeTile(TileSize);
+        ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, pattern, IconShare);
         tile.Position = TilePosition;
         tile.PivotOffset = tile.Size / 2f;
         tile.RotationDegrees = TileTilt;
-        TextureRect icon = new()
-        {
-            Texture = tip.Icon,
-            Material = new ShaderMaterial { Shader = Skin.IconPrint },
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile.Size * IconShare,
-            Position = tile.Size * (1f - IconShare) / 2f,
-        };
-        tile.AddChild(icon);
-        Aspects.Print(tile, icon, color ?? MainColor.Neutral, pattern);
         if (color == null)
         {
             // Printed in a color that does not belong to it, an icon is hard to recognize.
-            icon.Material = null;
+            tile.GetChild<TextureRect>(0).Material = null;
         }
         paper.AddChild(tile);
         ColorRect clip = Paper.MakeClip(ClipPosition);
@@ -159,15 +147,15 @@ internal static class PaperTips
             return IntentAspects.LooksOf(key[..key.IndexOf('.')].ToLowerInvariant());
         }
         Aspects.Pattern pattern = tip.IsDebuff ? Aspects.Pattern.ManyRays : Aspects.Pattern.Circle;
-        // Power icons are part of one large atlas, but their large version is not.
-        if (tip.Icon is AtlasTexture)
+        if (MainColor.OfLoose(tip.Icon) is { } color)
         {
-            PowerModel? power = tip.Id.StartsWith("LocString")
-                ? null
-                : ModelDb.GetByIdOrNull<PowerModel>(ModelId.Deserialize(tip.Id));
-            return (power == null ? null : MainColor.Of(power.BigIcon), pattern);
+            return (color, pattern);
         }
-        return (MainColor.Of(tip.Icon!), pattern);
+        // Power icons are part of one large atlas, but their large version is not.
+        PowerModel? power = tip.Id.StartsWith("LocString")
+            ? null
+            : ModelDb.GetByIdOrNull<PowerModel>(ModelId.Deserialize(tip.Id));
+        return (power == null ? null : MainColor.Of(power.BigIcon), pattern);
     }
 
     /// <summary>The summary of a visited place on the map.</summary>
