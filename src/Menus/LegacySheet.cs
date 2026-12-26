@@ -148,7 +148,7 @@ internal static class LegacySheet
         aspects.Size = new Vector2(TextWidth, AspectSize);
         Control health = aspects.GetNode<Control>("Hp");
         PrintAspect(health, HealthColor, Aspects.Pattern.Circle);
-        LicensedArt.CoverWithHealth(health.GetNode<TextureRect>("Icon"), AspectSize);
+        LicensedArt.Health.Cover(health.GetNode<TextureRect>("Icon"), AspectSize);
         PrintAspect(aspects.GetNode<Control>("Gold"), GoldColor, Aspects.Pattern.Rays);
 
         column.MinimumSizeChanged += Place;

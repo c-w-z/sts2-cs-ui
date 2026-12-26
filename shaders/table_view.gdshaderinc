@@ -134,6 +134,23 @@ float glyph_ink(sampler2D shape, vec2 n) {
 	return smoothstep(-aa, aa, d) * step(max(abs(n.x), abs(n.y)), 1.0);
 }
 
+// What is printed on the flat color of a tile: the ink of a glyph, or for the health a pale one between pale rings, on a
+// ground whose right half is a little darker.
+vec4 glyph_print(sampler2D shape, bool is_ringed, vec2 n) {
+	float drawn = glyph_ink(shape, n);
+	if (!is_ringed) {
+		return vec4(INK, drawn);
+	}
+	const vec3 PAPER = vec3(0.985, 0.965, 0.9);
+	const float FIRST = 0.753;
+	const float APART = 0.247;
+	float r = length(n);
+	float aa = max(fwidth(n.x), fwidth(n.y)) * 0.75;
+	float ring = r < FIRST - APART * 0.5 ? 1.0 : abs(mod(r - FIRST + APART * 0.5, APART) - APART * 0.5);
+	vec4 ground = mix(vec4(PAPER, 0.1), vec4(INK, 0.04), smoothstep(-aa, aa, n.x));
+	return mix(mix(ground, vec4(PAPER, 0.52), line(ring, 0.026, aa)), vec4(PAPER, 1.0), drawn);
+}
+
 // The point (x, depth) seen at a screen position on the plane that lies this far above the table.
 vec2 on_plane(vec2 at, float above) {
 	float depth = FOCAL * (CAMERA - above) / max(at.y - HORIZON, 1.0);

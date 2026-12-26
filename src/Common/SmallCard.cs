@@ -192,16 +192,26 @@ internal sealed class SmallCard
         Position = PrintMiddle - Vector2.One * size / 2f,
     };
 
-    /// <summary>A picture that fills the upper part of a card.</summary>
-    public static TextureRect MakePicture(Texture2D picture) => new()
+    /// <summary>A drawing that covers the whole print of a card, together with its pattern.</summary>
+    public static TextureRect MakePicture(Glyph drawing)
     {
-        Texture = picture,
-        TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
-        ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-        StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
-        MouseFilter = Control.MouseFilterEnum.Ignore,
-        Size = PrintMiddle * 2f,
-    };
+        TextureRect picture = new()
+        {
+            Texture = Skin.BlankSquare,
+            Material = drawing.MakeInk(PrintMiddle / Mathf.Max(PrintMiddle.X, PrintMiddle.Y)),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Size = PrintMiddle * 2f,
+        };
+        picture.AddChild(new ColorRect
+        {
+            Color = drawing.Color,
+            ShowBehindParent = true,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Size = picture.Size,
+        });
+        return picture;
+    }
 
     public bool IsShown
     {

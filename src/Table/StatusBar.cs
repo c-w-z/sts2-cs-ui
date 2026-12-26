@@ -67,7 +67,7 @@ internal static class StatusBar
         PrintNumber(__instance.GetNode<Label>("%HpLabel"));
         PrintNumber(__instance.GetNode<Label>("%GoldLabel"));
         PrintNumber(__instance.GetNode<Label>("%FloorNumLabel"));
-        LicensedArt.CoverWithHealth(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), TileSize);
+        LicensedArt.Health.Cover(__instance.GetNode<TextureRect>("%TopBarHp/HpIcon"), TileSize);
         PutOnTile(__instance.GetNode<TextureRect>("%TopBarGold/GoldIcon"), GoldColor, Aspects.Pattern.Rays);
         PutOnTile(__instance.GetNode<TextureRect>("%FloorIcon/FloorIconPositioner/FloorInfoIcon"), FloorColor, Aspects.Pattern.Plain);
 

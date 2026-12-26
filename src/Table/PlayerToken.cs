@@ -184,7 +184,7 @@ internal sealed class PlayerToken
         {
             TextureRect picture = SmallCard.MakePicture(LicensedArt.Health);
             Vector2 from = LastClick.Place ?? _view / 2f + _top + new Vector2(Aside, _drop);
-            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.HealthColor, healed, from));
+            _healing.Add(new FlyingCard(_holder, _font, picture, LicensedArt.Health.Color, healed, from));
         }
         else if (health < _health && health > 0)
         {

@@ -3,17 +3,26 @@ using Godot;
 
 namespace CsUi;
 
-/// <summary>A drawing for the tile of an aspect or a verb. The shape is a distance field, so it is sharp at any size.</summary>
-internal sealed record Glyph(Texture2D Shape, Color Color, Aspects.Pattern Pattern)
+/// <summary>
+/// A drawing for the tile of an aspect or a verb. The shape is a distance field, so it is sharp at any size. It is ink, or
+/// with <paramref name="IsRinged"/> pale and between pale rings.
+/// </summary>
+internal sealed record Glyph(Texture2D Shape, Color Color, Aspects.Pattern Pattern, bool IsRinged = false)
 {
     private static readonly StringName Parameter = "glyph";
+    private static readonly StringName Ringed = "is_ringed";
+    private static readonly StringName Seen = "seen";
     private static readonly Shader Ink = Skin.LoadShader("glyph_ink");
 
-    /// <summary>Only the ink, for a blank texture on a tile that has the color already.</summary>
-    public ShaderMaterial MakeInk()
+    /// <summary>
+    /// Only the drawing, for a blank texture on a tile that has the color already. A place that is not square sees a part.
+    /// </summary>
+    public ShaderMaterial MakeInk(Vector2? seen = null)
     {
         ShaderMaterial material = new() { Shader = Ink };
         material.SetShaderParameter(Parameter, Shape);
+        material.SetShaderParameter(Ringed, IsRinged);
+        material.SetShaderParameter(Seen, seen ?? Vector2.One);
         return material;
     }
 
@@ -24,6 +33,7 @@ internal sealed record Glyph(Texture2D Shape, Color Color, Aspects.Pattern Patte
         material.SetShaderParameter("flat_color", Color);
         material.SetShaderParameter("pattern", (int)Pattern);
         material.SetShaderParameter(Parameter, Shape);
+        material.SetShaderParameter(Ringed, IsRinged);
     }
 }
 
@@ -38,13 +48,8 @@ internal static class LicensedArt
     public static readonly Glyph Knock = new(Load("knock"), new Color("b54efc"), Aspects.Pattern.Circle);
     public static readonly Glyph Lantern = new(Load("lantern"), new Color("ffe300"), Aspects.Pattern.Rays);
     public static readonly Glyph Time = new(Load("time"), new Color("ff8e3e"), Aspects.Pattern.Rays);
-    public static readonly Texture2D Health = Load("health");
-    public static readonly Color HealthColor = new("dd2a4b");
+    public static readonly Glyph Health = new(Load("health"), new Color("dd2a4b"), Aspects.Pattern.Plain, IsRinged: true);
     public static readonly Texture2D Logo = Load("sixth_history");
-
-    /// <summary>Shows the picture of the health on a tile, in the place of an icon.</summary>
-    public static void CoverWithHealth(TextureRect icon, float size) =>
-        Aspects.CoverWithTile(icon, size).SetShaderParameter("picture", Health);
 
     public static ImageTexture Load(string name)
     {

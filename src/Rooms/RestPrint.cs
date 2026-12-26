@@ -6,12 +6,11 @@ namespace CsUi;
 /// <summary>
 /// What is drawn on the tile of an option of the rest site. Options of other mods show a print of their picture.
 /// </summary>
-internal readonly record struct RestPrint(Color Color, Texture2D Texture, ShaderMaterial? Material, float Part)
+internal readonly record struct RestPrint(Color Color, Texture2D Texture, ShaderMaterial Material, float Part)
 {
     // Drawings that leave room around them, in parts of the tile.
     private const float GlyphPart = 0.88f;
     private const float PaleInk = 0.35f;
-    private static readonly Color PalePicture = new(0.55f, 0.55f, 0.55f);
 
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName Saturation = "s";
@@ -19,10 +18,6 @@ internal readonly record struct RestPrint(Color Color, Texture2D Texture, Shader
 
     public static RestPrint Of(RestSiteOption option)
     {
-        if (option.OptionId == "MEND")
-        {
-            return new RestPrint(LicensedArt.HealthColor, LicensedArt.Health, null, 1f);
-        }
         if (PictureOf(option.OptionId) is { } picture)
         {
             return new RestPrint(picture.Color, Skin.BlankSquare, picture.MakeInk(), 1f);
@@ -45,11 +40,6 @@ internal readonly record struct RestPrint(Color Color, Texture2D Texture, Shader
         picture.Material = Material;
         picture.Size = Vector2.One * tile * Part;
         picture.Position = -picture.Size / 2f;
-        if (Material == null)
-        {
-            picture.SelfModulate = isPale ? PalePicture : Colors.White;
-            return;
-        }
         bool isInk = Material.Shader != Print;
         picture.SelfModulate = new Color(1f, 1f, 1f, isPale && isInk ? PaleInk : 1f);
         if (!isInk)
@@ -69,6 +59,7 @@ internal readonly record struct RestPrint(Color Color, Texture2D Texture, Shader
     private static Glyph? PictureOf(string option) => option switch
     {
         "HEAL" => LicensedArt.Dream,
+        "MEND" => LicensedArt.Health,
         "SMITH" => LicensedArt.Forge,
         "KINDLE" => LicensedArt.Lantern,
         _ => null,

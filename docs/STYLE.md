@@ -18,7 +18,7 @@
 | 纸 | 象牙白，边缘有磨损，黑色粗体标题，深青色正文 | `Paper`、`tip_paper.gdshader` |
 | 按钮 | 象牙白药丸形纸片，一圈古铜细线，悬停变青，外面有淡青色光晕 | `PaperButton`、`paper_button.gdshader` |
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
-| 小卡 | 上半纯色套印，下半纸面写名字，黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
+| 小卡 | 上半纯色套印，下半纸面写名字，长单词会缩小，缩到看不清才拆成两行（`SmallCard` 自己量，不用原版的自动缩字：它会藏掉最后一行）；黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
 | Verb 方块（平放） | 石质方块加深色圆盘，外圈是比例环；底部有一圈矮的垂直边，上面是平缓的斜面，然后是黑框和图案 | `StoneBlock` |
 | 石头 | 手绘的斑驳石面：受光面偏青，背光面偏深蓝，四角是圆的，斜面之间柔和过渡，没有转折线和黑色轮廓；每边最多两处又短又淡的缺口 | `rock`、`bevel`、`dents`（`table_view.gdshaderinc`） |
@@ -29,7 +29,7 @@
 | 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
 | 摊开的牌组 | 平放的小卡，悬停时拿起来；旁边留出档案纸的位置 | `CardSpread.Lay` |
 | 从几样里选一样，从很多牌里选 | 用原版的立牌布局，桌子和左侧小卡变暗 | `FarSide.Darken` |
-| 商品小卡 | 立着的小卡，长名字自动缩小 | `WareCard` |
+| 商品小卡 | 立着的小卡 | `WareCard` |
 | 窗口 | 近黑色面板，细青色边，标题淡青色，文字灰青色；角上挂一个性相方块，背景有淡淡的星盘 | `VerbWindow`、`verb_window.gdshader`；简单的面板用 `Backdrop.MakePanel` |
 | 控件 | 勾选框、滑块、滚动条、翻页器、下拉框，自动生效；黑色数值槽是 `PaperWidgets.Slot` | `PaperWidgets` |
 | 列表后面的窗口 | 深色窗口，标题栏放标签页 | `SettingsWindow.MakeWindow` |
@@ -106,7 +106,7 @@
   - `Records/`：时间线、解锁、结局、每日挑战等记录页面
 - 每个页面一个文件，它的 shader 用 `Skin.LoadShader("name")` 在自己的类里加载。文件名就是里面主要的类名；一个文件管几件不相关的事时就拆开
 - 图形由 `shaders/` 里的 shader 绘制，`Skin.BlankSquare` 之类的空白贴图只是载体
-- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线；健康用整张原画（`LicensedArt.Health`）。清单以授权网页底部的图库为准（`licensed/gallery.txt`），打包下载的 `licensed/set` 不全。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
+- Weather Factory 的 Sixth History Community Licence 列出的图片可以使用，也可以改编成适合的样子：放进 `art/`，由 `LicensedArt` 加载。小图标不直接使用，先描成距离场，不带原图的黑框和短线；健康是浅色的心，圆环和左右两半的明暗由 shader 画（`Glyph.IsRinged`）。清单以授权网页底部的图库为准（`licensed/gallery.txt`），打包下载的 `licensed/set` 不全。清单以外的图片一律不用。使用时必须保留主菜单上的 logo 和声明
 - 一个方法上叠多个 `[HarmonyPatch]` 时只有最后一个生效，要 patch 多个方法就用 `TargetMethods`
 - 原版很短的方法可能被内联，patch 不会执行；要在调用它的方法里处理
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失

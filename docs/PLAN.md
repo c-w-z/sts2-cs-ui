@@ -146,7 +146,7 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | --- | --- |
 | `kit/look.py`、`kit/pck.py` | 显示精简后的游戏代码和场景；列出和取出游戏文件 |
 | `kit/ColorsArea.cs` | 导出 `art/card_colors.txt`，游戏更新卡图后重新运行 |
-| `glyphs/trace.py`、`kit/runs/MapArt/chart2.py` | 把授权的小图标描成距离场；生成长地图 |
+| `glyphs/trace.py`、`glyphs/trace_health.py`、`kit/runs/MapArt/chart2.py` | 把授权的小图标描成距离场；生成长地图 |
 | `src/` | 反编译的游戏代码，不能放进仓库 |
 | `libs/` | `BaseLib` v3.4.10、`RitsuLib` 0.6.26 的源码 |
 | `mods_src/Eroder` | 反编译的侵蚀者 |
