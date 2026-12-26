@@ -8,13 +8,14 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
 namespace CsUi;
 
+/// <summary>The first one is the default. The settings show them in this order.</summary>
 internal enum CardStyle
 {
-    /// <summary>Paper cards whose picture is printed in one flat color.</summary>
-    Print,
-
     /// <summary>Paper cards with the picture in its own colors.</summary>
     Picture,
+
+    /// <summary>Paper cards whose picture is printed in one flat color.</summary>
+    Print,
 
     /// <summary>The cards of the game as they are.</summary>
     Vanilla,

@@ -12,7 +12,7 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// Paper cards: a flat color print on top, title and text in ink on paper below. The strip at the foot has the color of
+/// Paper cards: a picture on top, title and text in ink on paper below. The strip at the foot has the color of
 /// the character that the card belongs to, or of bone if it belongs to nobody, and the paper shows the rarity. Curses
 /// are printed on black paper. Cards that lie on the table are small and only show picture, title and
 /// cost. Ancient cards, and cards whose whole face another mod replaces, keep the vanilla layout, and so do all cards if

@@ -112,8 +112,8 @@ internal static class CardStyleRow
     // In the order of CardStyle.
     private static (string Title, string[] Options) Texts() => LocManager.Instance.Language switch
     {
-        "zhs" => ("卡牌样式", ["单色套印", "原画颜色", "原版卡面"]),
-        "zht" => ("卡牌樣式", ["單色套印", "原畫顏色", "原版卡面"]),
-        _ => ("Card Style", ["Print", "Full Color", "Vanilla"]),
+        "zhs" => ("卡牌样式", ["原画颜色", "单色套印", "原版卡面"]),
+        "zht" => ("卡牌樣式", ["原畫顏色", "單色套印", "原版卡面"]),
+        _ => ("Card Style", ["Full Color", "Print", "Vanilla"]),
     };
 }
