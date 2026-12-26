@@ -1,6 +1,8 @@
+using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 
 namespace CsUi;
@@ -28,6 +30,9 @@ internal static class SettingsWindow
     private static readonly Color Chosen = new("7fcfcf");
 
     private const float LeaderGap = 22f;
+    private const int RowMargin = 12;
+    private const float LitButton = 1.3f;
+    private static readonly StringName Printed = "csui_printed";
     private const float ScrollbarInset = 28f;
     private static readonly Color OtherInput = new(1f, 1f, 1f, 0.4f);
     private static readonly Vector2 PromptHalfSize = new(430f, 74f);
@@ -102,18 +107,61 @@ internal static class SettingsWindow
     {
         foreach (Node child in rows.GetChildren())
         {
-            switch (child)
+            PrintRow(child);
+        }
+        // Other mods add rows later, and may fill them afterwards.
+        rows.ChildEnteredTree += child => Callable.From(() =>
+        {
+            if (GodotObject.IsInstanceValid(child) && child.IsInsideTree() && !child.HasMeta(Printed))
             {
-                case ColorRect divider:
-                    divider.Color = Separator;
-                    break;
-                case Control row when row.IsClass("MarginContainer") && FindName(row) is { } name:
-                    PrintLight(name, Title);
-                    row.Draw += () => DrawLeader(row, name);
-                    name.Finished += row.QueueRedraw;
-                    name.ItemRectChanged += row.QueueRedraw;
-                    break;
+                PrintRow(child);
             }
+        }).CallDeferred();
+    }
+
+    private static void PrintRow(Node child)
+    {
+        child.SetMeta(Printed, true);
+        if (child is ColorRect divider)
+        {
+            divider.Color = Separator;
+        }
+        else if (child is Control row && row.IsClass("MarginContainer"))
+        {
+            if (FindName(row) is { } name)
+            {
+                PrintName(row, name);
+            }
+            else if (row.GetChildCount() == 1 && row.GetChild(0) is Control line && FindName(line) is { } nested)
+            {
+                PrintForeignRow(row, line, nested);
+            }
+        }
+    }
+
+    private static void PrintName(Control row, RichTextLabel name)
+    {
+        PrintLight(name, Title);
+        row.Draw += () => DrawLeader(row, name);
+        name.Finished += row.QueueRedraw;
+        name.ItemRectChanged += row.QueueRedraw;
+    }
+
+    /// <summary>
+    /// A row of a mod that does not copy one of vanilla: the name and a button share a container, and the button is not one
+    /// of the settings buttons.
+    /// </summary>
+    private static void PrintForeignRow(Control row, Control line, RichTextLabel name)
+    {
+        PrintName(line, name);
+        // Like the rows of vanilla.
+        row.AddThemeConstantOverride("margin_left", RowMargin);
+        row.AddThemeConstantOverride("margin_right", RowMargin);
+        foreach (NButton button in line.GetChildren().OfType<NButton>().Where(button => button is not NSettingsButton))
+        {
+            PrintButton(button);
+            button.Focused += _ => SetPillLight(button, LitButton);
+            button.Unfocused += _ => SetPillLight(button, 1f);
         }
     }
 
@@ -266,15 +314,17 @@ internal static class SettingsWindow
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NSettingsButton), "ConnectSignals")]
-    private static void BeforeButton(NSettingsButton __instance)
+    private static void BeforeButton(NSettingsButton __instance) => PrintButton(__instance);
+
+    private static void PrintButton(Control button)
     {
-        if (__instance.GetNodeOrNull<TextureRect>("Image") is not { } image)
+        if (button.GetNodeOrNull<TextureRect>("Image") is not { } image)
         {
             return;
         }
-        Rect2 pill = new Rect2(Vector2.Zero, __instance.CustomMinimumSize).GrowIndividual(-16f, -6f, -16f, -6f);
+        Rect2 pill = new Rect2(Vector2.Zero, button.CustomMinimumSize).GrowIndividual(-16f, -6f, -16f, -6f);
         PaperButton.Print(image, pill);
-        if ((__instance.GetNodeOrNull<Label>("Label") ?? __instance.GetNodeOrNull<Label>("ResetLabel")) is { } label)
+        if ((button.GetNodeOrNull<Label>("Label") ?? button.GetNodeOrNull<Label>("ResetLabel")) is { } label)
         {
             PaperButton.PrintLabel(label, pill.GrowIndividual(-18f, 0f, -18f, 0f));
         }
@@ -283,13 +333,13 @@ internal static class SettingsWindow
     // Vanilla only scales these buttons.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsButton), "OnFocus")]
-    private static void AfterButtonFocus(NSettingsButton __instance) => SetPillLight(__instance, 1.3f);
+    private static void AfterButtonFocus(NSettingsButton __instance) => SetPillLight(__instance, LitButton);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsButton), "OnUnfocus")]
     private static void AfterButtonUnfocus(NSettingsButton __instance) => SetPillLight(__instance, 1f);
 
-    private static void SetPillLight(NSettingsButton button, float light)
+    private static void SetPillLight(Control button, float light)
     {
         if (button.GetNodeOrNull<TextureRect>("Image")?.Material is ShaderMaterial pill)
         {
