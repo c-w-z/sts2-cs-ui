@@ -51,7 +51,7 @@
 | 手牌小卡上的类型图案，地图上的角色棋子（`MapPawn`） | 完成 |
 | 角色立绘站在底座上（`PlayerToken`）：看地图、在房间里时在左下，开战时滑到战斗位置（`PlayerEntrance`）；回血时健康小卡从刚才按下的东西里升起来，飞到角色头顶再落进去（`FlyingCard`）。多人联机时只有底座和头像，位置留给队友列表 | 完成 |
 | 每种能量一张印着数量的小卡；拖牌时窗口按费用展开格子，写着所需数量的小卡自动滑进去，取消就滑回来（`EnergyCards`） | 完成 |
-| `RitsuLib` 的自定义资源也做成能量小卡 | 待做 |
+| `RitsuLib` 的自定义资源也是能量小卡，排在能量和星星后面，一样滑进窗口付费；牌上的费用排在星星下面（`ModResources`） | 完成 |
 | 金币、药水、遗物的排版（`FarSide`、`CardRows`）：金币单独占第一列，三种小卡大小和间距相同，同列对齐；药水先换行，三排都放不下才叠放；遗物大小不变，放不下时叠放，再多就收成一摞（`RelicPile`） | 完成 |
 | 金币小卡的动画（`GoldCard`）：获得时从刚才按下的东西（`LastClick`）里升起来，一张张落到金币上；花掉时从金币飞进那件东西 | 完成 |
 | 右半边是这一局的档案（`CardSpread`、`Dossier`） | 完成 |
@@ -77,21 +77,19 @@
 
 ## 待做
 
-- `RitsuLib` 的自定义资源做成能量小卡，它们现在是 `RitsuLib` 自己的样子
 - 玩家自由摆放桌上的卡牌和底座
 - Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认
 
 ## 没有验证过
 
 - 真实连线的多人联机。只检查过放进假队友时的画面
-- 和玩家的全部 mod 一起玩完整的一局。只检查过休息处和一场战斗
-- 侵蚀者（Morimens）：第二能量用的是原版的星星计数器，应该和储君一样变成小卡，但没有载入这个 mod 检查过
-- 1920×1080 以外的分辨率
+- 带着玩家的全部 mod 由人玩完整的一局。`Whole_Run` 用调试命令走过每种房间，战斗是直接判胜的
+- 真实显示器上的其他分辨率。4:3、16:10、16:9 和 21:9 只在测试里改变窗口大小检查过所有页面；32:9 时游戏把画面限制在 2580×1080，两侧留黑
 
 ## 已知问题
 
-- 测试在退出进程的最后一步偶尔崩溃，发生在所有检查和存档之后，原因未明。很短的测试带 mod 和不带 mod 各跑 40 次都不崩，所以还不能确定是不是 mod 造成的。`kit/helpers.py` 会把当时的日志留成 `kit/runs/<名字>/crash_*.log`
-- 兼容检查里的“all patches applied”写死了旧数量，一定显示 FAIL
+- 测试直接退出引擎时，最后一步偶尔崩溃，发生在所有检查和存档之后，原因未明。`Whole_Run` 用游戏自己的退出流程，跑过的几次都没有崩溃。`kit/helpers.py` 会把当时的日志留成 `kit/runs/<名字>/crash_*.log`
+- `STS2_Things`（3747607944）载入第二幕音乐时偶尔让引擎崩溃，调用栈里没有这个 mod
 
 ## 协作方式
 
@@ -137,6 +135,9 @@ uv run regress.py --compat          # 编译一次，跑所有页面和卡面 mo
 | `Fixes` | `enc=KaiserCrabBoss part=crab` 帝王蟹战（`players=4`、`view=1680x1260`） |
 | `AncientsOnTable` | `room=Event`，`part=ancients`、`sphere`、`hands`、`pad`，`only=<类名>`、`relics=25`、`slots=4`、`view=1680x1260` |
 | `ModCompat` | 真实 mod 的兼容：`char=PwieCharacter part=summons mods=3747602295,3810224534,3827203819` 召唤物，`part=minions mods=3747602295,3747595039` MinionLib 的站位，`room=RestSite part=rest` 休息处，`part=tips` 很多很长的说明，`menu=1 part=select` 角色选择，`part=pets` 原版宠物 |
+| `Resources` | RitsuLib 的自定义资源：`char=HornetModCharacter part=silk card=HornetSilkBladeDash cost=4 mods=3747602295,3747589529`；`part=colors` 并排显示每个角色的角色颜色和能量颜色 |
+| `Whole_Run` | 带全部 mod 走完整一局：在它的文件夹里运行 `bash check.sh <角色>`，每个角色约 2 分钟 |
+| `Res_All` | 各种分辨率的所有页面：`menu=1`、`room=Unassigned part=rooms`、`enc=NibbitsNormal part=fight`、`part=rewards`、`enc=KaiserCrabBoss part=crab`，`view=1680x1260,1728x1080,2580x1080` 改画面大小 |
 | `FakeMerchant` | `room=Event event=FakeMerchant`，`part=shop`、`foul`、`pad`、`after`、`words` |
 | `Events` | `only=<类名,…>` 指定事件，`pages=1` 点进下一页，`lang=deu` 换语言，`relics=25`、`view=1680x1260` 检查拥挤和窄屏，`more=1` 扣血、牌组、地图和从事件开战 |
 | 其他 | 参数见 `kit/regress.py` |
