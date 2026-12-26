@@ -218,10 +218,9 @@ internal sealed class Dossier
         if (_state.Players.Count > 1)
         {
             _content.AddChild(MakePlayers(player));
-            Label name = MakeLabel(
+            _content.AddChild(Shorten(MakeLabel(
                 $"{PlatformUtil.GetPlayerName(_run.PlatformType, player.NetId)} · {player.Character.Title.GetFormattedText()}",
-                NameSize, Skin.Ink);
-            _content.AddChild(name);
+                NameSize, Skin.Ink)));
         }
         _content.AddChild(MakeNumbers(player));
         if (_state.Modifiers.Count > 0)
@@ -264,7 +263,7 @@ internal sealed class Dossier
         HBoxContainer row = new();
         row.AddThemeConstantOverride("separation", 10);
         TextureRect heart = new() { CustomMinimumSize = Vector2.One * NumberTile, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter };
-        LicensedArt.CoverWithHealth(heart, NumberTile);
+        LicensedArt.Health.Cover(heart, NumberTile);
         row.AddChild(heart);
         row.AddChild(MakeLabel($"{player.Creature.CurrentHp}/{player.Creature.MaxHp}", NumberSize, Skin.Ink));
         ColorRect gold = RecordParts.MakeAspect(
@@ -274,20 +273,37 @@ internal sealed class Dossier
         row.AddChild(new Control { CustomMinimumSize = new Vector2(6f, 0f) });
         row.AddChild(gold);
         row.AddChild(MakeLabel($"{player.Gold}", NumberSize, Skin.Ink));
-        row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill });
-        foreach (PotionModel potion in player.Potions)
+        row.AddChild(MakePotions(player));
+        return row;
+    }
+
+    /// <summary>All places for potions, also the empty ones. Many of them use more than one row.</summary>
+    private static Control MakePotions(Player player)
+    {
+        HFlowContainer places = new()
+        {
+            Alignment = FlowContainer.AlignmentMode.End,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+        };
+        places.AddThemeConstantOverride("h_separation", 4);
+        places.AddThemeConstantOverride("v_separation", 4);
+        foreach (PotionModel? potion in player.PotionSlots)
         {
             NPotionHolder holder = NPotionHolder.Create(isUsable: false);
-            row.AddChild(holder);
+            places.AddChild(holder);
             holder.Ready += () =>
             {
-                NPotion picture = NPotion.Create(potion)!;
-                holder.AddPotion(picture);
-                picture.Position = Vector2.Zero;
+                if (potion != null)
+                {
+                    NPotion picture = NPotion.Create(potion)!;
+                    holder.AddPotion(picture);
+                    picture.Position = Vector2.Zero;
+                }
                 RunJournal.PrintPotion(holder);
             };
         }
-        return row;
+        return places;
     }
 
     private void AddRelics(Player player)
