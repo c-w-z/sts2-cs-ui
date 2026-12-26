@@ -178,8 +178,8 @@ internal static class EnergyCards
 /// <summary>A small card with a kind of energy on it.</summary>
 internal sealed class EnergyFace
 {
-    // Matches OUTLINE in energy_icon.gdshader, which takes a part of it.
-    private const float IconSize = 76f;
+    // Inside of the first ring of the ground.
+    private const float IconSize = 54f;
     private const int AmountSize = 34;
 
     private static readonly Shader Look = Skin.LoadShader("energy_icon");
