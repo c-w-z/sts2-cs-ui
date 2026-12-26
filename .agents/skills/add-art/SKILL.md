@@ -5,7 +5,7 @@ description: Use when you add or replace a picture, an icon or a font of this mo
 
 # Add art
 
-Paths without a folder of this repo are in `D:/GitHub/sts2-cs-ui-work/`.
+Paths without a folder of this repo are in `D:/GitHub/sts2-modding/`.
 
 ## A picture or an icon
 

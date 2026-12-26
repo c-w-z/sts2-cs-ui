@@ -8,7 +8,7 @@ This file has only what always applies.
 
 - Change only how the game looks, never how it plays or what it saves. Clicks, controller focus, hotkeys, tips and multiplayer have to work as in the vanilla game. New gestures may only start actions that the game already has.
 - Of the art of Weather Factory, use only what the Sixth History Community Licence allows. The `add-art` skill tells how.
-- `../sts2-cs-ui-work` is a Git repo of its own, with the test kit. It also holds the decompiled game and the reference pictures, which Git ignores there. Never copy decompiled code into this repo.
+- `../sts2-modding` is a Git repo of its own, with the test kit. It also holds the decompiled game and the reference pictures, which Git ignores there. Never copy decompiled code into this repo.
 - Ask before a push or an upload.
 
 ## Code
@@ -36,5 +36,5 @@ Write each fact once, and only how things are now. Update `README.md` when somet
 ## Finish a change
 
 1. If it changes what the mod does or draws, check it with the `test-in-game` skill.
-2. Commit, also in `../sts2-cs-ui-work` if you changed something there.
+2. Commit, also in `../sts2-modding` if you changed something there.
 3. If the mod changed and `SlayTheSpire2.exe` does not run, install it with `dotnet build -c Release -t:Install`, so that the user can try it. If the game runs, tell the user instead.

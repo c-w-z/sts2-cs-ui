@@ -5,7 +5,7 @@ description: Use when the user asks to upload this mod to the Steam Workshop, to
 
 # Publish on the Workshop
 
-The material is in `D:/GitHub/sts2-cs-ui-work/workshop/CultistSimulatorUI/`. If the user only asked for a part of it, do only that step.
+The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the user only asked for a part of it, do only that step.
 
 1. Commit everything. Then run `uv run regress.py --compat` in `kit/`. Its exit code must be 0 (`test-in-game` skill).
 2. Fill `content/` with `dotnet build -c Release -t:Install -p:ModOutput=<path of content>`. It must have the DLL, `CsUi.json` and the licence of the font, and nothing else.

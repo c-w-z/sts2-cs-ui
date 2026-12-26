@@ -5,7 +5,7 @@ description: Use when a change to the code, shaders, art or fonts of this mod ha
 
 # Test in the game
 
-The kit in `D:/GitHub/sts2-cs-ui-work/kit` runs the real game code with its own saves, not those of the player. Run all commands there.
+The kit in `D:/GitHub/sts2-modding/kit` runs the real game code with its own saves, not those of the player. Run all commands there.
 
 ## Steps
 
