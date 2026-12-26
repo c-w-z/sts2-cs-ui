@@ -56,6 +56,13 @@ internal static class TableView
     /// <summary>The scale of something that lies on the table at a stage row.</summary>
     public static Vector2 Lying(float scale, float y) => new(scale, scale * FlatnessAt(y));
 
+    /// <summary>Lays a node down with its origin at a stage position. Only nodes that are no controls keep the shear.</summary>
+    public static Transform2D LyingAt(Vector2 at)
+    {
+        float flatness = FlatnessAt(at.Y);
+        return new Transform2D(Vector2.Right, new Vector2(ShearAt(at) * flatness, flatness), at);
+    }
+
     /// <summary>How far the sides of something on the table lean per pixel of height on the screen.</summary>
     public static float ShearAt(Vector2 at) => at.X / (at.Y - Horizon);
 

@@ -13,8 +13,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The rug of the merchant in Blitz as a table that is tipped up towards the player. Every ware lies on a place of its
-/// own, which stays empty after the ware is sold. Other merchants have a <see cref="ShopTable"/>.
+/// The rug of the merchant in Blitz as a table that is tipped up towards the player. Other merchants have a
+/// <see cref="ShopTable"/>.
 /// </summary>
 [HarmonyPatch]
 internal static class MerchantBoard
@@ -26,25 +26,12 @@ internal static class MerchantBoard
     private static readonly Vector2 HeaderAt = Board.Position + new Vector2(52f, 46f);
     private const float HeaderTile = 52f;
 
-    // Wares are placed in rows around the middle of the board. Everything in vanilla slots is drawn at SlotScale.
-    private const float WareScale = 1.1f;
-    private const float SlotScale = 0.65f * WareScale;
-    private const float RowMiddle = 960f - 118f;
-    private const float ColumnWidth = 255f;
-    private const float SmallColumnWidth = 146f;
-    private const float FirstRow = 272f;
-    private const float SecondRow = 668f;
-    private const float SmallRowHeight = 207f;
-
-    // The visible part of a card.
-    private static readonly Vector2 CardSize = new(268f, 414f);
     private static readonly Color Night = new("09161d");
     private static readonly Color HandColor = new("2f8f9c");
     public static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
     private static readonly Color TitleColor = new("9fdfe2");
 
     private static readonly Shader BoardShader = Skin.LoadShader("shop_board");
-    private static readonly ShaderMaterial PlaceMaterial = new() { Shader = Skin.LoadShader("card_place") };
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory._Ready))]
@@ -72,26 +59,6 @@ internal static class MerchantBoard
         rug.MoveChild(board, 0);
         MakeHeader(rug);
 
-        PlaceRow(rug.GetNodeOrNull<Control>("%CharacterCards"), new Vector2(RowMiddle, FirstRow), ColumnWidth, CardSize, 5);
-        PlaceRow(
-            rug.GetNodeOrNull<Control>("%ColorlessCards"),
-            new Vector2(RowMiddle - ColumnWidth * 1.5f, SecondRow),
-            ColumnWidth,
-            CardSize,
-            2);
-        Vector2 small = new(RowMiddle + 100f, SecondRow - 88f);
-        PlaceRow(rug.GetNodeOrNull<Control>("%Relics"), small, SmallColumnWidth, MerchantWares.SmallSize, 3);
-        small.Y += SmallRowHeight;
-        PlaceRow(rug.GetNodeOrNull<Control>("%Potions"), small, SmallColumnWidth, MerchantWares.SmallSize, 3);
-        if (rug.GetNodeOrNull<Control>("%Potions") is { } potions)
-        {
-            // The price of a relic that is held up covers the potion below it.
-            rug.MoveChild(potions, rug.GetNode("%Relics").GetIndex());
-        }
-        if (rug.GetNodeOrNull<Control>("%MerchantCardRemoval") is { } removal)
-        {
-            removal.Position = new Vector2(RowMiddle + 482f, SecondRow - 20f);
-        }
         if (rug.GetNodeOrNull<RichTextLabel>("%BlitzSelectionText") is { } remaining)
         {
             remaining.AddThemeColorOverride("default_color", TitleColor);
@@ -127,40 +94,6 @@ internal static class MerchantBoard
         rug.MoveChild(line, 1);
         Paper.PrintTitle(title, TitleColor);
         title.SetTextAutoSize(new LocString("static_hover_tips", "ROOM_MERCHANT.title").GetFormattedText());
-    }
-
-    /// <summary>Lays the slots of a container in a row. More slots than usual share the same width.</summary>
-    private static void PlaceRow(Control? row, Vector2 middle, float columnWidth, Vector2 placeSize, int usualCount)
-    {
-        if (row == null)
-        {
-            return;
-        }
-        row.Position = middle;
-        row.Scale = Vector2.One * WareScale;
-        int count = row.GetChildCount();
-        float step = columnWidth * Mathf.Min(1f, usualCount / (float)Mathf.Max(count, 1)) / WareScale;
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 at = new((i - (count - 1) / 2f) * step, 0f);
-            row.GetChild<Control>(i).Position = at;
-            MarkPlace(row, at, placeSize);
-        }
-    }
-
-    // Behind the row, because vanilla finds the slots by their index.
-    private static void MarkPlace(Control row, Vector2 middle, Vector2 size)
-    {
-        size *= SlotScale / WareScale;
-        row.AddChild(new ColorRect
-        {
-            Name = "CsUiPlace",
-            Material = PlaceMaterial,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            ShowBehindParent = true,
-            Position = middle - size / 2f,
-            Size = size,
-        });
     }
 
     /// <summary>The painted shop recedes behind the merchant and the characters.</summary>

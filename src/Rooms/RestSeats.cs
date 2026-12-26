@@ -23,9 +23,6 @@ internal static class RestSeats
     private const float Row = -300f;
     private const float Pitch = 250f;
 
-    // Matches the base of the player that lies on the table between fights.
-    private static readonly Vector2 OwnPlace = new(-738f, 262f);
-
     private static readonly ConditionalWeakTable<NRestSiteCharacter, RestSeat> Seats = new();
 
     public static List<RestSeat> Take(NRestSiteRoom room)
@@ -35,9 +32,10 @@ internal static class RestSeats
         int index = 0;
         foreach (NRestSiteCharacter character in room.Characters)
         {
-            bool isMe = LocalContext.IsMe(character.Player);
-            Vector2 place = isMe ? OwnPlace : new Vector2((index++ - (others - 1) / 2f) * Pitch, Row);
-            RestSeat seat = new(character, place, isMe);
+            Vector2? place = LocalContext.IsMe(character.Player)
+                ? null
+                : new Vector2((index++ - (others - 1) / 2f) * Pitch, Row);
+            RestSeat seat = new(character, place);
             seats.Add(seat);
             Seats.Add(character, seat);
         }
@@ -97,32 +95,27 @@ internal static class RestSeats
 internal sealed class RestSeat
 {
     private const float Radius = 66f;
-    private const float PictureSize = 76f;
+    private const float PicturePart = 1.346f;
     private const float TileSize = 54f;
     // Of the picture on the tile, inside of its frame.
     private const float TilePart = 0.83f;
     private static readonly Vector2 TileOffset = new(44f, 28f);
     private static readonly Vector2 OwnTileOffset = new(122f, 16f);
     private static readonly Vector2 NameSize = new(220f, 26f);
+    private const float NameGap = 2f;
 
-    private const float RingTime = 0.45f;
     // A pointer that crosses the gap between two options does not make the tile flicker.
     private const float Patience = 0.5f;
     private const float FadeTime = 0.2f;
 
     private static readonly Color NameColor = new("8fbcc4");
     private static readonly StringName FlatColor = "flat_color";
-    private static readonly StringName Lit = "lit";
-    private static readonly NodePath Ring = "shader_parameter/health";
 
     private readonly Control _container;
     private readonly Control _things;
     private readonly Control _hitbox;
-    private readonly Vector2 _place;
-    private readonly Vector2 _tileOffset;
-    private readonly StoneBlock? _block;
-    private readonly Node2D? _top;
-    private readonly Label? _name;
+    private readonly Vector2? _place;
+    private readonly LyingVerb? _verb;
     private readonly Node2D _mark = new() { Name = "CsUiChoice", Modulate = Colors.Transparent };
     private readonly ColorRect _tile = Aspects.MakeTile(TileSize);
     private readonly TextureRect _picture = RestPrint.MakePicture();
@@ -130,11 +123,11 @@ internal sealed class RestSeat
     private bool _hasChosen;
     private Tween? _fade;
 
-    public RestSeat(NRestSiteCharacter character, Vector2 place, bool isMe)
+    /// <summary>Without a place, it is the own player, whose block is the <see cref="PlayerToken"/>.</summary>
+    public RestSeat(NRestSiteCharacter character, Vector2? place)
     {
         _container = character.GetParent<Control>();
         _place = place;
-        _tileOffset = isMe ? OwnTileOffset : TileOffset;
         _things = character.GetNode<Control>("ControlRoot");
         // RitsuLib puts the painting of a character next to its hitbox.
         foreach (CanvasItem part in character.GetChildren().Concat(_things.GetChildren()).OfType<CanvasItem>())
@@ -148,24 +141,11 @@ internal sealed class RestSeat
         _hitbox = character.Hitbox;
         _hitbox.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
 
-        if (!isMe)
+        if (place != null)
         {
-            _block = new StoneBlock("CsUiSeat", Skin.Flat(character.Player.Character.NameColor));
-            _block.Material.SetShaderParameter("health", Vector4.Zero);
-            _block.Material.SetShaderParameter("health_color", new Color("b8f5fa"));
-            _things.AddChild(_block.Node);
-            _top = new Node2D();
-            _things.AddChild(_top);
-            _top.AddChild(new TextureRect
-            {
-                Texture = character.Player.Character.IconTexture,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                Size = Vector2.One * PictureSize,
-                Position = -Vector2.One * PictureSize / 2f,
-            });
-            _name = new Label
+            _verb = new LyingVerb(_things, "CsUiSeat", Skin.Flat(character.Player.Character.NameColor));
+            _verb.Print(character.Player.Character.IconTexture, PicturePart);
+            Label name = new()
             {
                 Text = PlatformUtil.GetPlayerName(RunManager.Instance.NetService.Platform, character.Player.NetId),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -174,10 +154,11 @@ internal sealed class RestSeat
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Size = NameSize,
             };
-            _name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
-            _name.AddThemeFontSizeOverride("font_size", 18);
-            _things.AddChild(_name);
-            Paper.PrintTitle(_name, NameColor);
+            name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
+            name.AddThemeFontSizeOverride("font_size", 18);
+            _things.AddChild(name);
+            Paper.PrintTitle(name, NameColor);
+            _verb.Hang(name, NameGap);
         }
 
         _things.AddChild(_mark);
@@ -189,29 +170,27 @@ internal sealed class RestSeat
     /// <summary>The middle of the screen is at this point of the parent of the characters.</summary>
     public void Place(Vector2 middle)
     {
-        Vector2 stage = _place + new Vector2(TableView.PanAt(_place.Y), 0f);
+        Vector2 stage = _place ?? PlayerToken.AtWidth(middle.X * 2f);
+        stage.X += TableView.PanAt(stage.Y);
         _container.Position = stage + middle;
-        LieOn(_mark, stage + _tileOffset, stage);
-        if (_block == null)
+        _mark.Transform = TableView.LyingAt(stage + (_verb == null ? OwnTileOffset : TileOffset)).Translated(-stage);
+        if (_verb == null)
         {
             _hitbox.Size = Vector2.Zero;
             return;
         }
-        Rect2 disc = _block.Place(stage, Radius, stage);
-        LieOn(_top!, stage, stage);
+        Rect2 disc = _verb.Place(stage, Radius, stage);
         _hitbox.Position = disc.Position - stage;
         _hitbox.Size = disc.Size;
-        _name!.Position = _block.Front - stage + new Vector2(-NameSize.X / 2f, 2f);
     }
 
-    private static void LieOn(Node2D thing, Vector2 at, Vector2 parent)
+    public void SetLit(bool isLit)
     {
-        Vector2 scale = TableView.Lying(1f, at.Y);
-        thing.Transform = new Transform2D(
-            new Vector2(scale.X, 0f), new Vector2(TableView.ShearAt(at) * scale.Y, scale.Y), at - parent);
+        if (_verb != null)
+        {
+            _verb.Light = isLit ? 1f : 0f;
+        }
     }
-
-    public void SetLit(bool isLit) => _block?.Material.SetShaderParameter(Lit, isLit ? 1f : 0f);
 
     public void ShowThought(RestSiteOption? option)
     {
@@ -225,7 +204,7 @@ internal sealed class RestSeat
     {
         _hasChosen = true;
         Show(option);
-        _block?.Node.CreateTween().TweenProperty(_block.Material, Ring, new Vector4(1f, 1f, 0f, 1f), RingTime);
+        _verb?.CloseRing(true);
     }
 
     private void Show(RestSiteOption? option)

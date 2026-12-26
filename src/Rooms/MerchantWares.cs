@@ -2,11 +2,8 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
-using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
-using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
@@ -15,8 +12,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The merchant's wares: relics and potions are small cards, the removal of a card is a verb, and every price is a coin
-/// aspect on a black plate. Reduced prices are written on a slip of paper.
+/// The merchant's wares: relics and potions are small cards, the removal of a card is a <see cref="RemovalVerb"/>, and
+/// every price is a coin aspect on a black plate. Reduced prices are written on a slip of paper.
 /// </summary>
 [HarmonyPatch]
 internal static class MerchantWares
@@ -25,7 +22,6 @@ internal static class MerchantWares
     private const float SmallScale = 1.54f;
     public static readonly Vector2 SmallSize = SmallCard.Size * SmallScale;
 
-    private const string UsedName = "CsUiUsed";
     private const string PlateName = "CsUiPlate";
     private const string PriceName = "Cost";
     private const string RowName = "CsUiRow";
@@ -35,23 +31,12 @@ internal static class MerchantWares
     private const float PlateHeight = 60f;
     private const float PlatePadding = 13f;
     private const float PriceGap = 9f;
-    private const float PriceMargin = 12f;
-    private const float SmallPriceMargin = 7f;
     private const int PriceSize = 40;
-    private const float CardHeight = 422f;
-
-    private const float VerbWidth = 225f;
-    private const float VerbTitleWidth = 330f;
-    private const float VerbTitleHeight = 44f;
-    private const float RingDelay = 0.4f;
-    private const float RingTime = 0.6f;
 
     // The main color of the coin, which is part of an atlas.
     public static readonly Color CoinColor = new("e2cb1c");
     private static readonly Color CoinTooFew = new("77776f");
     private static readonly Color PriceTooHigh = new("f2606a");
-    private static readonly Color RemovalColor = new("f2606a");
-    private static readonly Color TitleColor = new("9fdfe2");
 
     /// <summary>The coin of the vanilla prices, to print onto a tile.</summary>
     public static TextureRect MakeCoin(float tileSize)
@@ -78,12 +63,12 @@ internal static class MerchantWares
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMerchantSlot), "ConnectSignals")]
-    private static void AfterConnect(NMerchantSlot __instance, NClickableControl ____hitbox, MegaLabel ____costLabel)
+    private static void AfterConnect(NMerchantSlot __instance, MegaLabel ____costLabel)
     {
         switch (__instance)
         {
             case NMerchantCard:
-                PreparePrice(__instance, ____costLabel, CardHeight / 2f + PriceMargin);
+                PreparePrice(__instance, ____costLabel);
                 MarkSale(__instance.GetNode<Sprite2D>("%SaleVisual"), ____costLabel);
                 break;
             case NMerchantRelic:
@@ -93,7 +78,7 @@ internal static class MerchantWares
                 PrepareSmall(__instance.GetNode<Control>("%PotionHolder"), ____costLabel, __instance);
                 break;
             case NMerchantCardRemoval:
-                PrepareRemoval(__instance, ____hitbox, ____costLabel);
+                PreparePrice(__instance, ____costLabel);
                 break;
         }
     }
@@ -105,44 +90,7 @@ internal static class MerchantWares
         holder.Size = Vector2.Zero;
         holder.Position = Vector2.Zero;
         holder.Scale = Vector2.One;
-        PreparePrice(slot, price, SmallSize.Y / 2f + SmallPriceMargin);
-    }
-
-    private static void PrepareRemoval(NMerchantSlot slot, Control hitbox, MegaLabel price)
-    {
-        if (ShopTable.IsOnTable(slot))
-        {
-            PreparePrice(slot, price, 0f);
-            return;
-        }
-        Sprite2D vanilla = slot.GetNode<Sprite2D>("%Visual");
-        vanilla.SelfModulate = Colors.Transparent;
-        vanilla.GetNode<CanvasItem>("%Visual2").Visible = false;
-        ColorRect verb = VerbFront.Make(Vector2.Zero, VerbWidth / vanilla.Scale.X, RemovalColor);
-        VerbFront.AddIcon(verb, Skin.BlankSquare, VerbGlyph.Make(VerbGlyph.Kind.TornCard));
-        vanilla.AddChild(verb);
-
-        float discBottom = VerbWidth * VerbFront.Extent / 2f;
-        MegaLabel title = new()
-        {
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = new Vector2(-VerbTitleWidth / 2f, discBottom - 4f),
-            Size = new Vector2(VerbTitleWidth, VerbTitleHeight),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MaxFontSize = 34,
-            MinFontSize = 20,
-        };
-        title.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
-        slot.AddChild(title);
-        Paper.PrintTitle(title, TitleColor);
-        title.SetTextAutoSize(new LocString("merchant_room", "MERCHANT.cardRemovalService.title").GetFormattedText());
-        PreparePrice(slot, price, discBottom + VerbTitleHeight + 6f);
-
-        Vector2 size = Vector2.One * VerbWidth;
-        hitbox.PivotOffset = Vector2.Zero;
-        hitbox.Position = -size / 2f;
-        hitbox.Size = size with { Y = size.Y + discBottom - size.Y / 2f + VerbTitleHeight };
+        PreparePrice(slot, price);
     }
 
     /// <summary>The coin and the number of a price with what is behind them. The origin is the middle of its upper edge.</summary>
@@ -160,12 +108,12 @@ internal static class MerchantWares
         return holder is { } node && node.GetChildCount() > 0 ? WareCard.In(node.GetChild(0)) : null;
     }
 
-    private static void PreparePrice(NMerchantSlot slot, MegaLabel price, float top)
+    private static void PreparePrice(NMerchantSlot slot, MegaLabel price)
     {
         // The group takes the name of the row, which vanilla looks for to hide the price.
         HBoxContainer row = slot.GetNode<HBoxContainer>(PriceName);
         row.Name = RowName;
-        Control group = new() { Name = PriceName, MouseFilter = Control.MouseFilterEnum.Ignore, Position = new Vector2(0f, top) };
+        Control group = new() { Name = PriceName, MouseFilter = Control.MouseFilterEnum.Ignore };
         slot.AddChild(group);
         row.Reparent(group, keepGlobalTransform: false);
         row.AddThemeConstantOverride("separation", (int)PriceGap);
@@ -261,8 +209,7 @@ internal static class MerchantWares
         NMerchantRelic __instance,
         MegaLabel ____costLabel,
         MerchantRelicEntry ____relicEntry,
-        NRelic? ____relicNode,
-        NClickableControl ____hitbox)
+        NRelic? ____relicNode)
     {
         if (____relicEntry.Model is not { } model || ____relicNode == null)
         {
@@ -279,7 +226,6 @@ internal static class MerchantWares
                 model.Title.GetFormattedText(),
                 SmallCard.Pattern.Rings);
         }
-        FitHitbox(____hitbox);
     }
 
     [HarmonyPostfix]
@@ -288,8 +234,7 @@ internal static class MerchantWares
         NMerchantPotion __instance,
         MegaLabel ____costLabel,
         MerchantPotionEntry ____potionEntry,
-        NPotion? ____potionNode,
-        NClickableControl ____hitbox)
+        NPotion? ____potionNode)
     {
         if (____potionEntry.Model is not { } model || ____potionNode == null)
         {
@@ -308,7 +253,6 @@ internal static class MerchantWares
                 model.Title.GetFormattedText(),
                 SmallCard.Pattern.Bands);
         }
-        FitHitbox(____hitbox);
     }
 
     [HarmonyPostfix]
@@ -322,14 +266,6 @@ internal static class MerchantWares
         Control card = WareCard.Make(ware, icon, title, pattern);
         card.Position = -SmallCard.Size / 2f;
         card.Scale = Vector2.One * SmallScale;
-    }
-
-    private static void FitHitbox(Control hitbox)
-    {
-        hitbox.PivotOffset = Vector2.Zero;
-        hitbox.Scale = Vector2.One;
-        hitbox.Position = -SmallSize / 2f;
-        hitbox.Size = SmallSize;
     }
 
     [HarmonyPrefix]
@@ -361,29 +297,13 @@ internal static class MerchantWares
     private static void AfterUpdateRemoval(
         NMerchantCardRemoval __instance,
         MegaLabel ____costLabel,
-        MerchantCardRemovalEntry ____removalEntry,
-        Sprite2D ____removalVisual)
+        MerchantCardRemovalEntry ____removalEntry)
     {
         ShowPrice(__instance, ____costLabel, ____removalEntry.EnoughGold);
-        if (!____removalEntry.Used || __instance.HasMeta(UsedName))
+        if (____removalEntry.Used)
         {
-            return;
+            ShopTable.VerbOf(__instance)?.Use();
         }
-        // The ring closes around the verb once, then its stone goes dark.
-        __instance.SetMeta(UsedName, true);
-        if (ShopTable.VerbOf(__instance) is { } block)
-        {
-            block.Use();
-            return;
-        }
-        ColorRect verb = ____removalVisual.GetNode<ColorRect>("CsUiVerb");
-        VerbFront.SetLit(verb, false);
-        Tween tween = verb.CreateTween();
-        // The screen where the card was chosen still covers the shop.
-        tween.TweenInterval(RingDelay);
-        tween.TweenProperty(verb.Material, VerbFront.Ring, 1f, RingTime);
-        tween.TweenCallback(Callable.From(() => VerbFront.SetSpent(verb, true)));
-        tween.TweenProperty(verb.Material, VerbFront.Ring, 0f, RingTime);
     }
 
     [HarmonyPostfix]
@@ -412,15 +332,7 @@ internal static class MerchantWares
                 }
                 break;
             case NMerchantCardRemoval removal:
-                bool isLit = isHeld && removal.Entry.IsStocked;
-                if (ShopTable.VerbOf(removal) is { } verb)
-                {
-                    verb.SetLit(isLit);
-                }
-                else
-                {
-                    VerbFront.SetLit(removal.GetNode<ColorRect>("%Visual/CsUiVerb"), isLit);
-                }
+                ShopTable.VerbOf(removal)?.SetLit(isHeld && removal.Entry.IsStocked);
                 break;
         }
     }

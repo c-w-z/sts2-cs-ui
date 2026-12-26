@@ -17,12 +17,7 @@ internal sealed class TreasureVerb
     public static readonly Vector2 Place = new(0f, -92f);
 
     private const float Radius = 148f;
-
-    // How wide the tile of the block looks, in radii of its disc.
-    private const float TilePart = 0.855f;
-    private const float RingTime = 0.45f;
     private const float FadeTime = 0.3f;
-    private const float SpentIcon = 0.35f;
 
     // The slow glow, which stops while the verb is pointed at.
     private const float FaintLight = 0.08f;
@@ -33,19 +28,10 @@ internal sealed class TreasureVerb
     private static readonly Vector2 NameSize = new(420f, 38f);
     private static readonly Vector2 HotkeyGap = new(-34f, -52f);
 
-    private static readonly Color Spent = new("3b4a4d");
-    private static readonly Color NameColor = new("9fdfe2");
-    private static readonly StringName FlatColor = "flat_color";
-    private static readonly StringName Health = "health";
-    private static readonly StringName Lit = "lit";
-    private static readonly NodePath Ring = "shader_parameter/health";
     private static readonly ConditionalWeakTable<NTreasureButton, TreasureVerb> Verbs = new();
 
     private readonly NTreasureButton _button;
-    private readonly StoneBlock _block = new("CsUiVerb", LicensedArt.Knock.Color);
-    // Unlike a control, this keeps a shear.
-    private readonly Node2D _top = new() { Name = "CsUiTop" };
-    private readonly TextureRect _key;
+    private readonly LyingVerb _verb;
     private readonly MegaLabel _name;
     private Tween? _breath;
     private bool _isUsed;
@@ -55,39 +41,9 @@ internal sealed class TreasureVerb
         _button = button;
         button.GetNode<CanvasItem>("%ChestVisual").Visible = false;
         button.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        _block.Material.SetShaderParameter(Health, Vector4.Zero);
-        _block.Material.SetShaderParameter("health_color", new Color("b8f5fa"));
-        _block.Material.SetShaderParameter("circled", 1f);
-        button.AddChild(_block.Node);
-        button.MoveChild(_block.Node, 0);
-        button.AddChild(_top);
-        button.MoveChild(_top, 1);
-
-        Vector2 tile = Vector2.One * Radius * TilePart;
-        _key = new TextureRect
-        {
-            Texture = Skin.BlankSquare,
-            Material = LicensedArt.Knock.MakeInk(),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = tile,
-            Position = -tile / 2f,
-        };
-        _top.AddChild(_key);
-
-        _name = new MegaLabel
-        {
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = NameSize,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MaxFontSize = 28,
-            MinFontSize = 16,
-        };
-        _name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
-        button.AddChild(_name);
-        Paper.PrintTitle(_name, NameColor);
-        _name.SetTextAutoSize(new LocString("map", "LEGEND_TREASURE.title").GetFormattedText());
+        _verb = new LyingVerb(button, "CsUiVerb", LicensedArt.Knock.Color) { IsCircled = true };
+        _verb.Print(LicensedArt.Knock.MakeInk(), 1f);
+        _name = _verb.AddName(new LocString("map", "LEGEND_TREASURE.title").GetFormattedText(), NameSize, NameGap, 27, 16);
 
         button.Released += _ => Use();
         Verbs.Add(button, this);
@@ -101,15 +57,10 @@ internal sealed class TreasureVerb
     public void LieDown(Vector2 screenMiddle)
     {
         Vector2 stage = Place + new Vector2(TableView.PanAt(Place.Y), 0f);
-        Rect2 disc = _block.Place(stage, Radius, Vector2.Zero);
-        _block.Node.Position -= disc.Position;
+        Rect2 disc = _verb.Place(stage, Radius);
         _button.Position = disc.Position + screenMiddle;
         _button.Size = disc.Size + new Vector2(0f, NameGap + NameSize.Y);
         _button.PivotOffset = disc.Size / 2f;
-        Vector2 scale = TableView.Lying(1f, stage.Y);
-        _top.Transform = new Transform2D(
-            new Vector2(scale.X, 0f), new Vector2(TableView.ShearAt(stage) * scale.Y, scale.Y), stage - disc.Position);
-        _name.Position = _block.Front - disc.Position + new Vector2(-NameSize.X / 2f, NameGap);
         _button.GetNode<Control>("%HotkeyIcon").Position = disc.Size + HotkeyGap;
     }
 
@@ -118,7 +69,7 @@ internal sealed class TreasureVerb
         _breath?.Kill();
         if (isLit || _isUsed)
         {
-            SetLight(isLit ? 1f : 0f);
+            _verb.Light = isLit ? 1f : 0f;
         }
         else
         {
@@ -129,9 +80,8 @@ internal sealed class TreasureVerb
     /// <summary>Shows that there is nothing left to open.</summary>
     public void Close()
     {
-        _block.Material.SetShaderParameter(FlatColor, Spent);
-        _key.SelfModulate = new Color(1f, 1f, 1f, SpentIcon);
-        _block.Node.CreateTween().TweenProperty(_block.Material, Ring, Vector4.Zero, RingTime);
+        _verb.Spend();
+        _verb.CloseRing(false);
     }
 
     private void Use()
@@ -139,19 +89,18 @@ internal sealed class TreasureVerb
         _isUsed = true;
         SetLit(false);
         _name.CreateTween().TweenProperty(_name, "modulate:a", 0f, FadeTime);
-        _block.Node.CreateTween().TweenProperty(_block.Material, Ring, new Vector4(1f, 1f, 0f, 1f), RingTime);
+        _verb.CloseRing(true);
     }
 
     private void Breathe()
     {
-        SetLight(FaintLight);
-        _breath = _block.Node.CreateTween().SetLoops();
+        _verb.Light = FaintLight;
+        Callable glow = Callable.From<float>(light => _verb.Light = light);
+        _breath = _button.CreateTween().SetLoops();
         _breath.SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
-        _breath.TweenMethod(Callable.From<float>(SetLight), FaintLight, StrongLight, BreathTime);
-        _breath.TweenMethod(Callable.From<float>(SetLight), StrongLight, FaintLight, BreathTime);
+        _breath.TweenMethod(glow, FaintLight, StrongLight, BreathTime);
+        _breath.TweenMethod(glow, StrongLight, FaintLight, BreathTime);
     }
-
-    private void SetLight(float light) => _block.Material.SetShaderParameter(Lit, light);
 }
 
 [HarmonyPatch(typeof(NTreasureButton))]

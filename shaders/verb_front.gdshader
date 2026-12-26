@@ -5,12 +5,8 @@ shader_type canvas_item;
 // A verb that faces the player: a square stone block with a gently sloped border around a black-framed tile, on a dark disc.
 // One unit is half the width of the stone. Matches VerbFront.
 uniform vec4 flat_color : source_color = vec4(0.95, 0.35, 0.38, 1.0);
-// The part of the disc's rim that glows, clockwise from the top.
-uniform float ring = 0.0;
 // 1.0 while the verb is hovered.
 uniform float lit = 0.0;
-// 1.0 when the verb can not be used.
-uniform float spent = 0.0;
 
 const float HALF = 1.5;
 const float RADIUS = 1.36;
@@ -29,10 +25,6 @@ void fragment() {
 	vec4 result = vec4(0.0);
 
 	over(result, INK, 0.34 * fill(r - RADIUS, aa));
-	float turn = fract(atan(p.x, -p.y) / TAU + 1.0);
-	float glowing = step(turn, ring) * step(0.001, ring);
-	over(result, GLOW, 0.3 * glowing * (1.0 - smoothstep(0.0, 0.09, abs(r - RADIUS))));
-	over(result, GLOW, glowing * line(r - RADIUS, 0.024, aa));
 
 	float edge = box(p, vec2(1.0), 0.07);
 	// Its foot shows below it.
@@ -50,11 +42,9 @@ void fragment() {
 	border = mix(border, border * 0.45, 0.8 * dents(p, climb, aa));
 	color = mix(color, border, fill(edge, aa * 1.4));
 	color = mix(color, rock(0.3, at) * 0.62, fill(box(p, vec2(SHOULDER), 0.05), aa * 1.8));
-	color = mix(color, vec3(dot(color, vec3(0.333))) * 0.95, spent * 0.7);
 
 	vec3 paint = flat_color.rgb;
 	paint = mix(paint, INK, strokes(p / TILE, false, aa / TILE));
-	paint = mix(paint, mix(vec3(dot(paint, vec3(0.3, 0.5, 0.2))), STONE, 0.5) * 0.55, spent);
 	color = mix(color, INK, fill(box(p, vec2(FRAME), 0.09), aa));
 	color = mix(color, paint, fill(box(p, vec2(TILE), 0.03), aa));
 	over(result, color, fill(stone, aa));

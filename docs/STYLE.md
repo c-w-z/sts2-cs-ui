@@ -20,11 +20,11 @@
 | 性相 | 黑色圆角粗边的小方块，饱和纯色底，黑色线稿图标，数字写在旁边 | `Aspects`、`aspect.gdshader` |
 | 小卡 | 上半纯色套印，下半纸面写名字，长单词会缩小，缩到看不清才拆成两行（`SmallCard` 自己量，不用原版的自动缩字：它会藏掉最后一行）；黑边，拿起时有亮青色边框 | `SmallCard`、`SmallCard.MakeUpright` |
 | 卡牌 | 纸面卡牌，由 `CardPatches` 统一处理，所有页面自动生效 | `CardPatches` |
-| Verb 方块（平放） | 石质方块加深色圆盘，外圈是比例环；底部有一圈矮的垂直边，上面是平缓的斜面，然后是黑框和图案 | `StoneBlock` |
+| Verb 方块（平放） | 石质方块加深色圆盘，外圈是比例环；底部有一圈矮的垂直边，上面是平缓的斜面，然后是黑框和图案；图案、圆环、发光、用过的样子和下面的标签都由它管 | `LyingVerb`，角色底座直接用 `StoneBlock` |
 | 石头 | 手绘的斑驳石面：受光面偏青，背光面偏深蓝，四角是圆的，斜面之间柔和过渡，没有转折线和黑色轮廓；每边最多两处又短又淡的缺口 | `rock`、`bevel`、`dents`（`table_view.gdshaderinc`） |
 | 桌面上的空位 | 绒面上的浅凹坑，左上在阴影里，只有近处的边缘受光；坑底压出放在这里的东西的形状 | `SmallCard.PrintEmpty` |
 | 打开东西 | 点 verb 方块，外圈闭合，里面的东西是小卡，飞出来平放在桌上等玩家选；还没用过的方块会缓慢发光 | `TreasureVerb`、`TreasureRelics` |
-| Verb 方块（立着） | 正对玩家的石质方块，中间是纯色图标，外圈在执行时闭合；用于可以选择的行动 | `VerbFront`、`VerbGlyph` |
+| Verb 方块（立着） | 正对玩家的石质方块，用于表情轮盘 | `VerbFront` |
 | 图案 | 画在性相或 verb 方块上的墨线，用距离场保存，任何大小都清晰；黑框、底色和短线由方块自己画，粗细才一致 | `Glyph`（`LicensedArt`） |
 | 很多小卡 | 大小不变；同一列沿着桌子的透视线对齐，所以间距按排用 `CardRows.PitchAt` 算；先盖住后一排的名字，再左右叠，每张至少露出图案；叠放的卡片用 `SmallCard.KeepsItsPlace`，拿起来时不挡住别的卡 | `CardRows` |
 | 摊开的牌组 | 平放的小卡，悬停时拿起来；旁边留出档案纸的位置 | `CardSpread.Lay` |
@@ -112,7 +112,7 @@
 - 改变 `NCardGrid` 的大小会让它重新创建牌，手柄焦点会丢失
 - 卡面的贴图和材质会被原版和其他 mod 反复设回去（`RitsuLib` 在每次 `UpdatePortrait`、`ReloadOverlay` 之后），要在 `CardPatches.PrintPaper` 里设置，并且排在它们后面（`AfterOthers`）
 - 接其他 mod 的功能时用反射，没装就什么都不做，接口对不上就保留它自己的样子（`ModResources`）
-- 平放物品下面的标签对准物品最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。底座用 `StoneBlock.Front`，其他物品用 `TableView.Towards` 或 `ShearAt` 算
+- 平放物品下面的标签对准物品最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。verb 用 `LyingVerb.Hang`，角色底座用 `StoneBlock.Front`，其他物品用 `TableView.Towards` 或 `ShearAt` 算
 - 平放的控件用 `TableView.Lying` 压扁、用 `TableView.ShearAt` 倾斜，这样两边是平行的，并排时缝会一头宽一头窄。画出边缘的 shader 要在 `vertex()` 里调用 `lay_corner`，远端才会变短；上面的文字和小图标不用。由很多控件组成的大纸，如图例，整张套上 `shaders/lying_sheet.gdshader`
 - 拉丁和西里尔字母用 `Lettering` 换上的 Philosopher，也就是密教的字体；波兰文、中文等用游戏自带的字体。游戏的文字是距离场，字体里几乎重合的点会画坏，换字体前先用 `kit/clean_font.py` 清理
 - 上下几排东西对齐到同一列：同一列的倾斜度相同，错开会显得杂乱

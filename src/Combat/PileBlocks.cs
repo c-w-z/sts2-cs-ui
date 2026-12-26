@@ -25,7 +25,7 @@ internal static class PileBlocks
     private static readonly Vector2 ExhaustCorner = new(84f, 100f);
     private static readonly Vector2 HiddenBy = new(300f, 60f);
 
-    private const float GlyphSize = 50f;
+    private const float GlyphPart = 0.79f;
     private const int NumberSize = 25;
     private static readonly Vector2 PlateSize = new(54f, 32f);
     private static readonly Color Ring = new("a9e6ea");
@@ -45,11 +45,12 @@ internal static class PileBlocks
     {
         public required NCombatCardPile Button { get; init; }
         public required PileType Type { get; init; }
-        public required StoneBlock Block { get; init; }
-        public required Control Glyph { get; init; }
-        public required Control Count { get; init; }
+        public required LyingVerb Verb { get; init; }
+
+        /// <summary>The number on its plate.</summary>
+        public required Control Plate { get; init; }
         public Player? Player { get; set; }
-        public float Shown { get; set; } = -1f;
+        public int Shown { get; set; } = -1;
 
         /// <summary>The middle of the tile when the block is in its place, in the viewport.</summary>
         public Vector2 Middle { get; set; }
@@ -76,12 +77,8 @@ internal static class PileBlocks
     {
         NCombatCardPile button = pile.Button;
         Vector2 stage = pile.Middle + new Vector2(TablePan.HandShift, 0f) - button.GetViewportRect().Size / 2f;
-        pile.Block.Place(stage, Radius, stage - button.Size / 2f);
-        Vector2 lying = TableView.Lying(1f, stage.Y);
-        pile.Glyph.Position = (button.Size - pile.Glyph.Size) / 2f;
-        pile.Glyph.Scale = lying;
-        pile.Count.Position = pile.Block.Front - stage + (button.Size - PlateSize) / 2f;
-        pile.Count.Scale = lying;
+        pile.Verb.Place(stage, Radius, stage - button.Size / 2f);
+        pile.Plate.Scale = TableView.Lying(1f, stage.Y);
     }
 
     /// <summary>Runs every frame of a fight.</summary>
@@ -93,15 +90,16 @@ internal static class PileBlocks
             {
                 continue;
             }
-            TableView.ShearInPlace(pile.Glyph);
-            TableView.ShearInPlace(pile.Count);
-            int all = pile.Player?.PlayerCombatState?.AllCards.Count() ?? 0;
-            float part = all == 0 ? 0f : Mathf.Min(CurrentCount(pile.Button) / (float)all, 1f);
-            if (part != pile.Shown)
+            int count = CurrentCount(pile.Button);
+            if (count != pile.Shown)
             {
-                pile.Shown = part;
-                pile.Block.Material.SetShaderParameter("health", new Vector4(part, part, 0f, part));
+                pile.Shown = count;
+                pile.Plate.Size = LyingVerb.PlateFor(pile.Plate.GetNode<Label>("Count"), PlateSize);
+                pile.Plate.PivotOffset = pile.Plate.Size / 2f;
             }
+            TableView.ShearInPlace(pile.Plate);
+            int all = pile.Player?.PlayerCombatState?.AllCards.Count() ?? 0;
+            pile.Verb.Ring = all == 0 ? 0f : Mathf.Min(count / (float)all, 1f);
         }
     }
 
@@ -127,23 +125,14 @@ internal static class PileBlocks
         Control icon = __instance.GetNode<Control>("Icon");
         icon.SelfModulate = Colors.Transparent;
         icon.PivotOffset = __instance.Size / 2f;
-        StoneBlock block = new("CsUiPile", color);
-        block.Material.SetShaderParameter("health_color", Ring);
-        block.Material.SetShaderParameter("health", Vector4.Zero);
-        icon.AddChild(block.Node);
         ShaderMaterial drawing = new() { Shader = Skin.PileGlyph };
         drawing.SetShaderParameter("kind", kind);
-        ColorRect glyph = new()
-        {
-            Name = "CsUiGlyph",
-            Material = drawing,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * GlyphSize,
-            PivotOffset = Vector2.One * GlyphSize / 2f,
-        };
-        icon.AddChild(glyph);
+        LyingVerb verb = new(icon, "CsUiPile", color) { RingColor = Ring };
+        verb.Print(drawing, GlyphPart);
+        Control count = MakePlate(__instance);
+        verb.Hang(count, -PlateSize.Y / 2f);
 
-        Pile pile = new() { Button = __instance, Type = type, Block = block, Glyph = glyph, Count = MakeCount(__instance) };
+        Pile pile = new() { Button = __instance, Type = type, Verb = verb, Plate = count };
         Piles.Add(pile);
         Viewport viewport = __instance.GetViewport();
         void Reposition()
@@ -162,7 +151,7 @@ internal static class PileBlocks
     }
 
     /// <summary>Puts the number on a black plate, like the health of a creature.</summary>
-    private static Control MakeCount(NCombatCardPile button)
+    private static Control MakePlate(NCombatCardPile button)
     {
         Control count = button.GetNode<Control>("CountContainer");
         if (count.GetNodeOrNull<CanvasItem>("Background") is { } background)
@@ -172,10 +161,11 @@ internal static class PileBlocks
         count.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         count.Size = PlateSize;
         count.PivotOffset = PlateSize / 2f;
-        Panel plate = new() { MouseFilter = Control.MouseFilterEnum.Ignore, Size = PlateSize };
+        Panel plate = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         plate.AddThemeStyleboxOverride("panel", Skin.Plate);
         count.AddChild(plate);
         count.MoveChild(plate, 0);
+        plate.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         MegaLabel number = count.GetNode<MegaLabel>("Count");
         number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);

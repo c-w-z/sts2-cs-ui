@@ -33,23 +33,23 @@ internal sealed class PlayerToken
     private const float ScaleInStrip = 0.78f;
     private const float LargestInStrip = 84f;
 
-    private const float IconSize = 104f;
+    private const float PortraitPart = 1.322f;
     private const float AboveHead = 46f;
     // Where health comes from when the player pressed nothing.
     private const float Aside = 170f;
-    private static readonly Vector2 PlateSize = new(112f, 30f);
+    private static readonly Vector2 PlateSize = new(112f, 33f);
+    private const float PlateGap = -15f;
 
     private readonly NTopBar _bar;
     private readonly Font _font;
     private readonly Control _holder;
-    private readonly StoneBlock _block = new("CsUiToken", MainColor.Neutral);
+    private readonly LyingVerb _verb;
     private readonly Label _number;
     private readonly List<FlyingCard> _healing = new();
     private Player? _player;
     private NCreatureVisuals? _figure;
     // Vanilla plays the animations of creatures with this.
     private CreatureAnimator? _animator;
-    private TextureRect? _picture;
     private Tween? _light;
     private float _radius;
     private Vector2 _view;
@@ -67,9 +67,7 @@ internal sealed class PlayerToken
         _font = _bar.GetNode<Label>("%HpLabel").GetThemeFont("font");
         _holder = new Control { Name = "CsUiPlayer", Visible = false };
         ui.RelicInventory.AddSibling(_holder);
-        _holder.AddChild(_block.Node);
-        // Tweens need a value to start from.
-        _block.Material.SetShaderParameter("lit", 0f);
+        _verb = new LyingVerb(_holder, "CsUiToken", MainColor.Neutral) { RingColor = HealthBarPatches.Coral };
         _number = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -80,7 +78,9 @@ internal sealed class PlayerToken
         Paper.PrintTitle(_number, Aspects.NumberColor);
         _number.AddThemeFontSizeOverride("font_size", 22);
         _number.AddThemeStyleboxOverride("normal", Skin.Plate);
+        _number.Size = PlateSize;
         _holder.AddChild(_number);
+        _verb.Hang(_number, PlateGap);
         _holder.MouseEntered += () =>
         {
             HoverTip tip = new(
@@ -129,35 +129,25 @@ internal sealed class PlayerToken
     {
         _player = player;
         _health = player.Creature.CurrentHp;
-        _block.Material.SetShaderParameter("health_color", HealthBarPatches.Coral);
         if (player.RunState.Players.Count == 1 && player.Creature.CreateVisuals() is { } figure)
         {
             _figure = figure;
             _holder.AddChild(figure);
-            _holder.MoveChild(figure, _block.Node.GetIndex() + 1);
+            _holder.MoveChild(figure, _number.GetIndex());
             figure.Bounds.Visible = false;
             figure.Scale = Vector2.One * CameraPatches.Zoom;
             if (figure.HasSpineAnimation)
             {
                 _animator = player.Character.GenerateAnimator(figure.SpineBody!, player.Creature);
             }
-            _block.Material.SetShaderParameter("flat_color", Skin.Flat(player.Character.CardPool.DeckEntryCardColor));
-            _block.Material.SetShaderParameter("occupied", 1f);
+            _verb.Color = Skin.Flat(player.Character.CardPool.DeckEntryCardColor);
+            _verb.IsOccupied = true;
             _radius = CreatureBases.RadiusFor(figure.Bounds.Size.X) * CameraPatches.Zoom;
             return;
         }
-        _block.Material.SetShaderParameter("flat_color", Skin.Flat(player.Character.NameColor));
+        _verb.Color = Skin.Flat(player.Character.NameColor);
+        _verb.Print(player.Character.IconTexture, PortraitPart);
         _radius = CreatureBases.RadiusFor(0f);
-        _picture = new TextureRect
-        {
-            Texture = player.Character.IconTexture,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Size = Vector2.One * IconSize,
-        };
-        _holder.AddChild(_picture);
-        _holder.MoveChild(_picture, _block.Node.GetIndex() + 1);
     }
 
     public void Update(float delta)
@@ -212,9 +202,10 @@ internal sealed class PlayerToken
             _healing[i].Remove();
             _healing.RemoveAt(i);
             _light?.Kill();
+            Callable glow = Callable.From<float>(light => _verb.Light = light);
             _light = _holder.CreateTween();
-            _light.TweenProperty(_block.Material, "shader_parameter/lit", 1f, 0.08);
-            _light.TweenProperty(_block.Material, "shader_parameter/lit", 0f, 0.5);
+            _light.TweenMethod(glow, _verb.Light, 1f, 0.08);
+            _light.TweenMethod(glow, 1f, 0f, 0.5);
         }
         return coming;
     }
@@ -227,9 +218,9 @@ internal sealed class PlayerToken
             return;
         }
         _shown = shown;
-        float part = health / Mathf.Max(shown.Y, 1f);
-        _block.Material.SetShaderParameter("health", new Vector4(part, part, 0f, part));
+        _verb.Ring = health / Mathf.Max(shown.Y, 1f);
         _number.Text = $"{health}/{_player.Creature.MaxHp}";
+        _number.Size = LyingVerb.PlateFor(_number, PlateSize);
     }
 
     private void Place()
@@ -242,23 +233,15 @@ internal sealed class PlayerToken
         _scale = Mathf.Lerp(Mathf.Min(1f, room / _radius), smaller, up);
         Vector2 top = _top + new Vector2(TableView.PanAt(_top.Y), 0f);
         // The area is as large as the disc, so that the map can be dragged right above it.
-        Rect2 disc = _block.Place(top, _radius * _scale, Vector2.Zero);
-        Vector2 corner = top - disc.Position;
-        _block.Node.Position -= disc.Position;
+        Rect2 disc = _verb.Place(top, _radius * _scale);
         _holder.Position = _view / 2f + disc.Position + new Vector2(0f, _drop);
         _holder.Size = disc.Size;
-        if (_picture != null)
-        {
-            _picture.Scale = TableView.Lying(_scale, _top.Y);
-            _picture.Position = corner - _picture.Size * _picture.Scale / 2f;
-        }
         if (_figure != null)
         {
             Rect2 body = _figure.Bounds.GetRect();
             _figure.Scale = Vector2.One * CameraPatches.Zoom * _scale;
-            _figure.Position = corner + new Vector2(-body.GetCenter().X * _figure.Scale.X, CreatureBases.FeetForward * _scale);
+            _figure.Position = top - disc.Position
+                + new Vector2(-body.GetCenter().X * _figure.Scale.X, CreatureBases.FeetForward * _scale);
         }
-        _number.Size = PlateSize;
-        _number.Position = _block.Front - disc.Position - PlateSize / 2f;
     }
 }
