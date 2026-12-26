@@ -78,7 +78,7 @@
 ## 待做
 
 - 玩家自由摆放桌上的卡牌和底座
-- Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；上传前要用户确认
+- Workshop 上架：封面和说明要有 Sixth History logo 与非官方声明，并写明改编了哪些素材；材料在 `../sts2-cs-ui-work/workshop/CultistSimulatorUI`，用 Mega Crit 的 `sts2-mod-uploader` 上传，图片都要小于 1 MB；上传前要用户确认
 
 ## 没有验证过
 
