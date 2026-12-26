@@ -58,7 +58,7 @@ internal static class UnlockPages
         Center(tray, width, 790f, -320f);
         ColorRect window = VerbWindow.Open(tray, 94f, 136f);
         VerbWindow.EngraveChart(window, 580f);
-        VerbWindow.HangTile(window, ResourceLoader.Load<Texture2D>("res://images/packed/unlock_icon.png"), new Color("e2cb1c"));
+        VerbWindow.HangTile(window, LicensedArt.SecretHistories);
         Control banner = screen.GetNode<Control>("%Banner");
         banner.GetChild<CanvasItem>(0).Hide();
         MegaLabel title = banner.GetNode<MegaLabel>("%Label");

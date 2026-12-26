@@ -21,6 +21,8 @@ uniform float s = 1.0;
 uniform float h = 1.0;
 
 const float MARGIN = 34.0;
+// Half of the height of the padlock.
+const float LOCK = 17.0;
 const vec3 IVORY = vec3(0.975, 0.96, 0.905);
 const vec3 CYAN = vec3(0.62, 0.9, 0.9);
 const vec3 WORN = vec3(0.62, 0.57, 0.45);
@@ -57,12 +59,8 @@ void fragment() {
 		paper = mix(paper, BRONZE, 0.75 * line(box(q, size * 0.5 - 7.0, 3.0), 0.8, aa) * (1.0 - 0.6 * locked));
 		paper = mix(paper, WORN, 0.5 * smoothstep(-1.8, 0.0, sheet) * (1.0 - locked));
 
-		vec2 lock = q - vec2(lock_side * (size.x * 0.5 - lock_inset), 4.0);
-		float padlock = box(lock, vec2(13.0, 10.0), 2.5);
-		float bow = max(abs(box(lock + vec2(0.0, 11.0), vec2(7.5, 10.0), 7.5)) - 2.0, lock.y + 8.0);
-		float keyhole = min(length(lock + vec2(0.0, 2.0)) - 2.8, box(lock - vec2(0.0, 3.0), vec2(1.2, 3.5), 0.5));
-		padlock = min(max(padlock, -keyhole), bow);
-		paper = mix(paper, INK, 0.75 * locked * fill(padlock, aa));
+		vec2 lock = q - vec2(lock_side * (size.x * 0.5 - lock_inset), 0.0);
+		paper = mix(paper, INK, 0.75 * locked * fill(padlock(lock / LOCK, false), aa / LOCK));
 		over(result, paper, fill(sheet, aa));
 		COLOR = result * modulate_color;
 	}

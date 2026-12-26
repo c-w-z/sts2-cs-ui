@@ -23,6 +23,7 @@ internal static class TimelineAtlas
     private const float BranchEnd = 44f;
     private const float BranchWidth = 3.5f;
     private const float CapHalfWidth = 13f;
+    private const float SlotTile = 58f;
 
     private static Color Ink(EpochEra era) => Inks[(uint)era % Inks.Length];
 
@@ -134,11 +135,29 @@ internal static class TimelineAtlas
             frame = new ColorRect { Name = "CsUiFrame", Material = face, MouseFilter = Control.MouseFilterEnum.Ignore };
             ____slotImage.AddChild(frame);
             frame.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            AddTile(frame, "CsUiLocked", isLocked: true);
+            AddTile(frame, "CsUiOpen", isLocked: false);
         }
         ShaderMaterial print = (ShaderMaterial)frame.Material;
         print.SetShaderParameter("hidden", __instance.State == EpochSlotState.NotObtained);
         print.SetShaderParameter("sealed", __instance.State == EpochSlotState.Obtained);
+        frame.GetNode<CanvasItem>("CsUiLocked").Visible = __instance.State == EpochSlotState.NotObtained;
+        frame.GetNode<CanvasItem>("CsUiOpen").Visible = __instance.State == EpochSlotState.Obtained;
     }
+
+    /// <summary>A story is a book of the Secret Histories: locked, ready to be opened, or replaced by its picture.</summary>
+    private static void AddTile(ColorRect frame, string name, bool isLocked)
+    {
+        ColorRect tile = LicensedArt.SecretHistories.MakeTile(SlotTile, isLocked);
+        tile.Name = name;
+        frame.AddChild(tile);
+        tile.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center, Control.LayoutPresetMode.KeepSize);
+    }
+
+    /// <summary>The tile on the tip of a story. Vanilla has a picture only for those that are open.</summary>
+    public static ColorRect? TileFor(Control owner, float size) => owner is NEpochSlot slot
+        ? LicensedArt.SecretHistories.MakeTile(size, isLocked: slot.State == EpochSlotState.NotObtained)
+        : null;
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NEpochSlot), "OnFocus")]

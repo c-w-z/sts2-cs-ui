@@ -72,6 +72,7 @@ internal sealed class TableThings
         _portrait = _bar.LeftContainer.GetNode<Control>("PortraitContainer");
         _flame = _bar.GetNode<Control>("%AscensionIcon");
         _lock = _bar.GetNode<Control>("%AchievementLock");
+        Padlock.Print((TextureRect)_lock, Aspects.NumberColor);
         _flameInBar = OffsetsOf(_flame);
         _deck = new TableThing(_bar.Deck, TableThing.Kind.Deck, new Vector2(46f, 62f), 30f);
         _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(110f, 31f), 48f);

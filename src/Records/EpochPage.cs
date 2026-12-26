@@ -10,6 +10,8 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class EpochPage
 {
+    private const float RewardTile = 40f;
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NGoldArrowButton), nameof(NGoldArrowButton._Ready))]
     private static void PrintArrow(NGoldArrowButton __instance)
@@ -69,7 +71,9 @@ internal static class EpochPage
         info.OffsetTop = 359f;
         info.OffsetBottom = 427f;
         TextureRect icon = info.GetNode<TextureRect>("%Icon");
-        ScorePrints.PrintTile(icon, 36f);
+        icon.CustomMinimumSize = Vector2.One * RewardTile;
+        icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
+        LicensedArt.SecretHistories.Cover(icon, RewardTile);
         MegaRichTextLabel reward = info.GetNode<MegaRichTextLabel>("%Text");
         Paper.PrintText(reward);
         reward.FitContent = false;

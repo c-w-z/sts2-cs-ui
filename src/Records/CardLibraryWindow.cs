@@ -253,11 +253,10 @@ internal static class CardLibraryWindow
 
     private static readonly Dictionary<CardType, ShaderMaterial> UnseenPrints = new();
     private static readonly Shader UnseenPrint = Skin.LoadShader("unseen_print");
-    private static readonly ShaderMaterial LockPrint = SmallCard.IconPrint(new Color("5f9aa3"));
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCard), "Reload")]
-    private static void AfterCard(NCard __instance, TextureRect? ____portrait, CanvasItem ____lock)
+    private static void AfterCard(NCard __instance, TextureRect? ____portrait, TextureRect ____lock)
     {
         if (____portrait == null || __instance.Model is not { } model
             || __instance.Visibility is not (ModelVisibility.NotSeen or ModelVisibility.Locked))
@@ -271,6 +270,6 @@ internal static class CardLibraryWindow
             UnseenPrints[model.Type] = print;
         }
         ____portrait.Material = print;
-        ____lock.Material = LockPrint;
+        Padlock.Print(____lock, share: 0.62f);
     }
 }

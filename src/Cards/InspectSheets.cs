@@ -18,6 +18,8 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class InspectSheets
 {
+    // What vanilla shows in place of a relic that is still locked.
+    private const string LockedPicture = "locked_model.png";
     private const float ChartSize = 1040f;
     private static readonly Color Night = new(0.012f, 0.032f, 0.042f);
 
@@ -152,8 +154,13 @@ internal static class InspectSheets
             paper.RemoveChild(old);
             old.QueueFree();
         }
+        bool isLocked = image.Texture.ResourcePath.EndsWith(LockedPicture);
         Control card = SmallCard.MakeUpright(
-            paper, image.Texture, name.Text, MainColor.Of(image.Texture), Ground.Planks, name.GetThemeFont("font"));
+            paper, image.Texture, name.Text, MainColor.Of(image.Texture), isLocked ? Ground.Sealed : Ground.Planks, name.GetThemeFont("font"));
+        if (isLocked)
+        {
+            Padlock.Print(card.GetNode<TextureRect>("CsUiIcon"));
+        }
         card.Scale = Vector2.One * CardScale;
         card.RotationDegrees = CardTilt;
         card.Position = CardMiddle - SmallCard.Size / 2f;

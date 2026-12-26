@@ -26,7 +26,7 @@ internal static class CharacterCards
     private const float HeldScale = 1.26f;
     private const float HoverScale = 1.1f;
     private const float FallTime = 0.5f;
-    private const float LockSize = 46f;
+    private const float LockSize = 46f * CardScale;
     private const float PlayersTop = 150f;
     private const float PlayersHeight = 26f;
 
@@ -80,7 +80,7 @@ internal static class CharacterCards
         padlock.Scale = Vector2.One;
         padlock.Size = Vector2.One * LockSize;
         padlock.Position = middle - padlock.Size / 2f;
-        padlock.Material = SmallCard.IconPrint(LockedColor);
+        Padlock.Print(padlock);
         padlock.Modulate = Colors.White;
         Control rotating = __instance.GetNode<Control>("%Rotating");
         rotating.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
@@ -169,7 +169,7 @@ internal static class CharacterCards
         Color color = isLocked ? LockedColor : button.IsRandom ? RandomColor : ColorOf(character);
 
         Control holder = button.GetNode<Control>("MarginContainer/Control");
-        Control card = MakeCard(holder, icon.Texture, name, color);
+        Control card = MakeCard(holder, icon.Texture, name, color, isLocked ? Ground.Sealed : Ground.Reason);
         card.Scale = Vector2.One * CardScale;
         card.Position = ButtonSize / 2f - HolderPosition - SmallCard.Size / 2f;
         SmallCard.SetBorder(card, button.IsSelected);
@@ -182,7 +182,7 @@ internal static class CharacterCards
     public static Control MakeCard(Control parent, CharacterModel character)
     {
         Color color = ColorOf(character);
-        Control card = MakeCard(parent, character.CharacterSelectIcon, NameOf(character), color);
+        Control card = MakeCard(parent, character.CharacterSelectIcon, NameOf(character), color, Ground.Reason);
         Vector2 print = new(SmallCard.Size.X, PrintHeight);
         ShaderMaterial portrait = new() { Shader = Portrait };
         portrait.SetShaderParameter("size", print);
@@ -204,14 +204,14 @@ internal static class CharacterCards
 
     private static Color ColorOf(CharacterModel character) => Skin.Flat(character.CardPool.DeckEntryCardColor);
 
-    private static Control MakeCard(Control parent, Texture2D icon, string name, Color color)
+    private static Control MakeCard(Control parent, Texture2D icon, string name, Color color, Ground ground)
     {
         if (WareCard.In(parent) is { } old)
         {
             parent.RemoveChild(old);
             old.QueueFree();
         }
-        Control card = WareCard.Make(parent, icon, name, Ground.Reason);
+        Control card = WareCard.Make(parent, icon, name, ground);
         card.GetNode<CanvasItem>("CsUiIcon").Visible = false;
         ((ShaderMaterial)card.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(FlatColor, color);
         return card;

@@ -67,14 +67,16 @@ internal static class PaperTips
         int index = 0;
         foreach (HoverTip tip in hoverTips.OfType<HoverTip>())
         {
-            Restyle(____textHoverTipContainer.GetChild<MarginContainer>(index++), tip);
+            Restyle(____textHoverTipContainer.GetChild<MarginContainer>(index++), tip, TimelineAtlas.TileFor(owner, TileSize));
         }
         TipStack.Add(__instance, owner, ____textHoverTipContainer, ____cardHoverTipContainer);
     }
 
-    public static void Restyle(MarginContainer sheet, HoverTip tip = default)
+    /// <summary>The tile takes the place of the icon of the tip.</summary>
+    public static void Restyle(MarginContainer sheet, HoverTip tip = default, ColorRect? tile = null)
     {
-        int left = tip.Icon == null ? Left : LeftOfIconText;
+        tile ??= tip.Icon == null ? null : MakeTile(tip);
+        int left = tile == null ? Left : LeftOfIconText;
         ColorRect paper = LayPaper(sheet, left);
 
         Label title = sheet.GetNode<Label>("%Title");
@@ -88,11 +90,11 @@ internal static class PaperTips
         description.Size = description.CustomMinimumSize;
         description.UpdateMinimumSize();
 
-        if (tip.Icon != null)
+        if (tile != null)
         {
             sheet.GetNode<TextureRect>("%Icon").Visible = false;
             sheet.CustomMinimumSize = new Vector2(0f, MinHeightWithIcon);
-            ClipIcon(paper, tip);
+            ClipTile(paper, tile);
         }
         sheet.ResetSize();
     }
@@ -117,18 +119,23 @@ internal static class PaperTips
         return paper;
     }
 
-    private static void ClipIcon(ColorRect paper, HoverTip tip)
+    private static ColorRect MakeTile(HoverTip tip)
     {
         (Color? color, Ground ground) = LooksOf(tip);
         ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, ground, IconShare);
-        tile.Position = TilePosition;
-        tile.PivotOffset = tile.Size / 2f;
-        tile.RotationDegrees = TileTilt;
         if (color == null)
         {
             // Printed in a color that does not belong to it, an icon is hard to recognize.
             tile.GetChild<TextureRect>(0).Material = null;
         }
+        return tile;
+    }
+
+    private static void ClipTile(ColorRect paper, ColorRect tile)
+    {
+        tile.Position = TilePosition;
+        tile.PivotOffset = tile.Size / 2f;
+        tile.RotationDegrees = TileTilt;
         paper.AddChild(tile);
         ColorRect clip = Paper.MakeClip(ClipPosition);
         clip.RotationDegrees = -TileTilt;

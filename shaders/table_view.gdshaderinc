@@ -144,6 +144,30 @@ float dash(float turn, float count, float radius, float aa) {
 	return smoothstep(-soft, soft, 0.31 - abs(fract(turn * count) - 0.5));
 }
 
+// The one padlock of this mod. It reaches from -1 to 1, and its body is a little narrower. Returns a distance.
+float padlock(vec2 at, bool is_open) {
+	float body = box(at - vec2(0.0, 0.42), vec2(0.72, 0.52), 0.12);
+	float hole = min(length(at - vec2(0.0, 0.32)) - 0.15, max(abs(at.y - 0.52) - 0.18, abs(at.x) - 0.02 - 0.12 * at.y));
+	float middle = is_open ? -0.5 : -0.36;
+	float bow = abs(length(vec2(at.x, min(at.y - middle, 0.0))) - 0.41) - 0.125;
+	bow = max(bow, at.y - (is_open && at.x > 0.0 ? middle + 0.08 : 0.0));
+	return min(max(body, -hole), bow);
+}
+
+const vec3 SEAL = vec3(0.055, 0.145, 0.165);
+const vec3 SEAL_LINES = vec3(0.15, 0.32, 0.35);
+const vec3 SEAL_LOCK = vec3(0.44, 0.63, 0.66);
+
+// The back of a card that is still locked, around the place of the padlock. One unit is half of its width.
+vec3 sealed_print(vec2 n, float aa) {
+	float r = length(n);
+	float turn = atan(n.x, -n.y) / TAU * 16.0;
+	float across = abs(fract(turn) - 0.5) * r * TAU / 16.0;
+	float marks = max(line(r - 0.7, max(0.022, aa * 0.7), aa), line(r - 0.61, max(0.011, aa * 0.5), aa));
+	marks = max(marks, line(across, max(0.013, aa * 0.5), aa) * step(0.75, r) * step(r, mod(floor(turn), 2.0) < 0.5 ? 1.22 : 0.91));
+	return mix(SEAL, SEAL_LINES, marks);
+}
+
 // Wooden boards that lead up to the right, with grain and dark gaps.
 vec3 boards(vec3 tone, vec2 n, float aa) {
 	const float WIDTH = 0.86;
@@ -171,6 +195,9 @@ vec3 ground_print(vec3 tone, int which, vec2 n, float aa) {
 	}
 	if (which < 4) {
 		return mix(tone, INK, strokes(n, which == 3, aa));
+	}
+	if (which == 12) {
+		return sealed_print(n, aa);
 	}
 	vec3 light = mix(tone, vec3(0.965, 0.945, 0.87), 0.3);
 	if (which == 5) {

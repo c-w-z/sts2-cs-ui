@@ -54,7 +54,7 @@ internal static class StatsLedger
 
         // The padlock of the tab that vanilla has not finished yet.
         TextureRect padlock = tabs.GetNode<TextureRect>("TabContainer/Achievements/Lock");
-        padlock.Material = SmallCard.IconPrint(MainColor.Neutral);
+        Padlock.Print(padlock, Aspects.NumberColor);
         // On the corner of the tab, where no name reaches.
         padlock.Position = PadlockPlace.Position;
         padlock.Size = PadlockPlace.Size;
@@ -217,7 +217,7 @@ internal static class StatsLedger
         }
         TextureRect padlock = __instance.GetNode<TextureRect>("%Lock");
         padlock.Scale = Vector2.One * 0.62f;
-        padlock.Material = SmallCard.IconPrint(DarkPrint);
+        Padlock.Print(padlock);
         Label date = __instance.GetNode<Label>("%DateText");
         Paper.PrintTitle(date, new Color("a88c5c"));
         date.AddThemeFontSizeOverride("font_size", 17);

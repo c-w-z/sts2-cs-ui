@@ -44,4 +44,7 @@ internal enum Ground
 
     /// <summary><see cref="Passion"/> in dashes, when nothing is left.</summary>
     PassionSpent,
+
+    /// <summary>The back of a card, whatever the color: what is still locked.</summary>
+    Sealed,
 }

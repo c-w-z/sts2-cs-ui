@@ -21,17 +21,13 @@ uniform float s = 1.0;
 
 const float MARGIN = 26.0;
 const float RIM = 9.0;
+// How large the marks around the padlock are, and half of its height.
+const float RING = 105.0;
+const float LOCK = 38.0;
 const vec3 PAPER = vec3(0.965, 0.945, 0.87);
 const vec3 LINE = vec3(0.725, 0.682, 0.56);
 
 varying vec2 at;
-
-float padlock(vec2 p, float aa) {
-	float body = box(p - vec2(0.0, 12.0), vec2(23.0, 18.0), 3.0);
-	float arch = max(abs(length(vec2(p.x, min(p.y + 14.0, 0.0))) - 14.0) - 3.2, p.y + 6.0);
-	float hole = min(length(p - vec2(0.0, 9.0)) - 4.5, box(p - vec2(0.0, 15.0), vec2(1.8, 7.0), 0.5));
-	return max(fill(body, aa) * (1.0 - fill(hole, aa)), fill(arch, aa));
-}
 
 vec3 ground(vec2 q, float aa) {
 	if (emblem < 0.5) {
@@ -66,13 +62,9 @@ vec3 back(vec2 p, vec2 size, float aa) {
 	float chance = hash(cell + 53.0);
 	paint += vec3(0.42, 0.55, 0.58) * step(0.5, chance) * (0.25 + 0.6 * step(0.9, chance)) * (1.0 - smoothstep(0.4, 1.5, length(speck)));
 	vec2 q = p - vec2(size.x * 0.5, RIM + picture * 0.5);
-	float r = length(q);
-	float turn = atan(q.x, -q.y) / TAU * 24.0;
-	float across = abs(fract(turn) - 0.5) * r * TAU / 24.0;
-	float mark = max(line(r - 74.0, 1.2, aa), line(r - 66.0, 0.6, aa));
-	mark = max(mark, line(across, 0.7, aa) * step(80.0, r) * step(r, mod(floor(turn), 2.0) < 0.5 ? 100.0 : 90.0));
-	paint = mix(paint, vec3(0.2, 0.42, 0.46), mark);
-	paint = mix(paint, vec3(0.42, 0.62, 0.66), padlock(q, aa));
+	vec3 seal = sealed_print(q / RING, aa / RING) - SEAL;
+	paint += seal * 1.3;
+	paint = mix(paint, SEAL_LOCK, fill(padlock(q / LOCK, false), aa / LOCK));
 	return mix(paint, vec3(0.13, 0.3, 0.34), line(box(p - size * 0.5, size * 0.5 - RIM, 2.0), 1.0, aa));
 }
 
