@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+#include "table_view.gdshaderinc"
+
 // The color of the paper. A pale band runs across it, from the upper left to the lower right.
 uniform vec4 tint : source_color = vec4(0.96, 0.94, 0.86, 1.0);
 uniform vec4 pale_tint : source_color = vec4(0.975, 0.955, 0.885, 1.0);
@@ -9,17 +11,7 @@ uniform vec4 foot : source_color = vec4(0.66, 0.64, 0.56, 1.0);
 uniform int mark = 0;
 
 const vec2 SIZE = vec2(300.0, 422.0);
-const vec3 INK = vec3(0.035, 0.05, 0.07);
-
-float box(vec2 p, vec2 half_size, float radius) {
-	vec2 q = abs(p) - half_size + radius;
-	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-}
-
-float hash(vec2 p) {
-	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
-	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
-}
+const vec3 PRINT_INK = vec3(0.035, 0.05, 0.07);
 
 float noise(vec2 p) {
 	vec2 i = floor(p);
@@ -47,6 +39,10 @@ float stamp(vec2 p) {
 	return max(p.x, p.y) + 2.0 * min(p.x, p.y) - 15.0; // Star
 }
 
+void vertex() {
+	lay_corner(VERTEX, SIZE * 0.5, MODEL_MATRIX);
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIZE;
@@ -69,10 +65,10 @@ void fragment() {
 	}
 	color = mix(color, foot.rgb, smoothstep(-aa, aa, strip));
 	if (mark != 0 && strip > 0.0 && abs(p.x) < 25.0) {
-		vec3 print_color = dot(foot.rgb, vec3(0.299, 0.587, 0.114)) < 0.45 ? vec3(1.0, 0.97, 0.88) : INK;
+		vec3 print_color = dot(foot.rgb, vec3(0.299, 0.587, 0.114)) < 0.45 ? vec3(1.0, 0.97, 0.88) : PRINT_INK;
 		color = mix(color, print_color, 1.0 - smoothstep(-aa, aa, stamp(p - vec2(0, 185)) * STAMP_SCALE));
 	}
-	color = mix(color, INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(strip))));
+	color = mix(color, PRINT_INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(strip))));
 	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
 	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 

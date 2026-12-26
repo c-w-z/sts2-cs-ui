@@ -144,6 +144,24 @@ vec2 to_screen(vec3 spot) {
 	return vec2(spot.x, CAMERA - spot.z) * FOCAL / spot.y + vec2(0.0, HORIZON);
 }
 
+// Controls that lie on the table are squeezed and sheared, which leaves their sides parallel. This moves a corner of one
+// to where it really is, so that the far side is shorter. The transform tells where on the table the control lies. The
+// middle is that of the whole thing, in the same units as the corner.
+void lay_corner(inout vec2 corner, vec2 middle, mat4 model) {
+	mat2 basis = mat2(model[0].xy, model[1].xy);
+	float flatness = basis[1].y / max(length(basis[0]), 0.0001);
+	// Things that are held up are not on the table.
+	float lying = step(0.01, flatness) * (1.0 - smoothstep(0.77, 0.85, flatness));
+	if (lying > 0.0) {
+		vec2 drawn = basis * (corner - middle);
+		float lean = basis[1].x / basis[1].y;
+		float row = flatness * FOCAL;
+		float closer = 1.0 / (1.0 - drawn.y / row);
+		vec2 place = vec2((lean * (row - drawn.y) + drawn.x) * closer - lean * row, row * (closer - 1.0));
+		corner = middle + inverse(basis) * mix(drawn, place, lying);
+	}
+}
+
 // The sheet of the long map lies flat on the table. Vanilla scrolls it on a screen of the size view, and these functions
 // move positions between that screen and the real one. Matches MapTable.
 // The table is moved to the left by csui_pan units.

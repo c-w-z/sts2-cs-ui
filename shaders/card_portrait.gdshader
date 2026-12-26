@@ -1,19 +1,20 @@
 shader_type canvas_item;
 
+#include "table_view.gdshaderinc"
+
 uniform vec4 flat_color : source_color = vec4(0.08, 0.76, 0.82, 1.0);
 
-const vec3 INK = vec3(0.035, 0.05, 0.07);
+const vec3 PRINT_INK = vec3(0.035, 0.05, 0.07);
 const vec3 PAPER = vec3(0.985, 0.965, 0.9);
+
+// The middle of the card, from the corner of the portrait. Matches CardPatches.
+const vec2 MIDDLE = vec2(132.0, 207.0);
 
 varying vec2 local;
 
 void vertex() {
 	local = VERTEX;
-}
-
-float hash(vec2 p) {
-	uvec2 q = uvec2(ivec2(p)) * uvec2(1597334673u, 3812015801u);
-	return float((q.x ^ q.y) * 1597334673u) / 4294967295.0;
+	lay_corner(VERTEX, MIDDLE, MODEL_MATRIX);
 }
 
 float noise(vec2 p) {
@@ -39,7 +40,7 @@ void fragment() {
 	// Black shapes, one flat color with a dry-brushed shade, bare paper for the lights.
 	vec3 print = mix(flat_color.rgb * vec3(0.62, 0.6, 0.68), flat_color.rgb, cut(light + grain * 0.12, 0.3, 0.05));
 	print *= 1.0 + grain * 0.12;
-	print = mix(INK, print, cut(light, 0.165, aa));
+	print = mix(PRINT_INK, print, cut(light, 0.165, aa));
 	print = mix(print, PAPER, cut(light, 0.7, aa));
 	COLOR = vec4(print, source.a);
 }

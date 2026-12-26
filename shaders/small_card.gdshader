@@ -51,6 +51,10 @@ float flask(vec2 q) {
 	return min(mix(belly, neck, k) - 7.0 * k * (1.0 - k), lip);
 }
 
+void vertex() {
+	lay_corner(VERTEX, CARD * 0.5 + MARGIN, MODEL_MATRIX);
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = UV * (CARD + 2.0 * MARGIN) - MARGIN;
