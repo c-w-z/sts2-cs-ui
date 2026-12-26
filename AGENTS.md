@@ -8,7 +8,7 @@ This file has only what always applies. Procedures are skills in `.agents/skills
 
 - Change only how the game looks, never how it plays. Keep the vanilla nodes, clicks, controller focus, hotkeys, tips and multiplayer behavior.
 - Use only pictures that the Sixth History Community Licence lists. The `add-art` skill tells how.
-- `../sts2-cs-ui-work` holds the test kit, the decompiled game and the reference pictures. Never copy decompiled code into this repo. That folder has no other backup.
+- `../sts2-cs-ui-work` holds the test kit, the decompiled game and the reference pictures. Never copy decompiled code into this repo. What we wrote there is in a Git repo of its own, which only allows our own files.
 - Ask before a push or an upload. Local commits need no question.
 
 ## Code
@@ -52,5 +52,5 @@ Write each fact once, and only how things are now. Git has the history. Update `
 ## Finish a change
 
 1. Check it in the game with the `test-in-game` skill. For a change that only touches docs or comments, `dotnet build -c Release` is enough. It must have 0 warnings.
-2. Commit.
+2. Commit. If you changed the kit or its checks, also commit in `../sts2-cs-ui-work`.
 3. Make sure that `SlayTheSpire2.exe` does not run. Then install with `dotnet build -c Release -t:Install`, so that the user can try it. If the game runs, tell the user instead.
