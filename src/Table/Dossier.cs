@@ -236,7 +236,8 @@ internal sealed class Dossier
     private Control MakePlayers(Player shown)
     {
         HFlowContainer row = new();
-        row.AddThemeConstantOverride("h_separation", 6);
+        // The flames of the ascension reach over the edges of the portraits.
+        row.AddThemeConstantOverride("h_separation", 16);
         foreach (Player player in _state.Players)
         {
             NRunHistoryPlayerIcon icon = PreloadManager.Cache.GetScene(NRunHistoryPlayerIcon.scenePath)

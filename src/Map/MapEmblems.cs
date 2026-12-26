@@ -47,6 +47,8 @@ internal static class MapEmblems
 
     // Vanilla uses this icon until the player knows what an unknown place was.
     private const string UnknownIcon = "map_unknown.tres";
+    // The history has light shapes with a dark question mark for unknown places that were a fight, a shop or a treasure.
+    private const string FoundIcon = "run_history/unknown_";
     private const float SignScale = 1.3f;
     private const float IconScale = 0.82f;
 
@@ -86,6 +88,7 @@ internal static class MapEmblems
     {
         bool isSign = icon?.ResourcePath.EndsWith(UnknownIcon) == true;
         ink.SetShaderParameter("is_sign", isSign);
+        ink.SetShaderParameter("is_shape", icon?.ResourcePath.Contains(FoundIcon) == true);
         ink.SetShaderParameter("inset", isSign ? scale * SignScale : scale);
     }
 

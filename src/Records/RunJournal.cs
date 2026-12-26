@@ -32,10 +32,13 @@ internal static class RunJournal
     private const int PageBottom = 58;
     private const float PageHeight = 860f;
     private const float NumberTile = 46f;
-    private const int NumberGap = 8;
+    private const int NumberGap = 4;
+    private const int NumberTileGap = 10;
     private const float PortraitTile = 66f;
+    private const float FlameGap = 12f;
     private const float RelicTile = 58f;
     private const float PotionTile = 50f;
+    private const float EmptyPlace = 42f;
     // The boxes of the icons, as parts of their tiles.
     private const float PortraitShare = 0.698f;
     private const float RelicShare = 0.745f;
@@ -54,13 +57,11 @@ internal static class RunJournal
     private static readonly Color Ivory = new("f6f0de");
     private static readonly Color Upgraded = new("2f7d4e");
     private static readonly Color Enchanted = new("7d3aa8");
-    private static readonly Color RedSeal = new("9a2620");
-    private static readonly Color BlueSeal = new("2368a0");
     private static readonly Color Asleep = new(0.62f, 0.62f, 0.62f, 0.55f);
     private static readonly char[] ListEnd = [' ', ',', '，', '、', '،'];
     private static readonly Regex CountSpace = new(@"(?<=\d) (?=\S)");
-    private static readonly StringName SealName = "CsUiSeal";
     private static readonly Shader LedgerCard = Skin.LoadShader("ledger_card");
+    private static readonly StyleBoxFlat Empty = MakeEmpty();
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NRunHistory), nameof(NRunHistory._Ready))]
@@ -139,8 +140,12 @@ internal static class RunJournal
         }
         foreach (HBoxContainer group in new[] { "Hp", "Gold", "TimeContainer" }.Select(name => row.GetNode<HBoxContainer>(name)))
         {
-            group.AddThemeConstantOverride("separation", 10);
+            group.AddThemeConstantOverride("separation", NumberTileGap);
         }
+        // The flame of the ascension reaches over the edge of the last portrait.
+        Control flame = new() { CustomMinimumSize = new Vector2(FlameGap - NumberTileGap, 0f) };
+        row.GetNode("Hp").AddChild(flame);
+        row.GetNode("Hp").MoveChild(flame, 0);
         // Room for more players and modifiers before the date.
         row.AddThemeConstantOverride("separation", NumberGap);
         row.GetNode<Control>("Spacer").CustomMinimumSize = new Vector2(NumberGap, 0f);
@@ -220,22 +225,12 @@ internal static class RunJournal
         icon.AnchorBottom = 0f;
         icon.OffsetBottom = icon.PivotOffset.Y * 2f;
 
-        // The number of the ascension on a black plate instead of a flame.
-        CanvasItem flame = __instance.GetNode<CanvasItem>("%AscensionIconStandard");
-        flame.SelfModulate = Colors.Transparent;
-        Panel seal = new()
-        {
-            Name = SealName,
-            Position = new Vector2(-1f, 27f),
-            Size = new Vector2(34f, 30f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        flame.AddChild(seal);
+        Padlock.Print(__instance.GetNode<TextureRect>("%AchievementLock"), Ivory);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NRunHistoryPlayerIcon), nameof(NRunHistoryPlayerIcon.LoadRun))]
-    private static void AfterPlayer(NRunHistoryPlayerIcon __instance, RunHistoryPlayer player, TextureRect ____icon)
+    private static void AfterPlayer(RunHistoryPlayer player, TextureRect ____icon)
     {
         CharacterModel character = SaveUtil.CharacterOrDeprecated(player.Character);
         Aspects.PutOnTile(____icon, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, PortraitShare);
@@ -250,25 +245,6 @@ internal static class RunJournal
     private static void AfterDeselect(TextureRect ____icon) => ____icon.Modulate = Asleep;
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(NRunHistoryPlayerIcon), "SetFireBlue")]
-    private static void AfterBlue(CanvasItem ____ascensionIconStandard, Label ____ascensionLabel) =>
-        PrintSeal(____ascensionIconStandard, ____ascensionLabel, BlueSeal);
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NRunHistoryPlayerIcon), "SetFireRed")]
-    private static void AfterRed(CanvasItem ____ascensionIconStandard, Label ____ascensionLabel) =>
-        PrintSeal(____ascensionIconStandard, ____ascensionLabel, RedSeal);
-
-    private static void PrintSeal(CanvasItem flame, Label number, Color color)
-    {
-        StyleBoxFlat plate = new() { BgColor = color, BorderColor = Skin.Ink };
-        plate.SetBorderWidthAll(3);
-        plate.SetCornerRadiusAll(9);
-        flame.GetNode<Panel>(new NodePath(SealName)).AddThemeStyleboxOverride("panel", plate);
-        Paper.PrintTitle(number, Ivory);
-    }
-
-    [HarmonyPostfix]
     [HarmonyPatch(typeof(NRunHistory), "LoadGoldHpAndPotionInfo")]
     private static void AfterPotions(Control ____potionHolder)
     {
@@ -278,13 +254,22 @@ internal static class RunJournal
         }
     }
 
+    /// <summary>A place on paper is only a line. A dark one would look like something larger than a potion.</summary>
+    private static StyleBoxFlat MakeEmpty()
+    {
+        StyleBoxFlat place = new() { BgColor = new Color("6b5f4514"), BorderColor = new Color("8d8369") };
+        place.SetBorderWidthAll(2);
+        place.SetCornerRadiusAll(6);
+        return place;
+    }
+
     /// <summary>Prints the place of a potion, with the potion in it.</summary>
     internal static void PrintPotion(NPotionHolder holder)
     {
         TextureRect empty = holder.GetNode<TextureRect>("%EmptyIcon");
         empty.SelfModulate = Colors.Transparent;
-        ColorRect place = CatalogueTile.Make(CatalogueTile.Glyph.None, MainColor.Neutral, PotionTile);
-        CatalogueTile.SetLit(place, false);
+        Panel place = new() { Size = Vector2.One * EmptyPlace, MouseFilter = Control.MouseFilterEnum.Ignore };
+        place.AddThemeStyleboxOverride("panel", Empty);
         empty.AddChild(place);
         place.Position = (holder.CustomMinimumSize - place.Size) / 2f - empty.Position;
         if (holder.Potion is not { } potion)

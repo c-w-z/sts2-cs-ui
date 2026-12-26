@@ -10,6 +10,8 @@ uniform float strength = 1.0;
 uniform float bare = 0.36;
 // For icons that are a light sign on a dark shape: only the sign is printed, without the worn edge of the shape.
 uniform bool is_sign = false;
+// For icons that are a light shape with a dark sign on it: the shape is printed, and the sign stays bare.
+uniform bool is_shape = false;
 // The size of the screen, for places that bend with the sheet of the map.
 uniform vec2 view = vec2(0.0);
 
@@ -39,5 +41,5 @@ void fragment() {
 	float light = dot(icon.rgb, vec3(0.299, 0.587, 0.114)) / max(icon.a, 0.001);
 	float soft = clamp(fwidth(light), 0.05, 0.12);
 	float is_light = smoothstep(bare - soft, bare + soft, light);
-	COLOR = vec4(BLUE_INK, icon.a * strength * (is_sign ? is_light * step(length(place), SIGN) : 1.0 - is_light));
+	COLOR = vec4(BLUE_INK, icon.a * strength * (is_shape ? is_light : is_sign ? is_light * step(length(place), SIGN) : 1.0 - is_light));
 }
