@@ -14,17 +14,8 @@ const vec3 WOOD = vec3(0.05, 0.135, 0.15);
 
 varying vec2 at;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 float cloud(vec2 p) {
-	return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 3.0) * 0.15;
+	return soft_noise(p) * 0.55 + soft_noise(p * 2.1 + 7.0) * 0.3 + soft_noise(p * 4.3 + 3.0) * 0.15;
 }
 
 float chart(vec2 q, float aa) {
@@ -57,10 +48,10 @@ void fragment() {
 	// Flat faces of the frame, lit from above.
 	vec2 inside = size * 0.5 - abs(q);
 	float light = inside.x < inside.y ? (q.x < 0.0 ? 1.0 : 0.72) : (q.y < 0.0 ? 1.35 : 0.6);
-	vec3 frame = WOOD * light * (0.88 + 0.2 * noise(at * (inside.x < inside.y ? vec2(0.5, 0.03) : vec2(0.03, 0.5))));
+	vec3 frame = WOOD * light * (0.88 + 0.2 * soft_noise(at * (inside.x < inside.y ? vec2(0.5, 0.03) : vec2(0.03, 0.5))));
 	frame = mix(frame, SMOKE, 0.5 * line(edge + 3.5, 1.0, aa) * step(q.y, 0.0));
 
-	vec3 cloth = CLOTH * (0.9 + 0.14 * noise(at * vec2(0.6, 0.45)));
+	vec3 cloth = CLOTH * (0.9 + 0.14 * soft_noise(at * vec2(0.6, 0.45)));
 	cloth = mix(cloth, SMOKE, 0.4 * smoothstep(0.5, 0.85, cloud(at * 0.0045)));
 	cloth *= 1.0 - 0.22 * smoothstep(0.55, 0.8, cloud(at * 0.007 + 40.0));
 	cloth = mix(cloth, BRONZE, 0.32 * chart(q, aa));

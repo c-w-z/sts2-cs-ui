@@ -19,15 +19,6 @@ const vec3 PAPER = vec3(0.985, 0.965, 0.9);
 const vec3 BLUE_INK = vec3(0.095, 0.15, 0.29);
 const vec3 SHADE = vec3(0.27, 0.43, 0.55);
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 varying vec2 spot;
 
 void vertex() {
@@ -42,7 +33,7 @@ void fragment() {
 	// One for the disc's radius.
 	vec2 n = p / radius;
 	vec2 hand = n * 5.0 + 50.0 + seed * 7.0;
-	float r = length(p) + (noise(hand) - 0.5) * radius * 0.045;
+	float r = length(p) + (soft_noise(hand) - 0.5) * radius * 0.045;
 
 	vec3 paint = flat_color.rgb;
 	if (state == 0) {
@@ -50,7 +41,7 @@ void fragment() {
 	} else if (state == 2) {
 		paint = PAPER;
 	}
-	paint *= 0.97 + 0.05 * noise(p * 0.8 + seed);
+	paint *= 0.97 + 0.05 * soft_noise(p * 0.8 + seed);
 
 	vec4 result = vec4(0.0);
 	// Light spills over the chart around places that can be reached.
@@ -63,12 +54,12 @@ void fragment() {
 	float side = step(0.0, p.x);
 	float reach = radius * (1.17 + 0.27 * hash(vec2(row + 90.0, side + seed)));
 	float end = sqrt(max(reach * reach - middle * middle, 0.0));
-	float stroke = fill(abs(p.y - middle) - pitch * (0.2 + 0.14 * noise(hand * 1.7)), aa);
+	float stroke = fill(abs(p.y - middle) - pitch * (0.2 + 0.14 * soft_noise(hand * 1.7)), aa);
 	stroke *= 1.0 - smoothstep(end - radius * 0.12, end, abs(p.x));
 	over(result, BLUE_INK, 0.62 * stroke * step(radius, r));
 
 	// The line is heavier at the lower right.
-	float thick = radius * (0.062 + 0.026 * dot(n / max(length(n), 0.001), vec2(0.6, 0.8)) + 0.02 * noise(hand * 1.3 + 9.0));
+	float thick = radius * (0.062 + 0.026 * dot(n / max(length(n), 0.001), vec2(0.6, 0.8)) + 0.02 * soft_noise(hand * 1.3 + 9.0));
 	over(result, BLUE_INK, 0.96 * fill(r - radius, aa));
 	over(result, paint, fill(r - radius + thick, aa));
 	result.rgb *= view.x > 0.0 ? bend_shade(spot.y - view.y * 0.5) : 1.0;

@@ -15,15 +15,6 @@ const vec3 LINES = vec3(0.09, 0.27, 0.42);
 varying vec2 origin;
 varying vec2 spot;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 void vertex() {
 	origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 	VERTEX = UV * view;
@@ -45,16 +36,16 @@ void fragment() {
 	paint = mix(paint, vec3(0.18, 0.32, 0.46), 0.25 * routes);
 
 	// Old ink is uneven, and the lamp above the table does not reach the edges.
-	paint *= 0.95 + 0.08 * noise(at * vec2(0.5, 0.35));
+	paint *= 0.95 + 0.08 * soft_noise(at * vec2(0.5, 0.35));
 	paint *= 1.0 - 0.2 * smoothstep(380.0, 610.0, abs(middle));
 
 	// The bare edge of the sheet.
-	float frame = box(q, size * 0.5 - BORDER, 1.0) + (noise(at * 0.2 + 5.0) - 0.5) * 1.6;
-	vec3 edge = IVORY * (0.9 + 0.06 * noise(at * vec2(0.4, 0.5)));
+	float frame = box(q, size * 0.5 - BORDER, 1.0) + (soft_noise(at * 0.2 + 5.0) - 0.5) * 1.6;
+	vec3 edge = IVORY * (0.9 + 0.06 * soft_noise(at * vec2(0.4, 0.5)));
 	paint = mix(paint, edge, smoothstep(-aa, aa, frame));
 	paint = mix(paint, LINES, 0.6 * line(frame + 5.0, 0.8, aa));
-	float sheet = box(q, size * 0.5 - 1.0, 2.0) + (noise(at * 0.12 + 40.0) - 0.5) * 2.4;
-	sheet += 5.0 * smoothstep(0.86, 1.0, noise(at * 0.07 + 20.0));
+	float sheet = box(q, size * 0.5 - 1.0, 2.0) + (soft_noise(at * 0.12 + 40.0) - 0.5) * 2.4;
+	sheet += 5.0 * smoothstep(0.86, 1.0, soft_noise(at * 0.07 + 20.0));
 	paint = mix(paint, vec3(0.5, 0.46, 0.36), 0.6 * smoothstep(-2.0, 0.0, sheet));
 
 	vec4 result = vec4(0.0);

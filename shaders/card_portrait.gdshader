@@ -17,15 +17,6 @@ void vertex() {
 	lay_corner(VERTEX, MIDDLE, MODEL_MATRIX);
 }
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 float cut(float light, float level, float softness) {
 	return smoothstep(level - softness, level + softness, light);
 }
@@ -35,7 +26,7 @@ void fragment() {
 	// Max channel counts saturated paint as light, so bright shapes stand out from the shadows.
 	float light = mix(dot(source.rgb, vec3(0.299, 0.587, 0.114)), max(source.r, max(source.g, source.b)), 0.35);
 	float aa = max(fwidth(light), 0.015);
-	float grain = noise(local * 0.9) * 0.6 + noise(local * 0.23) * 0.4 - 0.5;
+	float grain = soft_noise(local * 0.9) * 0.6 + soft_noise(local * 0.23) * 0.4 - 0.5;
 
 	// Black shapes, one flat color with a dry-brushed shade, bare paper for the lights.
 	vec3 print = mix(flat_color.rgb * vec3(0.62, 0.6, 0.68), flat_color.rgb, cut(light + grain * 0.12, 0.3, 0.05));

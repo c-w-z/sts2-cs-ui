@@ -13,15 +13,6 @@ uniform int mark = 0;
 const vec2 SIZE = vec2(300.0, 422.0);
 const vec3 PRINT_INK = vec3(0.035, 0.05, 0.07);
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 const float STAMP_SCALE = 1.3;
 
 float stamp(vec2 p) {
@@ -69,7 +60,7 @@ void fragment() {
 		color = mix(color, print_color, 1.0 - smoothstep(-aa, aa, stamp(p - vec2(0, 185)) * STAMP_SCALE));
 	}
 	color = mix(color, PRINT_INK, 0.75 * (1.0 - smoothstep(1.0 - aa, 1.0 + aa, abs(strip))));
-	color *= 0.975 + 0.04 * noise(p * vec2(0.5, 0.7));
+	color *= 0.975 + 0.04 * soft_noise(p * vec2(0.5, 0.7));
 	color *= 1.0 - 0.3 * smoothstep(-2.2, 0.0, card);
 
 	float alpha = (1.0 - smoothstep(-aa, aa, card)) * smoothstep(-aa, aa, window);

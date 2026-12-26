@@ -26,15 +26,6 @@ const vec3 LINE = vec3(0.725, 0.682, 0.56);
 
 varying vec2 at;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 float padlock(vec2 p, float aa) {
 	float body = box(p - vec2(0.0, 12.0), vec2(23.0, 18.0), 3.0);
 	float arch = max(abs(length(vec2(p.x, min(p.y + 14.0, 0.0))) - 14.0) - 3.2, p.y + 6.0);
@@ -55,7 +46,7 @@ vec3 ground(vec2 q, float aa) {
 }
 
 vec3 face(vec2 p, vec2 size, float aa) {
-	vec3 paint = PAPER * (0.975 + 0.035 * noise(p * vec2(0.5, 0.7) + 40.0));
+	vec3 paint = PAPER * (0.975 + 0.035 * soft_noise(p * vec2(0.5, 0.7) + 40.0));
 	// The color of the print comes back at the foot of the card.
 	paint = mix(paint, mix(PAPER, flat_color.rgb, 0.62), smoothstep(size.y - 120.0, size.y - RIM, p.y));
 	paint = mix(paint, flat_color.rgb * 0.62, fill(size.y - RIM - 16.0 - p.y, aa));

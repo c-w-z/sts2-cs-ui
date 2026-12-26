@@ -14,15 +14,6 @@ const vec3 SKY = vec3(0.135, 0.082, 0.098);
 const vec3 DEEP = vec3(0.055, 0.036, 0.052);
 const float PITCH = 1900.0;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 // Rings and twelve spokes with small stations.
 float wheel(vec2 q, float aa) {
 	float r = length(q);
@@ -58,7 +49,7 @@ void fragment() {
 	vec2 from_middle = (p - size * 0.5) / size;
 
 	vec3 color = mix(SKY, DEEP, smoothstep(0.15, 0.85, length(from_middle)));
-	color *= 0.9 + 0.2 * noise(p * vec2(0.9, 0.35));
+	color *= 0.9 + 0.2 * soft_noise(p * vec2(0.9, 0.35));
 	vec2 far = vec2(p.x - size.x * 0.5 - moved * 0.25, p.y);
 	color += stars(far + 9000.0, 118.0, 5.0) * 0.8;
 	color += stars(far + 7000.0, 61.0, 90.0) * 0.28;

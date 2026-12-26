@@ -35,15 +35,6 @@ const vec3 ROSE = vec3(0.93, 0.52, 0.62);
 
 varying vec2 stage;
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-		mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 float step_at(float light, float level) {
 	return smoothstep(level - 0.012, level + 0.012, light);
 }
@@ -51,7 +42,7 @@ float step_at(float light, float level) {
 vec3 print(vec3 paint, vec2 at, float aa) {
 	float light = mix(dot(paint, vec3(0.299, 0.587, 0.114)), max(paint.r, max(paint.g, paint.b)), 0.4);
 	// Between two tones the lighter one is engraved in lines.
-	float cut = light + (abs(fract(at.y / 5.0) - 0.5) - 0.25) * 0.09 + (noise(at * 0.35) - 0.5) * 0.02;
+	float cut = light + (abs(fract(at.y / 5.0) - 0.5) - 0.25) * 0.09 + (soft_noise(at * 0.35) - 0.5) * 0.02;
 	vec3 tone = mix(DEEP, NAVY, step_at(cut, 0.2));
 	tone = mix(tone, STEEL, step_at(cut, 0.285));
 	tone = mix(tone, TEAL, step_at(cut, 0.42));
@@ -71,7 +62,7 @@ void fragment() {
 	float aa = max(fwidth(q.x), 0.001) * 0.75;
 
 	float sheet = box(q, HALF_SIZE, 2.0);
-	sheet += (noise(q * 0.14 + 90.0) - 0.5) * 2.4 + 5.0 * smoothstep(0.86, 1.0, noise(q * 0.07 + 60.0));
+	sheet += (soft_noise(q * 0.14 + 90.0) - 0.5) * 2.4 + 5.0 * smoothstep(0.86, 1.0, soft_noise(q * 0.07 + 60.0));
 	float picture = box(q, HALF_SIZE - RIM, 1.0);
 
 	vec2 spot = SUBJECT + q * ZOOM;
@@ -94,7 +85,7 @@ void fragment() {
 	float lit = smoothstep(0.42, 0.52, paint.r - paint.b) * (1.0 - smoothstep(0.42, 0.5, paint.g)) * smoothstep(-250.0, -150.0, spot.y);
 	tone = mix(tone, ROSE, lit);
 
-	vec3 paper = IVORY * (0.96 + 0.05 * noise(q * vec2(0.4, 0.55)));
+	vec3 paper = IVORY * (0.96 + 0.05 * soft_noise(q * vec2(0.4, 0.55)));
 	paper = mix(paper, WORN, 0.6 * smoothstep(-2.0, 0.0, sheet));
 	paper = mix(paper, NAVY, 0.75 * line(picture - 4.5, 0.8, aa));
 	vec3 color = mix(paper, tone, fill(picture, aa));
