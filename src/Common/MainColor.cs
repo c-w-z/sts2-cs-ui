@@ -64,6 +64,7 @@ internal static class MainColor
         return color;
     }
 
+    // The list has to be written again when the game changes the pictures of its cards: see the skill add-art.
     private static Dictionary<string, Color> LoadPictures()
     {
         using Stream stream = typeof(MainColor).Assembly.GetManifestResourceStream("card_colors")

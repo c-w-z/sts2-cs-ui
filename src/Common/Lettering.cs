@@ -43,6 +43,7 @@ internal static class Lettering
         }
     }
 
+    // The game draws text from distance fields, which break on points that nearly coincide. The files were cleaned of them.
     private static byte[] LoadFace(string name)
     {
         using Stream stream = typeof(Lettering).Assembly.GetManifestResourceStream($"fonts/{name}")

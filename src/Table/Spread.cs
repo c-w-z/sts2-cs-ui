@@ -37,7 +37,10 @@ internal sealed class Spread
     private const float RowsBelowRelics = 2071f;
     private static readonly float RelicsDepth = TableView.DepthAt(-390f, 0f);
 
-    /// <summary>The grid that vanilla works with reaches from the near side of the screen to the edge of the table.</summary>
+    /// <summary>
+    /// The grid that vanilla works with reaches from the near side of the screen to the edge of the table. Whenever a grid
+    /// gets another size, vanilla makes its cards again, and controllers lose their focus.
+    /// </summary>
     public static readonly float GridHeight = (TableView.FarEdgeDepth - TableView.NearDepth) / Unit;
 
     private static readonly float RowsDownBelowRelics = GridHeight - RowsBelowRelics;

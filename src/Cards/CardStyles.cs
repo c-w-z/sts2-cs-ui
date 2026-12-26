@@ -8,7 +8,10 @@ using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 
 namespace CsUi;
 
-/// <summary>The first one is the default. The settings show them in this order.</summary>
+/// <summary>
+/// The first one is the default. The settings show them in this order. In all of them, ancient cards and cards whose whole
+/// face another mod replaces are not paper.
+/// </summary>
 internal enum CardStyle
 {
     /// <summary>Paper cards with the picture in its own colors.</summary>

@@ -4,6 +4,9 @@
 // the row HORIZON + CAMERA one unit is one pixel. Points on or above the table are (x, depth, height).
 //
 // CAMERA / FOCAL is how tall a square on the table looks at that row: 0 is seen from the side, 1 from above.
+//
+// Godot confuses parameters with uniforms of the same name. A shader that includes this file does not compile if one of its
+// uniforms or varyings has the name of a parameter below.
 
 const float HORIZON = -4000.0;
 const float CAMERA = 4200.0;
@@ -55,8 +58,6 @@ vec3 rock(float light, vec2 at) {
 	vec3 paint = mix(vec3(0.07, 0.175, 0.25), vec3(0.045, 0.4, 0.455), clamp(light, 0.0, 1.0));
 	return paint * (0.8 + 0.28 * dabbed(at * 0.045) + 0.16 * brushed(at * 1.3));
 }
-
-// Godot confuses parameters with uniforms of the same name, so the parameters below avoid names that shaders use.
 
 float line(float d, float thickness, float aa) {
 	return 1.0 - smoothstep(thickness - aa, thickness + aa, abs(d));
