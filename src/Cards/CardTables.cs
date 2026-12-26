@@ -66,6 +66,22 @@ internal static class CardTables
         label.AddThemeColorOverride("font_outline_color", Skin.Ink);
     }
 
+    private static readonly System.Func<NCardGrid, Vector2> GridSize = AccessTools.MethodDelegate<System.Func<NCardGrid, Vector2>>(
+        AccessTools.Method(typeof(NCardGrid), "GetContainedCardsSize"));
+
+    // A new column can leave too little space for the eye beside the first card.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NCardGrid), "InitGrid", [])]
+    private static void FitPeek(NCardGrid __instance, Control ____scrollContainer)
+    {
+        if (__instance.GetParent() is NCardGridSelectionScreen screen)
+        {
+            Control eye = screen.GetNode<Control>("%PeekButton");
+            float left = ____scrollContainer.Position.X + (____scrollContainer.Size.X - GridSize(__instance).X) / 2f;
+            eye.Position = eye.Position with { X = Mathf.Min(100f, left - eye.Size.X - 8f) };
+        }
+    }
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NCardGridSelectionScreen), "ConnectSignalsAndInitGrid")]
     private static void AfterSelectionGrid(NCardGridSelectionScreen __instance)

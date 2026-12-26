@@ -21,7 +21,8 @@ namespace CsUi;
 internal static class TablePan
 {
     /// <summary>The middle of the right half, in units of the table from the middle of the left half.</summary>
-    public const float Station = 2150f;
+    public static float Station { get; private set; } = StandardStation;
+    public const float StandardStation = 2150f;
 
     // The rows that the creatures and the hand move with, in stage pixels.
     private const float CreatureRow = 112f;
@@ -52,7 +53,7 @@ internal static class TablePan
 
     private static Vector2? _pressedAt;
     private static bool _wasMapOpen;
-    private static float _mapPan;
+    private static (float Width, float Pan) _mapPlace;
     private static NCombatRoom? _room;
     private static float _creatureShift;
     private static float _playersPan;
@@ -117,9 +118,19 @@ internal static class TablePan
     /// <summary>Runs every frame of a run.</summary>
     public static void Update(NGlobalUi ui, float delta)
     {
+        // Both halves must accommodate a full screen at the far edge, where the table looks narrowest.
+        float extension = Mathf.Max(0f, ui.GetViewportRect().Size.X - 1920f) * TableView.UnitAt(TableView.FarEdge);
+        float station = StandardStation + extension;
+        if (Station != station)
+        {
+            TableView.Pan *= station / Station;
+            Station = station;
+            Skin.SetExtension(extension);
+        }
         bool isMapOpen = ui.MapScreen.IsOpen;
         if (isMapOpen != _wasMapOpen || !FarSide.IsOnTable)
         {
+            _mapPlace = default;
             _wasMapOpen = isMapOpen;
             _pressedAt = null;
         }
@@ -224,11 +235,11 @@ internal static class TablePan
     /// <summary>What lies next to the map. Vanilla slides the legend in when the map opens.</summary>
     private static void MoveMap(NMapScreen map)
     {
-        if (!map.IsOpen || TableView.Pan == _mapPan || MapTween(map)?.IsRunning() == true)
+        if (!map.IsOpen || _mapPlace == (map.Size.X, TableView.Pan) || MapTween(map)?.IsRunning() == true)
         {
             return;
         }
-        _mapPan = TableView.Pan;
+        _mapPlace = (map.Size.X, TableView.Pan);
         SetX(map.GetNode<Control>("%MapLegend"), map.Size.X * 0.8f + TableView.PanAt(0f));
         SetX(map.GetNode<Control>("%ShareButton"), map.Size.X - 220f + TableView.PanAt(ToolRow));
     }

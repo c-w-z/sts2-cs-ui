@@ -8,6 +8,7 @@ internal static class Skin
 {
     // Shaders that name a global parameter need it before they are compiled.
     private static readonly StringName Pan = AddGlobal("csui_pan");
+    private static readonly StringName Extension = AddGlobal("csui_extension");
 
     public static readonly Color Ink = new("080d11");
 
@@ -64,6 +65,8 @@ internal static class Skin
 
     /// <summary>Tells all shaders how far the table is moved to the left, in its units.</summary>
     public static void SetPan(float pan) => RenderingServer.GlobalShaderParameterSet(Pan, pan);
+
+    public static void SetExtension(float width) => RenderingServer.GlobalShaderParameterSet(Extension, width);
 
     /// <summary>Turns a character or pool color into one of the flat, saturated print colors.</summary>
     public static Color Flat(Color color)

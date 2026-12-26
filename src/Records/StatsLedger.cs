@@ -48,8 +48,9 @@ internal static class StatsLedger
         window.OffsetBottom = -Bottom;
 
         Control tabs = __instance.GetNode<Control>("%Tabs");
-        tabs.OffsetTop += 28f;
-        tabs.OffsetBottom += 28f;
+        tabs.AnchorTop = tabs.AnchorBottom = 0f;
+        tabs.OffsetTop += ScreenHeight / 2f + 28f;
+        tabs.OffsetBottom += ScreenHeight / 2f + 28f;
 
         // The padlock of the tab that vanilla has not finished yet.
         TextureRect padlock = tabs.GetNode<TextureRect>("TabContainer/Achievements/Lock");
@@ -79,10 +80,8 @@ internal static class StatsLedger
     /// <summary>The pages end where the window ends, with a short fade.</summary>
     private static void FitScroll(Control scroll, float width)
     {
-        const float top = (Top + Head + 2f) / ScreenHeight;
-        const float bottom = 1f - (Bottom + 4f) / ScreenHeight;
         TextureRect mask = scroll.GetNode<TextureRect>("Mask");
-        mask.Texture = new GradientTexture2D
+        GradientTexture2D fade = new()
         {
             Width = 16,
             Height = 1080,
@@ -90,17 +89,29 @@ internal static class StatsLedger
             FillTo = Vector2.Down,
             Gradient = new Gradient
             {
-                Offsets = [top, top + 0.018f, bottom - 0.018f, bottom],
+                Offsets = [0f, 0.018f, 0.982f, 1f],
                 Colors = [Colors.Transparent, Colors.White, Colors.White, Colors.Transparent],
             },
         };
+        mask.Texture = fade;
+        void FitFade()
+        {
+            float height = Mathf.Max(mask.Size.Y, ScreenHeight);
+            float top = (Top + Head + 2f) / height;
+            float bottom = 1f - (Bottom + 4f) / height;
+            fade.Gradient.Offsets = [top, top + 0.018f, bottom - 0.018f, bottom];
+        }
+        mask.Resized += FitFade;
+        FitFade();
         mask.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         mask.StretchMode = TextureRect.StretchModeEnum.Scale;
 
         Control content = scroll.GetNode<Control>("Mask/Content");
-        int side = (int)((1920f - width) / 2f);
-        content.AddThemeConstantOverride("margin_left", side);
-        content.AddThemeConstantOverride("margin_right", side);
+        content.AnchorLeft = content.AnchorRight = 0.5f;
+        content.OffsetLeft = -width / 2f;
+        content.OffsetRight = width / 2f;
+        content.AddThemeConstantOverride("margin_left", 0);
+        content.AddThemeConstantOverride("margin_right", 0);
         content.AddThemeConstantOverride("margin_top", (int)(Top + Head) + 24);
 
         Control scrollbar = scroll.GetNode<Control>("Scrollbar");

@@ -22,10 +22,9 @@ namespace CsUi;
 [HarmonyPatch(typeof(NRelicInventory))]
 internal static class FarSide
 {
-    private const float Top = 54f;
+    private const float Top = TableView.FarEdge + 30f;
 
     // In front of a painting there is only one row, right of the character. Relics always get some of it.
-    private const float TopInStrip = -486f;
     private const float LeftInStrip = 224f;
     private const float RelicsInStrip = 3f * CardRows.Pitch;
 
@@ -317,7 +316,7 @@ internal static class FarSide
             LayInRows(crowd);
         }
         // The list of the players begins at the top when no cards lie on the left side.
-        float bottom = Top;
+        float bottom = crowd.View.Y / 2f + Top;
         foreach (Vector2 place in crowd.IsCrab ? [] : Places)
         {
             bottom = Mathf.Max(bottom, crowd.View.Y / 2f + place.Y + CardRows.HeightAt(place.Y) / 2f);
@@ -332,7 +331,7 @@ internal static class FarSide
 
     private static void LayInRows(Crowd crowd)
     {
-        float row = TopRow;
+        float row = Top;
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
         // Relics go on in the row of the gold and the potions, except in rooms and on the map.
         CardRows.Region region = crowd.IsFight || crowd.IsEvent || crowd.IsUp
@@ -394,16 +393,14 @@ internal static class FarSide
         return row;
     }
 
-    private static float TopRow => _crowd.IsUp ? TopInStrip : Top - _crowd.View.Y / 2f;
-
-    private static float Towards(float x, float row) => TableView.Towards(x, TopRow, row);
+    private static float Towards(float x, float row) => TableView.Towards(x, Top, row);
 
     /// <summary>The middle of a card in the column that has its left side here at the far edge.</summary>
     private static float PlaceAt(float left, float row) => Towards(left + SmallCard.Size.X / 2f, row);
 
     private static float GoldAt(float row) => PlaceAt((_crowd.IsUp ? LeftInStrip : ScreenMargin) - _crowd.View.X / 2f, row);
 
-    private static bool IsFirst(float row) => row - CardRows.HeightAt(row) < TopRow;
+    private static bool IsFirst(float row) => row - CardRows.HeightAt(row) < Top;
 
     private static float LeftAt(float row)
     {
@@ -422,7 +419,7 @@ internal static class FarSide
             return PlaceAt(RightAtMap - SmallCard.Size.X, row);
         }
         float height = CardRows.HeightAt(row);
-        float right = IsFirst(row) ? RightAtEdge - _crowd.Marks
+        float right = IsFirst(row) ? RightAtEdge - _crowd.Marks - (_crowd.IsUp ? 0f : TableThings.CornerInset(_crowd.View.X))
             : !_crowd.IsEvent ? RightOfNearRows
             : (_crowd.IsFight ? EventPage.LeftOverFight : EventPage.Left) - CardRows.Gap;
         if (!_crowd.IsFight)

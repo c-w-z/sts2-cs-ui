@@ -14,9 +14,19 @@ namespace CsUi;
 [HarmonyPatch(typeof(NPlayerHand), nameof(NPlayerHand._Ready))]
 internal static class HandOnTable
 {
+    private static readonly System.Action<NPlayerHand> Refresh = AccessTools.MethodDelegate<System.Action<NPlayerHand>>(
+        AccessTools.Method(typeof(NPlayerHand), "RefreshLayout"));
+
     private static void Postfix(NPlayerHand __instance)
     {
         SceneTree tree = __instance.GetTree();
+        void Resize()
+        {
+            HandPatches.View = __instance.GetViewportRect().Size;
+            Refresh(__instance);
+        }
+        Resize();
+        tree.Root.SizeChanged += Resize;
         void Update()
         {
             float delta = (float)tree.Root.GetProcessDeltaTime();
@@ -32,6 +42,7 @@ internal static class HandOnTable
         __instance.TreeExiting += () =>
         {
             tree.ProcessFrame -= Update;
+            tree.Root.SizeChanged -= Resize;
             CardSlots.Clear();
             EnergyCards.Clear();
         };
@@ -62,7 +73,8 @@ internal static class HandPatches
     private const float Spacing = 152f;
 
     // The largest hands shrink a little to fit between the energy block and the End Turn button without overlapping.
-    private const float MaxWidth = 1300f;
+    public static Vector2 View { private get; set; } = new(1920f, 1080f);
+    private static float MaxWidth => Mathf.Min(1300f, View.X - 620f);
     private const float MinGap = 8f;
 
     // How far cards make room for the one that is picked up between them.
@@ -70,7 +82,6 @@ internal static class HandPatches
 
     // The middle of the cards, up from the bottom of the screen.
     private const float RowY = -98f;
-    private const float StageHalfHeight = 540f;
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(HandPosHelper.GetPosition))]
@@ -118,5 +129,5 @@ internal static class HandPatches
     [HarmonyPostfix]
     [HarmonyPatch(nameof(HandPosHelper.GetScale))]
     private static void AfterGetScale(int handSize, ref Vector2 __result) =>
-        __result = TableView.Lying(ScaleOf(handSize), StageHalfHeight + RowY);
+        __result = TableView.Lying(ScaleOf(handSize), View.Y / 2f + RowY);
 }

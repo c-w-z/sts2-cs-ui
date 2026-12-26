@@ -47,7 +47,7 @@ internal static class PlayerEntrance
             return;
         }
         Vector2 feet = player.GetGlobalTransform() * new Vector2(player.Hitbox.Position.X + player.Hitbox.Size.X / 2f, 0f);
-        Vector2 start = PlayerToken.Top + new Vector2(0f, CreatureBases.FeetForward) - TableView.ToStage(player, feet);
+        Vector2 start = PlayerToken.AtWidth(player.GetViewportRect().Size.X) + new Vector2(0f, CreatureBases.FeetForward) - TableView.ToStage(player, feet);
         _room = __instance;
         Move(start);
         Action draw = Draw;

@@ -90,6 +90,14 @@ internal static class EndingPage
             return;
         }
         Current = __result;
+        // Vanilla caches local button positions before the screen's _Ready, and the banner animates in global space.
+        __result.SetAnchorsPreset(Control.LayoutPreset.Center);
+        __result.OffsetLeft = -Stage.X / 2f;
+        __result.OffsetRight = Stage.X / 2f;
+        __result.OffsetTop = -Stage.Y / 2f;
+        __result.OffsetBottom = Stage.Y / 2f;
+        __result.PivotOffset = Stage / 2f;
+        Fit(__result);
         bool hasWon = IsVictory(__result);
         Control banner = __result.GetNode<Control>("%Banner");
         banner.CustomMinimumSize = Vector2.Zero;
@@ -102,6 +110,12 @@ internal static class EndingPage
         PlaceButton(__result, "%MainMenuButton", LeftButton with { Position = LeftButton.Position + new Vector2(140f, 0f) });
         PlaceButton(__result, "%ViewRunButton", RightButton);
     }
+
+    // From the left side of the card to the right side of the sheet, with a margin.
+    private const float NeededWidth = 1760f;
+
+    private static void Fit(NGameOverScreen screen) =>
+        screen.Scale = Vector2.One * Mathf.Min(1f, NGame.Instance!.GetViewportRect().Size.X / NeededWidth);
 
     private static bool IsVictory(NGameOverScreen screen) =>
         RunManager.Instance.History?.Win ?? RunStateOf(screen).CurrentRoom?.IsVictoryRoom ?? false;
@@ -351,6 +365,20 @@ internal static class EndingPage
     [HarmonyPatch(nameof(NGameOverScreen._Ready))]
     private static void AfterReady(NGameOverScreen __instance, Player ____localPlayer)
     {
+        // The unused vanilla button hides just beyond a 16:9 screen. A taller screen exposes it.
+        __instance.GetNode<Control>("%ViewRunButton").Visible = false;
+        Viewport viewport = __instance.GetViewport();
+        Control banner = __instance.GetNode<Control>("%Banner");
+        Control sheet = __instance.GetNode<Control>($"%ScreenshakeContainer/{SheetName}");
+        void Resize()
+        {
+            Fit(__instance);
+            // NCommonBanner writes a viewport position into local coordinates on resize.
+            float rise = sheet.Size.Y < Sheet.Size.Y ? Rise : 0f;
+            banner.Position = Sheet.Position + new Vector2(0f, 12f - TitleTop + rise);
+        }
+        viewport.SizeChanged += Resize;
+        __instance.TreeExiting += () => viewport.SizeChanged -= Resize;
         MegaLabel name = new()
         {
             MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -395,10 +423,9 @@ internal static class EndingPage
             float first = party.Min(figure => figure.Position.X);
             float last = party.Max(figure => figure.Position.X);
             float squeeze = Mathf.Min(1f, PartyWidth / Mathf.Max(1f, last - first));
-            Vector2 shift = ____creatureContainer.Size / 2f - Stage / 2f;
             foreach (Node2D figure in party)
             {
-                Vector2 place = Ground + shift + new Vector2((figure.Position.X - (first + last) / 2f) * squeeze, 0f);
+                Vector2 place = Ground + new Vector2((figure.Position.X - (first + last) / 2f) * squeeze, 0f);
                 tween.TweenProperty(figure, "position", place, ArriveTime).SetEase(Tween.EaseType.InOut).SetTrans(Tween.TransitionType.Sine);
             }
         }

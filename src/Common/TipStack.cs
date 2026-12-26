@@ -38,6 +38,8 @@ internal sealed class TipStack
     private readonly Control _owner;
     private readonly VFlowContainer _text;
     private readonly Control _cards;
+    private Control? _anchor;
+    private HoverTipAlignment _alignment;
     private float[] _heights = [];
     private float _tallest;
     private int _fewest = 1;
@@ -66,6 +68,10 @@ internal sealed class TipStack
         text.AddThemeConstantOverride("v_separation", RowGap);
         text.AddThemeConstantOverride("h_separation", ColumnGap);
         Measure();
+        Viewport viewport = tips.GetViewport();
+        void Resize() => Callable.From(Realign).CallDeferred();
+        viewport.SizeChanged += Resize;
+        tips.TreeExiting += () => viewport.SizeChanged -= Resize;
         // After whoever shows the tips has placed them, and before they are drawn.
         Callable.From(Settle).CallDeferred();
     }
@@ -172,6 +178,24 @@ internal sealed class TipStack
     private bool HasCards => _cards.GetChildCount() > 0;
 
     private float CardsWidth => HasCards ? _cards.Size.X + Gap : 0f;
+
+    private void Realign()
+    {
+        if (!GodotObject.IsInstanceValid(_tips) || !_tips.IsInsideTree())
+        {
+            return;
+        }
+        // A sheet can stay open through a resize. Use its anchor's new position, not the previous screen rectangle.
+        if (GodotObject.IsInstanceValid(_anchor) && _anchor!.IsInsideTree())
+        {
+            _tips.SetAlignment(_anchor, _alignment);
+        }
+        if (_text.Size.Y > Screen.Size.Y)
+        {
+            FitInto(Screen.Size.Y);
+        }
+        Settle();
+    }
 
     private void Settle()
     {
@@ -304,8 +328,9 @@ internal sealed class TipStack
     }
 
     /// <summary>RitsuLib lets other mods add tips to a set that is already shown.</summary>
-    public void TakeNewSheets()
+    public void BeforeAlign(Control node, HoverTipAlignment alignment)
     {
+        (_anchor, _alignment) = (node, alignment);
         if (_text.GetChildCount() == _heights.Length)
         {
             return;
@@ -334,7 +359,8 @@ internal static class TipStackPatches
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NHoverTipSet.SetAlignment), typeof(Control), typeof(HoverTipAlignment))]
-    private static void BeforeAlign(NHoverTipSet __instance) => TipStack.Of(__instance)?.TakeNewSheets();
+    private static void BeforeAlign(NHoverTipSet __instance, Control node, HoverTipAlignment alignment) =>
+        TipStack.Of(__instance)?.BeforeAlign(node, alignment);
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NHoverTipSet.SetAlignmentForCardHolder))]

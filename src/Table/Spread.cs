@@ -95,8 +95,10 @@ internal sealed class Spread
         Grid.OffsetTop = 0f;
         Grid.OffsetBottom = GridHeight;
         float free = view.X - Dossier.Width;
-        float width = IsSliding ? Mathf.Floor((free - ScrollbarSpace / 2f) / NearColumn) * ColumnWidth : GridWidth;
-        _aside = IsSliding ? (free - ScrollbarSpace / 2f - view.X) / 2f * TableView.NearDepth / TableView.Focal : 0f;
+        // On narrower tables the near end of the first column runs into the back button and upgrade checkbox.
+        float gutter = Mathf.Clamp(view.Y * 16f / 9f - view.X, 0f, 128f);
+        float width = IsSliding ? Mathf.Floor((free - gutter - ScrollbarSpace / 2f) / NearColumn) * ColumnWidth : GridWidth;
+        _aside = IsSliding ? (free + gutter - ScrollbarSpace / 2f - view.X) / 2f * TableView.NearDepth / TableView.Focal : 0f;
         Scroll.OffsetLeft = (view.X - width) / 2f;
         Scroll.OffsetRight = -Scroll.OffsetLeft;
         scrollbar.AnchorBottom = 0f;

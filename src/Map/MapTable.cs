@@ -80,7 +80,8 @@ internal static class MapTable
         Flat.Clear();
         foreach (NMapPoint point in ____mapPointDictionary.Values)
         {
-            Flat[point] = (point.Position, point.Scale);
+            // Like the paths, the vanilla points are anchored to the center of the map.
+            Flat[point] = (new Vector2(point.OffsetLeft, point.OffsetTop), point.Scale);
         }
         _laidView = Vector2.Zero;
     }
@@ -111,7 +112,7 @@ internal static class MapTable
     {
         (Vector2 position, Vector2 scale) = Flat[point];
         Vector2 origin = point.GetParent<Control>().GlobalPosition;
-        Vector2 flat = origin + position + point.PivotOffset;
+        Vector2 flat = origin + _laidView / 2f + position + point.PivotOffset;
         float depth = DepthOf(flat.Y, _laidView);
         // As if the sheet did not bend. The shaders of the emblems move what is on the bend.
         Vector2 middle = ToScreen(flat.X, depth, 0f, _laidView);
@@ -187,7 +188,7 @@ internal static class MapTable
         {
             foreach ((NMapPoint point, (Vector2 position, _)) in Flat)
             {
-                point.Position = position;
+                point.Position = point.GetViewportRect().Size / 2f + position;
             }
         }
 

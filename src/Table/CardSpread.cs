@@ -26,7 +26,7 @@ internal static class CardSpread
     private const float GoneAt = 60f;
 
     // The pointer finds the cards when the table has almost stopped.
-    private const float ArrivedAt = TablePan.Station - 20f;
+    private static float ArrivedAt => TablePan.Station - 20f;
 
     private static readonly Action<NCardHolder, bool> ShowHover = AccessTools.MethodDelegate<Action<NCardHolder, bool>>(
         AccessTools.Method(typeof(NCardHolder), "DoCardHoverEffects"));

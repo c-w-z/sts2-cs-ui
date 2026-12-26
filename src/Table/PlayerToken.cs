@@ -23,7 +23,10 @@ namespace CsUi;
 internal sealed class PlayerToken
 {
     /// <summary>The middle of the top of the base, in stage pixels.</summary>
-    public static readonly Vector2 Top = new(-738f, 262f);
+    private static readonly Vector2 Top = new(-738f, 262f);
+
+    // The illustration of an event begins at the same place on the stage even on a narrow screen.
+    public static Vector2 AtWidth(float width) => Top with { X = Mathf.Max(Top.X, (EventPage.Left - width / 2f) / 2f) };
 
     // The same on the strip in front of a painting, from the left side of the screen, and how much smaller it is there.
     private static readonly Vector2 TopInStrip = new(106f, -471f);
@@ -232,9 +235,11 @@ internal sealed class PlayerToken
     private void Place()
     {
         float up = LookingUp.Part;
-        _top = Top.Lerp(TopInStrip - new Vector2(_view.X / 2f, 0f), up);
+        Vector2 place = AtWidth(_view.X);
+        _top = place.Lerp(TopInStrip - new Vector2(_view.X / 2f, 0f), up);
         float smaller = Mathf.Min(ScaleInStrip, LargestInStrip / _radius);
-        _scale = Mathf.Lerp(1f, smaller, up);
+        float room = _view.X / 2f + place.X - 12f;
+        _scale = Mathf.Lerp(Mathf.Min(1f, room / _radius), smaller, up);
         Vector2 top = _top + new Vector2(TableView.PanAt(_top.Y), 0f);
         // The area is as large as the disc, so that the map can be dragged right above it.
         Rect2 disc = _block.Place(top, _radius * _scale, Vector2.Zero);

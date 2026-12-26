@@ -101,6 +101,19 @@ internal static class ShopTable
     /// <summary>Whether a part of a shop belongs to a room with a table.</summary>
     public static bool IsOnTable(Node part) => RoomOf(part) != null;
 
+    // On narrow screens the character occupies the usual place of the back button.
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NBackButton), "OnWindowChange")]
+    private static void PlaceBack(NBackButton __instance, ref Vector2 ____showPos, ref Vector2 ____hidePos)
+    {
+        if (__instance.GetParent() is NMerchantInventory && IsOnTable(__instance)
+            && __instance.GetViewportRect().Size is { X: < 1920f } view)
+        {
+            ____showPos.Y = ____hidePos.Y = view.Y - 142f;
+            __instance.Position = __instance.IsEnabled ? ____showPos : ____hidePos;
+        }
+    }
+
     /// <summary>The room with a table that a part of a shop belongs to.</summary>
     public static Control? RoomOf(Node part)
     {
@@ -132,7 +145,11 @@ internal static class ShopTable
     public static void BringMerchant(Control room)
     {
         NMerchantButton merchant = room.GetNode<NMerchantButton>("%MerchantButton");
+        // The scene still needs %MerchantButton in _Ready, but it cannot own a detached node.
+        Node owner = merchant.Owner;
+        merchant.Owner = null;
         merchant.Reparent(room, keepGlobalTransform: false);
+        merchant.Owner = owner;
         room.MoveChild(merchant, room.GetNode("SceneContainer").GetIndex() + 1);
         // Vanilla has it next to his feet, where the wares are.
         Control hotkey = merchant.GetNode<Control>("%HotkeyIcon");

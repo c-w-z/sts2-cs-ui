@@ -14,6 +14,8 @@ uniform float gain = 1.0;
 // and room for small cards on its left.
 uniform float left_side = -1020.0;
 uniform float right_side = 1020.0;
+uniform bool two_halves = false;
+global uniform float csui_extension;
 
 // How much of the dark room is behind the far edge. Without it there is a painting, on which the edge casts a shadow.
 uniform float room = 1.0;
@@ -52,7 +54,8 @@ void fragment() {
 	// Distance to the table's edge along its surface. Negative means inside.
 	vec2 lamp = q - MIDDLE;
 	q.x += csui_pan;
-	float side = max(left_side - q.x, q.x - right_side);
+	float extra = two_halves ? csui_extension : 0.0;
+	float side = max(left_side - extra * 0.5 - q.x, q.x - right_side - extra * 1.5);
 	float edge = max(side, far - q.y);
 	float edge_aa = max(fwidth(edge), 0.001);
 

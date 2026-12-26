@@ -36,10 +36,8 @@ internal static class MenuTable
         {
             Name = "CsUiMenuTable",
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            Scale = Vector2.One / ____bg.Scale,
         };
         Vector2 screenMiddle = -new Vector2(____bg.OffsetLeft, ____bg.OffsetTop);
-        stage.Position = ____bg.PivotOffset + (screenMiddle - ____bg.PivotOffset) / ____bg.Scale;
 
         // The table covers the painting that the print shows, so the print needs a copy of the screen from before.
         BackBufferCopy painting = new() { CopyMode = BackBufferCopy.CopyModeEnum.Viewport };
@@ -59,7 +57,26 @@ internal static class MenuTable
         stage.AddChild(print);
         stage.AddChild(painting);
         stage.MoveChild(painting, 0);
-        StampLicence(stage);
+        Control licence = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        stage.AddChild(licence);
+        StampLicence(licence);
+
+        // The painting zooms in on narrow screens. Its frame and the licence must still fit on the table.
+        Control bg = ____bg;
+        void Fit()
+        {
+            stage.Scale = Vector2.One / bg.Scale;
+            stage.Position = bg.PivotOffset + (screenMiddle - bg.PivotOffset) / bg.Scale;
+            float half = stage.GetViewportRect().Size.X / 2f;
+            float scale = Mathf.Min(1f, half / PrintArea.End.X);
+            print.Scale = Vector2.One * scale;
+            print.Position = PrintArea.Position * scale;
+            licence.Position = new Vector2(Mathf.Max(0f, 32f - half - LogoArea.Position.X), 0f);
+        }
+        Viewport viewport = stage.GetViewport();
+        viewport.SizeChanged += Fit;
+        stage.TreeExiting += () => viewport.SizeChanged -= Fit;
+        Fit();
     }
 
     /// <summary>The licence of the pictures in <see cref="LicensedArt"/> asks for this logo and for this notice.</summary>

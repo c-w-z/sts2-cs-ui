@@ -225,6 +225,9 @@ internal sealed class TableThings
         }
     }
 
+    // Leave the clock and pause button their corner even when the table is narrower.
+    public static float CornerInset(float width) => Mathf.Max(0f, 960f - width / 2f);
+
     private void Place()
     {
         if (!_isOnTable)
@@ -232,9 +235,10 @@ internal sealed class TableThings
             return;
         }
         Vector2 corner = _bar.GetViewportRect().Size / 2f;
-        _deck.Place(_areInFront ? corner + DeckInFront : DeckPlace);
+        Vector2 inset = new(CornerInset(corner.X * 2f) * (1f - LookingUp.Part), 0f);
+        _deck.Place(_areInFront ? corner + DeckInFront : DeckPlace - inset);
         _map.SetSkew(_areInFront ? RollSkew : -RollSkew);
-        _map.Place(_areInFront ? corner + MapInFront : MapPlace);
+        _map.Place(_areInFront ? corner + MapInFront : MapPlace - inset);
         PlaceIcons();
         Control clock = _bar.Timer;
         clock.Scale = Vector2.One * ClockScale;
