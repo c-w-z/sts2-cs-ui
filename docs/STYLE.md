@@ -35,8 +35,9 @@
 | 桌子 | `Backdrop.LayTable`，没有战斗的房间用 `RoomTable.Lay` |
 | 纸，纸上的标题和正文，夹子 | `Paper` |
 | 按钮；印在原版文字按钮上的药丸；只有图标的按钮 | `PaperButton`；`HangingPill`；`PaperGlyph` |
+| 原版弹窗里换成纸的底 | `LooseLeaf` |
 | 图标加数字的小方块（性相） | `Aspects`。其他 mod 的图标大小和形状都不固定，所以不要自己把图标放上方块 |
-| 小卡 | `SmallCard`；立着的用 `SmallCard.MakeUpright`；商品用 `WareCard`；桌上的空位用 `SmallCard.PrintEmpty` |
+| 小卡 | `SmallCard`；立着的用 `SmallCard.MakeUpright`；商品用 `WareCard`；桌上的空位是小卡的 `PrintEmpty()` |
 | 几排小卡 | `CardRows` |
 | 卡牌 | 原版的 `NCard`，`CardPatches` 会自动处理。样式是玩家的选项，不要假设是纸面 |
 | Verb 方块 | 平放用 `LyingVerb`，正对玩家用 `VerbFront`，角色底座用 `StoneBlock` |
@@ -46,7 +47,7 @@
 | 金币、楼层、锁 | `Coin`、`FloorSign`、`Padlock`，所有页面都一样。不用原版的锁和锁链 |
 | 从一处飞到另一处的小卡 | `FlyingCard` |
 | 从几样里选一样时变暗的桌子 | 原版的 overlay，`FarSide` 会自动变暗桌子，并让后面的小卡不接收鼠标 |
-| 拿着去选目标的东西 | `TableDrag`，用手柄时是 `AimLine` |
+| 拿着去选目标的东西 | `TableDrag`；用手柄时，瞄准线由 `AimLine` 自动处理 |
 | 长页面后面的墙 | `CatalogueWall` |
 
 - 打开东西时点 verb 方块，外圈闭合，里面的小卡飞出来平放在桌上。还没用过的方块缓慢发光
@@ -73,7 +74,7 @@
 
 ## 文字
 
-- 深色底上：标题 `#9fdfe2`，正文 `#8fbcc4`，数字 `Aspects.NumberColor`，描边 `Skin.Ink`
+- 深色底上：标题 `Skin.LightTitle`，正文 `Skin.LightText`，数字 `Aspects.NumberColor`，描边 `Skin.Ink`
 - 粗体用 `ApplyLocaleFontSubstitution(FontType.Bold, …)`，中文会变成思源宋体
 - 文字不得溢出、重叠或小到看不清
 - 说明框的位置由原版和其他 mod 决定，再由 `TipStack` 统一整理，不要在各个页面里另外处理。贴着屏幕下沿的东西用 `TipPlace.Above`
@@ -82,7 +83,7 @@
 
 - 一个东西要么平放要么立着，不做中间形状的过渡。需要阅读的长文字一律立着，卡牌列表平放，悬停时拿起来
 - 平放的东西共用一个视角：先用 `TableView.Lying` 压扁，再用 `TableView.Lay` 放平。没有明显边缘的文字和小牌子用 `TableView.Shear` 就够
-- 只有一盏灯，在左上方。影子的方向、深浅和虚实只在 `table_view.gdshaderinc` 里定，shader 只给出东西有多高，`StyleBoxFlat` 用 `Backdrop.CastShadow`。不要在别处写影子的数字
+- 只有一盏灯，在左上方。影子的方向、深浅和虚实在 `table_view.gdshaderinc` 里定，shader 只给出东西有多高。`StyleBoxFlat` 用 `Backdrop.CastShadow`，它要和前者一致。不要在别处写影子的数字
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`
 - 上下几排东西对齐到同一列，倾斜度也相同，错开会显得杂乱
 - 平放物品的标签对准它最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。verb 用 `LyingVerb.Hang`，底座用 `StoneBlock.Front`，其他用 `TableView.Towards`
@@ -92,7 +93,7 @@
 
 ## 动画
 
-- 沿用原版的 Tween 和节奏，只换外观
+- 尽量沿用原版的 Tween 和节奏，只换外观
 - 拿起是立刻的，放下是慢慢落回去
 - 桌上的东西不会凭空出现，也不从鼠标出来：从一件东西里升起来，沿弧线飞过去，落在或落进另一件东西
 - 小卡的移动由 `SmallCard` 的弹簧负责，不要另写 `Lerp`

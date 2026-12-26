@@ -5,15 +5,16 @@ description: Use when the user asks to upload this mod to the Steam Workshop, to
 
 # Publish on the Workshop
 
-The material is in `D:/GitHub/sts2-cs-ui-work/workshop/CultistSimulatorUI/`.
+The material is in `D:/GitHub/sts2-cs-ui-work/workshop/CultistSimulatorUI/`. If the user only asked for a part of it, do only that step.
 
-1. Make sure that the working tree is clean, and that `uv run regress.py --compat` has no `BAD` run (`test-in-game` skill).
-2. Build, and copy `CsUi.dll` and `CsUi.json` into `content/`.
+1. Commit everything. Then run `uv run regress.py --compat` in `kit/`. Its exit code must be 0 (`test-in-game` skill).
+2. Fill `content/` with `dotnet build -c Release -t:Install -p:ModOutput=<path of content>`. It must have the DLL, `CsUi.json` and the licence of the font, and nothing else.
 3. Compare `previews/` and `image.png` with the current look. Shoot what is out of date again with the runs `Covers` and `Depth`. Every picture must be smaller than 1 MB, and the cover must show the Sixth History logo.
 4. Check `description.txt` against `README.md`, in both languages:
    - It says that the mod is unofficial.
-   - It lists every picture that `src/Common/LicensedArt.cs` loads, and how it was adapted.
+   - It credits everything in `art/` and `fonts/`, and tells how it was adapted.
    - What it says about cards, other mods and known limits is still true.
 5. Write the `changeNote` in `workshop.json`.
-6. Show the user the pictures, the description and the change note. Wait for a clear yes: other people see an upload at once.
-7. Upload with `sts2-mod-uploader` of Mega Crit.
+6. Show the user the pictures, the description, the change note and the `visibility`, and tell whether this makes a new item or updates one. Wait for a clear yes.
+7. Upload with the [uploader of Mega Crit](https://github.com/megacrit/sts2-mod-uploader). It updates the item in `mod_id.txt`, and makes a new one if that file is missing. Commit that file.
+8. Mega Crit reviews uploads before players can get them. Tell the user the state that the uploader shows.
