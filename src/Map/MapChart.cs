@@ -72,7 +72,7 @@ internal static class MapChart
         PrintShareButton(__instance.GetNode<Control>("%ShareButton"));
         Label toast = __instance.GetNode<Label>("%ShareToast");
         toast.Modulate = Colors.White;
-        toast.AddThemeColorOverride("font_color", new Color("9fdfe2"));
+        toast.AddThemeColorOverride("font_color", Skin.LightTitle);
         toast.AddThemeColorOverride("font_outline_color", Skin.Ink);
     }
 

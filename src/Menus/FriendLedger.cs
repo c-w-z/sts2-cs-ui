@@ -47,7 +47,7 @@ internal static class FriendLedger
         ColorRect window = VerbWindow.Open(frame, 98);
         VerbWindow.EngraveChart(window, 650);
         VerbWindow.PrintTitle(__instance.GetNode<Label>("TitleLabel"));
-        Paper.PrintTitle(__instance.GetNode<Label>("%NoFriendsText"), new Color("8fbcc4"));
+        Paper.PrintTitle(__instance.GetNode<Label>("%NoFriendsText"), Skin.LightText);
         SettingsWindow.PrintLight(__instance.GetNode<RichTextLabel>("%LoadingIndicator"), Aspects.NumberColor);
         Backdrop.LayTable(__instance);
     }

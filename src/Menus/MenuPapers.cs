@@ -40,7 +40,6 @@ internal static class MenuPapers
     private const float ProfileTile = 48f;
     private static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
     private static readonly Color Faint = new("7fa9ad");
-    private static readonly Color Light = new("9fdfe2");
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMainMenu), nameof(NMainMenu._Ready))]
@@ -56,7 +55,7 @@ internal static class MenuPapers
         mods.AddThemeConstantOverride("outline_size", 8);
         if (mods.Modulate != StsColors.redGlow)
         {
-            mods.Modulate = Light;
+            mods.Modulate = Skin.LightTitle;
         }
         Control warning = __instance.GetNode<Control>("%ModWarningContainer");
         warning.GetNode<CanvasItem>("NinePatchRect").Visible = false;

@@ -32,8 +32,6 @@ internal static class MenuCards
     // Vanilla lights the card from here to 1.0.
     private const float RestingValue = 0.8f;
 
-    private static readonly Color Pale = new("9fdfe2");
-    private static readonly Color PaleText = new("8fbcc4");
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName DefaultColor = "default_color";
     private static readonly Shader Card = Skin.LoadShader("menu_card");
@@ -142,14 +140,14 @@ internal static class MenuCards
 
     private static void PrintText(MegaLabel title, MegaRichTextLabel text, bool isFaceUp)
     {
-        Paper.PrintTitle(title, isFaceUp ? Skin.Ink : Pale);
+        Paper.PrintTitle(title, isFaceUp ? Skin.Ink : Skin.LightTitle);
         // The bold font is wider than the one that vanilla measured.
         title.SetTextAutoSize(title.Text);
         Paper.PrintText(text);
         if (!isFaceUp)
         {
             text.Material = null;
-            text.AddThemeColorOverride(DefaultColor, PaleText);
+            text.AddThemeColorOverride(DefaultColor, Skin.LightText);
         }
     }
 

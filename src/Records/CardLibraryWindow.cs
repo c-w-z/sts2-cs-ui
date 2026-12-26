@@ -84,7 +84,7 @@ internal static class CardLibraryWindow
         count.AddThemeStyleboxOverride("normal", Counter);
 
         RichTextLabel nothing = __instance.GetNode<RichTextLabel>("%NoResultsLabel");
-        SettingsWindow.PrintLight(nothing, SettingsWindow.Title);
+        SettingsWindow.PrintLight(nothing, Skin.LightTitle);
         nothing.AddThemeColorOverride("font_outline_color", Skin.Ink);
         nothing.AddThemeConstantOverride("outline_size", 8);
     }
@@ -222,7 +222,7 @@ internal static class CardLibraryWindow
     {
         Label name = __instance.GetNode<Label>("Label");
         name.Modulate = Colors.White;
-        name.AddThemeColorOverride("font_color", SettingsWindow.Text);
+        name.AddThemeColorOverride("font_color", Skin.LightText);
         name.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
     }
 

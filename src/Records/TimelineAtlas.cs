@@ -82,8 +82,8 @@ internal static class TimelineAtlas
         ____year.Modulate = new Color(Colors.White, 0f);
         ____year.SelfModulate = Colors.White;
         ____name.CustomMinimumSize = ____year.CustomMinimumSize = new Vector2(162f, 60f);
-        Paper.PrintTitle(____name, SettingsWindow.Title);
-        Paper.PrintTitle(____year, SettingsWindow.Text);
+        Paper.PrintTitle(____name, Skin.LightTitle);
+        Paper.PrintTitle(____year, Skin.LightText);
         // The branch runs up behind the prints and ends in a short bar.
         __instance.Draw += () =>
         {

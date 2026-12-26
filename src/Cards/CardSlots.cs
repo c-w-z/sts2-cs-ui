@@ -56,8 +56,6 @@ internal static class CardSlots
     // Room for the shadow, the corner tile, the lean of the window and the column.
     private static readonly Vector2 WindowMargin = new(170f, 40f);
 
-    private static readonly Color TitleColor = new("9fdfe2");
-    private static readonly Color TextColor = new("8fbcc4");
     private static readonly StringName CenterParameter = "center";
     private static readonly StringName ColumnParameter = "column";
     private static readonly StringName ColumnSlotsParameter = "column_slots";
@@ -270,7 +268,7 @@ internal static class CardSlots
         };
         title.AddThemeFontOverride("font", font);
         title.AddThemeFontSizeOverride("font_size", TitleSize);
-        title.AddThemeColorOverride("font_color", TitleColor);
+        title.AddThemeColorOverride("font_color", Skin.LightTitle);
         panel.AddChild(title);
 
         MegaRichTextLabel text = new()
@@ -285,7 +283,7 @@ internal static class CardSlots
         text.AddThemeFontOverride("normal_font", font);
         text.AddThemeFontOverride("bold_font", font);
         text.AddThemeFontOverride("italics_font", font);
-        text.AddThemeColorOverride("default_color", TextColor);
+        text.AddThemeColorOverride("default_color", Skin.LightText);
         panel.AddChild(text);
         text.SetTextAutoSize(WindowText.For(creature.Entity));
 

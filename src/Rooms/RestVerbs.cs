@@ -67,7 +67,6 @@ internal sealed class RestVerb
     private const int SmallestName = 14;
     private const float FaintLight = 0.3f;
 
-    private static readonly Color NameColor = new("9fdfe2");
     private static readonly Color SpentName = new("7f9a9c");
 
     private readonly NRestSiteButton _button;
@@ -87,7 +86,7 @@ internal sealed class RestVerb
         _verb.Top.AddChild(_picture);
 
         _name = button.GetNode<MegaLabel>("%Label");
-        Paper.PrintTitle(_name, NameColor);
+        Paper.PrintTitle(_name, Skin.LightTitle);
         _name.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         _name.VerticalAlignment = VerticalAlignment.Center;
         _name.MaxFontSize = LargestName;
@@ -106,7 +105,7 @@ internal sealed class RestVerb
         print.On(_picture, _tile, _isSpent);
         _verb.Ground = print.Ground;
         _verb.Color = _isSpent ? LyingVerb.Spent : print.Color;
-        _name.AddThemeColorOverride("font_color", _isSpent ? SpentName : NameColor);
+        _name.AddThemeColorOverride("font_color", _isSpent ? SpentName : Skin.LightTitle);
     }
 
     /// <summary>

@@ -29,7 +29,6 @@ internal static class MerchantBoard
     private static readonly Color Night = new("09161d");
     private static readonly Color HandColor = new("2f8f9c");
     public static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
-    private static readonly Color TitleColor = new("9fdfe2");
 
     private static readonly Shader BoardShader = Skin.LoadShader("shop_board");
 
@@ -61,7 +60,7 @@ internal static class MerchantBoard
 
         if (rug.GetNodeOrNull<RichTextLabel>("%BlitzSelectionText") is { } remaining)
         {
-            remaining.AddThemeColorOverride("default_color", TitleColor);
+            remaining.AddThemeColorOverride("default_color", Skin.LightTitle);
             remaining.AddThemeColorOverride("font_outline_color", Skin.Ink);
         }
     }
@@ -86,10 +85,10 @@ internal static class MerchantBoard
         rug.MoveChild(tile, 1);
         ColorRect line = Paper.MakeLine(
             new Rect2(HeaderAt + new Vector2(HeaderTile, HeaderTile - 3f), new Vector2(Board.Size.X - 104f - HeaderTile, 2f)));
-        line.Color = TitleColor with { A = 0.55f };
+        line.Color = Skin.LightTitle with { A = 0.55f };
         rug.AddChild(line);
         rug.MoveChild(line, 1);
-        Paper.PrintTitle(title, TitleColor);
+        Paper.PrintTitle(title, Skin.LightTitle);
         title.SetTextAutoSize(new LocString("static_hover_tips", "ROOM_MERCHANT.title").GetFormattedText());
     }
 

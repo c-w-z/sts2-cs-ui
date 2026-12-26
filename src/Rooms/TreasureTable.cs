@@ -17,7 +17,6 @@ internal static class TreasureTable
     private const float EmptyRow = 150f;
 
     private static readonly Color Night = new("09161d");
-    private static readonly Color TitleColor = new("9fdfe2");
 
     /// <summary>The banner remembers its place when it gets ready, which is before the room.</summary>
     [HarmonyPrefix]
@@ -50,7 +49,7 @@ internal static class TreasureTable
 
     private static void PrintOnDark(Label label)
     {
-        Paper.PrintTitle(label, TitleColor);
+        Paper.PrintTitle(label, Skin.LightTitle);
         label.AddThemeColorOverride("font_outline_color", Skin.Ink);
         label.AddThemeConstantOverride("outline_size", 14);
     }

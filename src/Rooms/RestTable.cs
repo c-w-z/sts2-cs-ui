@@ -38,7 +38,6 @@ internal static class RestTable
     private const float MinWidth = 300f;
 
     private static readonly Color Night = new("09161d");
-    private static readonly Color TitleColor = new("9fdfe2");
 
     private static readonly ConditionalWeakTable<NRestSiteRoom, Layout> Layouts = new();
 
@@ -56,7 +55,7 @@ internal static class RestTable
     private static void BeforeReady(NRestSiteRoom __instance)
     {
         Label header = __instance.GetNode<Label>("%Header");
-        Paper.PrintTitle(header, TitleColor);
+        Paper.PrintTitle(header, Skin.LightTitle);
         Move(header, HeaderTop, HeaderHeight);
 
         // The options are placed from the middle of the screen.

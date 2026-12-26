@@ -84,7 +84,7 @@ internal static class CustomRunTable
         dropdown.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         dropdown.Position = settings.Position;
         Label seed = left.GetNode<Label>("%SeedLabel");
-        Paper.PrintTitle(seed, SettingsWindow.Title);
+        Paper.PrintTitle(seed, Skin.LightTitle);
         PrintInput(left.GetNode<LineEdit>("%SeedInput"));
 
         Control ascension = left.GetNode<Control>("%AscensionPanel");
@@ -223,8 +223,8 @@ internal static class WaitingNotice
         strip.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.HcenterWide);
         strip.OffsetTop = -HalfHeight;
         strip.OffsetBottom = HalfHeight;
-        text.AddThemeColorOverride("default_color", SettingsWindow.Title);
-        text.AddThemeColorOverride("font_color", SettingsWindow.Title);
+        text.AddThemeColorOverride("default_color", Skin.LightTitle);
+        text.AddThemeColorOverride("font_color", Skin.LightTitle);
         text.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         text.AddThemeConstantOverride("outline_size", 0);
         text.AddThemeFontSizeOverride("font_size", 32);
@@ -292,7 +292,7 @@ internal static class ModifierRows
     /// <summary>Prints a text in which vanilla put a tag around the name of a modifier.</summary>
     public static void PrintName(MegaRichTextLabel label, ModifierModel modifier, string tag)
     {
-        SettingsWindow.PrintLight(label, SettingsWindow.Text);
+        SettingsWindow.PrintLight(label, Skin.LightText);
         label.AddThemeFontSizeOverride("normal_font_size", TextSize);
         label.Text = label.Text
             .ReplaceFirst($"[{tag}]", $"[color=#{LooksOf(modifier).Name}]")

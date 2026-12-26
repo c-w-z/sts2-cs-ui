@@ -10,14 +10,13 @@ namespace CsUi;
 internal static class ActTitle
 {
     public static readonly Color NameColor = new("f1ecd9");
-    public static readonly Color NumberColor = new("9fdfe2");
 
     public static readonly ShaderMaterial Band = new() { Shader = Skin.LoadShader("act_title") };
 
     private static void Prefix(NActBanner __instance)
     {
         __instance.GetNode<CanvasItem>("%Banner").Material = Band;
-        Paper.PrintTitle(__instance.GetNode<Label>("ActNumber"), NumberColor);
+        Paper.PrintTitle(__instance.GetNode<Label>("ActNumber"), Skin.LightTitle);
         MegaLabel name = __instance.GetNode<MegaLabel>("ActName");
         Paper.PrintTitle(name, NameColor);
         // Smaller and lower than in vanilla: fallback fonts for other scripts are taller and would touch the number.

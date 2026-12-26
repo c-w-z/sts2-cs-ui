@@ -17,7 +17,6 @@ internal sealed class LyingVerb
     public static readonly Color Spent = new("3b4a4d");
     private static readonly Color SpentPrint = new(1f, 1f, 1f, 0.35f);
     private static readonly Color RingLight = new("b8f5fa");
-    private static readonly Color NameColor = new("9fdfe2");
 
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName HealthColor = "health_color";
@@ -137,7 +136,7 @@ internal sealed class LyingVerb
         };
         name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
         _parent.AddChild(name);
-        Paper.PrintTitle(name, NameColor);
+        Paper.PrintTitle(name, Skin.LightTitle);
         name.SetTextAutoSize(text);
         Hang(name, gap);
         return name;

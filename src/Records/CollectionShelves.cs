@@ -52,7 +52,7 @@ internal static class CollectionShelves
     private static readonly ShaderMaterial Locked = MakeFace(isLocked: true, isHovered: false);
     private static readonly ShaderMaterial LockedHovered = MakeFace(isLocked: true, isHovered: true);
     private static readonly Color Silhouette = new(0.4f, 0.66f, 0.7f, 0.75f);
-    private static readonly string PaleTag = "[color=#" + SettingsWindow.Title.ToHtml(false) + "]";
+    private static readonly string PaleTag = "[color=#" + Skin.LightTitle.ToHtml(false) + "]";
     private static readonly StringName FaceName = "CsUiFace";
     private static readonly Dictionary<Color, StyleBoxFlat> Badges = new();
 
@@ -128,7 +128,7 @@ internal static class CollectionShelves
         margins.AddChild(cabinet);
         margins.MoveChild(cabinet, 0);
 
-        SettingsWindow.PrintLight(header, SettingsWindow.Text);
+        SettingsWindow.PrintLight(header, Skin.LightText);
         header.AddThemeColorOverride("font_outline_color", Skin.Ink);
         header.AddThemeConstantOverride("outline_size", 6);
         header.ApplyLocaleFontSubstitution(FontType.Bold, "bold_font");

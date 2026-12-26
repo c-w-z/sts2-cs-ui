@@ -200,7 +200,7 @@ internal static class DailyLedger
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NDailyRunScreen), "InitializeDisplay")]
-    private static void AfterDisplay(MegaRichTextLabel ____dateLabel) => ____dateLabel.Modulate = SettingsWindow.Text;
+    private static void AfterDisplay(MegaRichTextLabel ____dateLabel) => ____dateLabel.Modulate = Skin.LightText;
 
     /// <summary>
     /// The leaderboard and its arrows also belong to the screen after a run, which has a dark ground instead of paper.
@@ -328,8 +328,8 @@ internal static class DailyCharacterPatches
         Control names = container.GetNode<Control>("VBoxContainer");
         names.Position = new Vector2(TextLeft, 26f);
         names.Size = new Vector2(Size.X - TextLeft, 78f);
-        PrintName(container.GetNode<Label>("%PlayerNameLabel"), SettingsWindow.Text, 22);
-        PrintName(container.GetNode<Label>("%CharacterNameLabel"), SettingsWindow.Title, 28);
+        PrintName(container.GetNode<Label>("%PlayerNameLabel"), Skin.LightText, 22);
+        PrintName(container.GetNode<Label>("%CharacterNameLabel"), Skin.LightTitle, 28);
 
         TextureRect flame = container.GetNode<TextureRect>("%AscensionIcon");
         flame.SetAnchorsPreset(Control.LayoutPreset.TopLeft);

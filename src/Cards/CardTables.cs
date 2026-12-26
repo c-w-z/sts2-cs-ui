@@ -24,7 +24,6 @@ internal static class CardTables
     private const float EnchantmentTile = 56f;
     private static readonly Color Dim = new(0.012f, 0.03f, 0.04f, 0.72f);
     private static readonly Color TextColor = new("b4e4e6");
-    private static readonly Color HintColor = new("8fbcc4");
 
     /// <summary>Lays the empty table behind a screen.</summary>
     public static void LayTable(Control screen)
@@ -61,7 +60,7 @@ internal static class CardTables
     /// <summary>Small text on the table that explains a key or a box.</summary>
     public static void PrintHint(Label label)
     {
-        label.AddThemeColorOverride("font_color", HintColor);
+        label.AddThemeColorOverride("font_color", Skin.LightText);
         label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.AddThemeColorOverride("font_outline_color", Skin.Ink);
     }
@@ -317,39 +316,4 @@ internal static class PreviewArrowPatches
     ];
 
     private static void Postfix(Control __instance) => PreviewWindow.PrintArrows(__instance);
-}
-
-/// <summary>Pills of ivory paper with only a sign on them, for square buttons.</summary>
-[HarmonyPatch]
-internal static class PaperGlyph
-{
-    /// <summary>Matches paper_glyph.gdshader.</summary>
-    public enum Sign
-    {
-        Eye,
-        Left,
-        Right,
-    }
-
-    // Where the pill of the shader is in the flash of the peek button, which is a little larger than the button.
-    private static readonly Rect2 PillInFlash = new(29f, 47f, 104f, 68f);
-    private static readonly Shader Glyph = Skin.LoadShader("paper_glyph");
-
-    /// <summary>Call this before the vanilla _Ready of the button, which keeps the material.</summary>
-    public static void Print(TextureRect image, Sign sign)
-    {
-        ShaderMaterial material = new() { Shader = Glyph };
-        material.SetShaderParameter("glyph", (int)sign);
-        image.Texture = Skin.BlankSquare;
-        image.Material = material;
-    }
-
-    /// <summary>The eye that hides the cards to look at the fight.</summary>
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(NPeekButton), nameof(NPeekButton._Ready))]
-    private static void BeforePeek(NPeekButton __instance)
-    {
-        Print(__instance.GetNode<TextureRect>("%Visuals"), Sign.Eye);
-        PaperButton.PrintGlow(__instance.GetNode<TextureRect>("%Flash"), PillInFlash);
-    }
 }

@@ -50,7 +50,7 @@ internal static class PlayerLedger
         foreach (string path in new[] { "%PlayerNameLabel", "%CardsHeader", "%PotionsHeader", "%RelicsHeader" })
         {
             RichTextLabel label = __instance.GetNode<RichTextLabel>(path);
-            label.AddThemeColorOverride("default_color", SettingsWindow.Title);
+            label.AddThemeColorOverride("default_color", Skin.LightTitle);
             label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
             label.Text = label.Text.Replace("[gold]", "[color=#b4e4e6]").Replace("[/gold]", "[/color]");
         }

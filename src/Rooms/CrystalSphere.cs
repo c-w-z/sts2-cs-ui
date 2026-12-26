@@ -38,7 +38,6 @@ internal static class CrystalSphere
     private static readonly Vector2 SlipSize = new(330f, 150f);
 
     private static readonly Color DivinationColor = new("a452f2");
-    private static readonly Color CountColor = new("9fdfe2");
     private static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
 
     [HarmonyPrefix]
@@ -65,7 +64,7 @@ internal static class CrystalSphere
         Paper.PrintText(description);
 
         RichTextLabel count = __instance.GetNode<RichTextLabel>("%DivinationsLeft");
-        count.AddThemeColorOverride("default_color", CountColor);
+        count.AddThemeColorOverride("default_color", Skin.LightTitle);
         count.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         count.AutowrapMode = TextServer.AutowrapMode.Off;
         Panel plate = new() { ShowBehindParent = true, MouseFilter = Control.MouseFilterEnum.Ignore };

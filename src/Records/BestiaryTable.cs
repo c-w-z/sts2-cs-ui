@@ -150,7 +150,7 @@ internal static class BestiaryTable
     private static void PrintName(NBestiary screen)
     {
         RichTextLabel name = screen.GetNode<RichTextLabel>("%MonsterName");
-        SettingsWindow.PrintLight(name, SettingsWindow.Title);
+        SettingsWindow.PrintLight(name, Skin.LightTitle);
         name.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
         name.AddThemeColorOverride("font_outline_color", Skin.Ink);
         name.AddThemeConstantOverride("outline_size", 10);
@@ -211,7 +211,7 @@ internal static class BestiaryTable
         ____nameLabel.OffsetBottom = -12f;
         ____nameLabel.AddThemeFontSizeOverride("normal_font_size", 28);
         ____nameLabel.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
-        SettingsWindow.PrintLight(____nameLabel, SettingsWindow.Title);
+        SettingsWindow.PrintLight(____nameLabel, Skin.LightTitle);
         Control heading = ____nameLabel.GetParent<Control>();
         heading.AddChild(new ColorRect
         {
@@ -229,7 +229,7 @@ internal static class BestiaryTable
         __instance.CustomMinimumSize = new Vector2(RowWidth, RowHeight);
         __instance.AddThemeConstantOverride("separation", 0);
         ____label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-        ____label.SelfModulate = __instance.IsDiscovered ? SettingsWindow.Text : Unseen;
+        ____label.SelfModulate = __instance.IsDiscovered ? Skin.LightText : Unseen;
 
         // The whole row lights up instead of the name.
         ____highlight.Visible = false;
@@ -310,7 +310,7 @@ internal static class BestiaryTable
     {
         if (_marked != null && GodotObject.IsInstanceValid(_marked))
         {
-            Mark(_marked, SettingsWindow.Text);
+            Mark(_marked, Skin.LightText);
         }
         _marked = entry;
         Mark(entry, Skin.Ink);

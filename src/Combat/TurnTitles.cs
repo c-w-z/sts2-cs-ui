@@ -37,7 +37,7 @@ internal static class TurnTitles
         LayBand(__instance);
         PrintName(__instance.GetNode<MegaLabel>("Label"));
         Label number = __instance.GetNode<Label>("TurnNumber");
-        Paper.PrintTitle(number, ActTitle.NumberColor);
+        Paper.PrintTitle(number, Skin.LightTitle);
         number.AddThemeFontSizeOverride("font_size", NumberSize);
     }
 

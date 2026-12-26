@@ -37,7 +37,6 @@ internal static class AncientPage
     private const float NameAlpha = 1.8f;
 
     private static readonly Color NameColor = new("f6f0de");
-    private static readonly Color EpithetColor = new("9fdfe2");
     private static readonly StringName Pill = "pill";
 
     [HarmonyPrefix]
@@ -124,7 +123,7 @@ internal static class AncientPage
         name.OffsetBottom = NameOffset;
         name.AddThemeColorOverride("font_outline_color", Skin.Ink);
         Label epithet = __instance.GetNode<Label>("%Epithet");
-        epithet.AddThemeColorOverride("font_color", EpithetColor);
+        epithet.AddThemeColorOverride("font_color", Skin.LightTitle);
         epithet.AddThemeColorOverride("font_outline_color", Skin.Ink);
 
         // Vanilla prints it smaller in the lower left corner after a while, which changes the theme of both labels.

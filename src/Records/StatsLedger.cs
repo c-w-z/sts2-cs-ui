@@ -234,8 +234,8 @@ internal static class StatsLedger
         Color color = isUnlocked && ____icon.Texture is { } picture ? MainColor.Of(picture) : DarkPrint;
         Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Ground.Circle : Ground.Plain);
         ____icon.SelfModulate = isUnlocked ? Colors.White : new Color(0.45f, 0.5f, 0.55f);
-        SettingsWindow.PrintLight(____infoLabel, SettingsWindow.Text);
+        SettingsWindow.PrintLight(____infoLabel, Skin.LightText);
         ____infoLabel.Material = isUnlocked ? Skin.TipText : null;
-        ____infoLabel.AddThemeColorOverride("default_color", isUnlocked ? Cream : SettingsWindow.Text);
+        ____infoLabel.AddThemeColorOverride("default_color", isUnlocked ? Cream : Skin.LightText);
     }
 }

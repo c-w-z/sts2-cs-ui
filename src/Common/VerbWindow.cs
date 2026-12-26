@@ -22,7 +22,6 @@ internal static class VerbWindow
     private const float TileSize = 68f;
     private const float IconShare = 0.74f;
     private static readonly Vector2 TilePosition = new(-16f, -14f);
-    private static readonly Color TitleColor = new("9fdfe2");
     private static readonly Shader Window = Skin.LoadShader("verb_window");
 
     /// <summary>Lays a window behind the other children of a control and fills the control with it.</summary>
@@ -76,7 +75,7 @@ internal static class VerbWindow
     /// <summary>The bold, pale title on dark ground.</summary>
     public static void PrintTitle(Label title)
     {
-        Paper.PrintTitle(title, TitleColor);
+        Paper.PrintTitle(title, Skin.LightTitle);
         title.AddThemeColorOverride("font_outline_color", Skin.Ink);
         title.AddThemeConstantOverride("outline_size", 6);
         title.VerticalAlignment = VerticalAlignment.Center;

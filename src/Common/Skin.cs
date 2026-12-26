@@ -12,6 +12,10 @@ internal static class Skin
 
     public static readonly Color Ink = new("080d11");
 
+    /// <summary>For text on dark ground. Numbers there are <see cref="Aspects.NumberColor"/>.</summary>
+    public static readonly Color LightTitle = new("9fdfe2");
+    public static readonly Color LightText = new("8fbcc4");
+
     public static readonly Shader Aspect = LoadShader("aspect");
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
@@ -77,7 +81,7 @@ internal static class Skin
 
     // Shaders live in the DLL, where Godot cannot resolve their include.
     public static Shader LoadShader(string name) =>
-        new() { Code = LoadText(name).Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view")) };
+        new() { ResourceName = name, Code = LoadText(name).Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view")) };
 
     private static string LoadText(string name)
     {

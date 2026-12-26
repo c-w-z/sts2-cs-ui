@@ -19,8 +19,6 @@ internal static class ProfileCards
     private const float ClipScale = 1.7f;
     private static readonly MenuCards.Layout Layout = new(new Vector2(348f, 544f), 196f);
 
-    private static readonly Color Pale = new("9fdfe2");
-    private static readonly Color PaleText = new("8fbcc4");
     private static readonly Color DeleteColor = new("f2606a");
     private static readonly StringName DefaultColor = "default_color";
 
@@ -72,12 +70,12 @@ internal static class ProfileCards
             "flat_color", Skin.Flat(MainColor.Of(____profileIcon.GetNode<TextureRect>("Icon").Texture)));
         ____profileIcon.Modulate = isEmpty ? new Color(0.55f, 0.6f, 0.62f, 0.8f) : Colors.White;
 
-        ____title.AddThemeColorOverride(DefaultColor, isEmpty ? Pale : Skin.Ink);
+        ____title.AddThemeColorOverride(DefaultColor, isEmpty ? Skin.LightTitle : Skin.Ink);
         Paper.PrintText(____description);
         if (isEmpty)
         {
             ____description.Material = null;
-            ____description.AddThemeColorOverride(DefaultColor, PaleText);
+            ____description.AddThemeColorOverride(DefaultColor, Skin.LightText);
         }
     }
 

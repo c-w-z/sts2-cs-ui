@@ -40,7 +40,7 @@ internal static class CreditsLedger
         }
         foreach (RichTextLabel entry in roll.FindChildren("*", "RichTextLabel"))
         {
-            Color ink = entry.Name.ToString().EndsWith("Roles") ? new("8fbcc4") : new("f6f0de");
+            Color ink = entry.Name.ToString().EndsWith("Roles") ? Skin.LightText : new("f6f0de");
             entry.AddThemeColorOverride("default_color", ink);
             entry.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
             entry.AddThemeConstantOverride("outline_size", 0);

@@ -12,8 +12,6 @@ internal static class PlayerPlates
 {
     private const float PortraitTile = 52f;
 
-    private static readonly Color Title = new("9fdfe2");
-
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMultiplayerPlayerState), nameof(NMultiplayerPlayerState._Ready))]
     private static void Print(NMultiplayerPlayerState __instance)
@@ -34,7 +32,7 @@ internal static class PlayerPlates
         HBoxContainer line = __instance.GetNode<HBoxContainer>("TopInfoContainer");
         line.Size = new Vector2(248f, 32f);
         Label name = __instance.GetNode<Label>("%NameplateLabel");
-        Paper.PrintTitle(name, Title);
+        Paper.PrintTitle(name, Skin.LightTitle);
         name.ClipText = true;
         name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;

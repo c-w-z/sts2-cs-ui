@@ -14,9 +14,6 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class SettingsWindow
 {
-    public static readonly Color Title = new("9fdfe2");
-    public static readonly Color Text = new("8fbcc4");
-
     // What the vanilla layout of tabs, rows and scrollbar needs, measured from the middle of the screen.
     private const float HalfWidth = 712f;
     private const float Top = 58f;
@@ -141,7 +138,7 @@ internal static class SettingsWindow
 
     private static void PrintName(Control row, RichTextLabel name)
     {
-        PrintLight(name, Title);
+        PrintLight(name, Skin.LightTitle);
         row.Draw += () => DrawLeader(row, name);
         name.Finished += row.QueueRedraw;
         name.ItemRectChanged += row.QueueRedraw;
@@ -214,10 +211,10 @@ internal static class SettingsWindow
     private static void BeforeInput(NInputSettingsPanel __instance)
     {
         PrintRows(__instance.GetNode<Control>("VBoxContainer"));
-        PrintLight(__instance.GetNode<RichTextLabel>("%SteamInputPrompt"), Text);
+        PrintLight(__instance.GetNode<RichTextLabel>("%SteamInputPrompt"), Skin.LightText);
         foreach (Node header in __instance.GetNode("VBoxContainer/Header").GetChildren())
         {
-            Paper.PrintTitle((Label)header, Title);
+            Paper.PrintTitle((Label)header, Skin.LightTitle);
         }
         foreach (string divider in new[] { "PaddedDivider", "PaddedDivider2" })
         {
@@ -241,7 +238,7 @@ internal static class SettingsWindow
     [HarmonyPatch(typeof(NInputSettingsEntry), nameof(NInputSettingsEntry._Ready))]
     private static void BeforeEntry(NInputSettingsEntry __instance)
     {
-        PrintPlain(__instance.GetNode<Label>("%InputLabel"), Title);
+        PrintPlain(__instance.GetNode<Label>("%InputLabel"), Skin.LightTitle);
         PrintPlain(__instance.GetNode<Label>("%MKbBindingInputLabel"), Aspects.NumberColor);
         PrintPlain(__instance.GetNode<Label>("%KbModeBindingInputLabel"), Aspects.NumberColor);
         PrintPlain(__instance.GetNode<Label>("%MissingControllerBindingLabel"), Aspects.NumberColor);

@@ -13,7 +13,7 @@ internal static class DreadLedger
     {
         RichTextLabel title = __instance.GetNode<RichTextLabel>("Name");
         title.SelfModulate = Colors.White;
-        title.AddThemeColorOverride("default_color", SettingsWindow.Title);
+        title.AddThemeColorOverride("default_color", Skin.LightTitle);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NDreadInfoDisclaimer), nameof(NDreadInfoDisclaimer._Ready))]
@@ -41,7 +41,7 @@ internal static class DreadLedger
         if (side != 0) VerbWindow.EngraveChart(window, 440);
         foreach (Node child in list.GetChildren())
             if (child is RichTextLabel text)
-                text.AddThemeColorOverride("default_color", new Color("8fbcc4"));
+                text.AddThemeColorOverride("default_color", Skin.LightText);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NDreadScreen), "RefreshDreadRecordsUi")]

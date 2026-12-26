@@ -119,8 +119,6 @@ internal sealed class RestSeat
     private const float GlowTime = 0.6f;
     private const string HealingScene = "vfx_cross_heal";
 
-    private static readonly Color NameColor = new("8fbcc4");
-
     private readonly Control _container;
     private readonly Control _things;
     private readonly Control _hitbox;
@@ -170,7 +168,7 @@ internal sealed class RestSeat
             name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
             name.AddThemeFontSizeOverride("font_size", 18);
             _things.AddChild(name);
-            Paper.PrintTitle(name, NameColor);
+            Paper.PrintTitle(name, Skin.LightText);
             _verb.Hang(name, NameGap);
         }
 

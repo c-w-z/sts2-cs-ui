@@ -4,29 +4,6 @@ using MegaCrit.Sts2.Core.Nodes.Ftue;
 
 namespace CsUi;
 
-internal static class LooseLeaf
-{
-    public static ColorRect Cover(Control parent, int margin = 0)
-    {
-        ColorRect paper = Paper.Make();
-        parent.AddChild(paper);
-        parent.MoveChild(paper, 0);
-        paper.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: -margin);
-        paper.AddChild(Paper.MakeClip(new Vector2(34, -10)));
-        return paper;
-    }
-
-    public static void Print(TextureRect popup)
-    {
-        popup.Texture = null;
-        popup.Material = null;
-        Cover(popup);
-        Paper.PrintTitle(popup.GetNode<Label>("Header"), Skin.Ink);
-        foreach (Node text in popup.FindChildren("*", "RichTextLabel"))
-            Paper.PrintText((RichTextLabel)text);
-    }
-}
-
 [HarmonyPatch]
 internal static class TutorialSheets
 {

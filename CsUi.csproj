@@ -5,6 +5,7 @@
     <AssemblyName>CsUi</AssemblyName>
     <RootNamespace>CsUi</RootNamespace>
     <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <LangVersion>latest</LangVersion>
     <DebugType>none</DebugType>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -28,7 +29,7 @@
 
   <!-- dotnet build -t:Install -->
   <Target Name="Install" DependsOnTargets="Build">
-    <Copy SourceFiles="$(TargetPath);CsUi.json" DestinationFolder="$(ModOutput)" />
+    <Copy SourceFiles="$(TargetPath);CsUi.json;fonts\Philosopher-OFL.txt" DestinationFolder="$(ModOutput)" />
   </Target>
 
 </Project>

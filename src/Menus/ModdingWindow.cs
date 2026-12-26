@@ -43,7 +43,7 @@ internal static class ModdingWindow
         window.OffsetBottom = 14f;
 
         RichTextLabel title = __instance.GetNode<RichTextLabel>("%InstalledModsTitle");
-        SettingsWindow.PrintLight(title, SettingsWindow.Title);
+        SettingsWindow.PrintLight(title, Skin.LightTitle);
         // Vanilla has room for two lines, the head of the window only for one.
         title.AddThemeFontSizeOverride("normal_font_size", TitleSize);
         title.AutowrapMode = TextServer.AutowrapMode.Off;
