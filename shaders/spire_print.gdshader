@@ -9,17 +9,17 @@ uniform sampler2D screen : hint_screen_texture, repeat_disable, filter_linear_mi
 // Stage pixels, like all positions here.
 uniform vec2 origin;
 uniform vec2 size;
+// The sheet is this much smaller, and closer to the middle, where the table does not fit on the screen.
+uniform float fit = 1.0;
 
-// The sheet on the table: its middle, half of its size and how far it is turned.
-const vec2 MIDDLE = vec2(604.0, -205.0);
-const vec2 HALF_SIZE = vec2(286.0, 672.0);
-const float TURN = 0.022;
+// The sheet on the table: its middle and half of its size. Its sides run towards the horizon like those of the table.
+const vec2 MIDDLE = vec2(590.0, -205.0);
+const vec2 HALF_SIZE = vec2(300.0, 545.0);
 const float RIM = 17.0;
 
 // The part of the painting that is printed: the point in the middle and its scale.
 const vec2 SUBJECT = vec2(628.0, 24.0);
-// The table is seen at an angle, which the print does not show.
-const vec2 ZOOM = vec2(1.0, 0.75);
+const float ZOOM = 0.9;
 // The top of the tower, in the painting.
 const vec2 TOP = vec2(628.0, -440.0);
 
@@ -57,8 +57,7 @@ void vertex() {
 
 void fragment() {
 	vec4 modulate_color = COLOR;
-	vec2 q = on_plane(stage, 0.0) * vec2(1.0, -1.0) + vec2(0.0, FOCAL) - MIDDLE;
-	q = mat2(vec2(cos(TURN), -sin(TURN)), vec2(sin(TURN), cos(TURN))) * q;
+	vec2 q = (on_plane(stage, 0.0) * vec2(1.0, -1.0) + vec2(0.0, FOCAL) - MIDDLE * vec2(fit, 1.0)) / fit;
 	float aa = max(fwidth(q.x), 0.001) * 0.75;
 
 	float sheet = box(q, HALF_SIZE, 2.0);

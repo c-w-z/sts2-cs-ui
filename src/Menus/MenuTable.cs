@@ -14,7 +14,7 @@ namespace CsUi;
 internal static class MenuTable
 {
     // Around the sheet of spire_print.gdshader and its shadow, in stage pixels from the middle of the screen.
-    private static readonly Rect2 PrintArea = new(270f, -525f, 690f, 1065f);
+    private static readonly Rect2 PrintArea = new(240f, -275f, 720f, 745f);
 
     // In the lower left corner of the table, away from the menu.
     private static readonly Rect2 LogoArea = new(-900f, 352f, 150f, 106.5f);
@@ -42,13 +42,11 @@ internal static class MenuTable
         // The table covers the painting that the print shows, so the print needs a copy of the screen from before.
         BackBufferCopy painting = new() { CopyMode = BackBufferCopy.CopyModeEnum.Viewport };
         ShaderMaterial material = new() { Shader = Print };
-        material.SetShaderParameter("origin", PrintArea.Position);
         material.SetShaderParameter("size", PrintArea.Size);
         ColorRect print = new()
         {
             Material = material,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = PrintArea.Position,
             Size = PrintArea.Size,
         };
         ____bg.AddChild(stage);
@@ -68,9 +66,10 @@ internal static class MenuTable
             stage.Scale = Vector2.One / bg.Scale;
             stage.Position = bg.PivotOffset + (screenMiddle - bg.PivotOffset) / bg.Scale;
             float half = stage.GetViewportRect().Size.X / 2f;
-            float scale = Mathf.Min(1f, half / PrintArea.End.X);
-            print.Scale = Vector2.One * scale;
-            print.Position = PrintArea.Position * scale;
+            float fit = Mathf.Min(1f, half / PrintArea.End.X);
+            print.Position = PrintArea.Position * new Vector2(fit, 1f);
+            material.SetShaderParameter("fit", fit);
+            material.SetShaderParameter("origin", print.Position);
             licence.Position = new Vector2(Mathf.Max(0f, 32f - half - LogoArea.Position.X), 0f);
         }
         Viewport viewport = stage.GetViewport();
