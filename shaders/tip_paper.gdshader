@@ -30,7 +30,7 @@ void fragment() {
 	sheet += 4.5 * smoothstep(0.86, 1.0, soft_noise(grain * 0.09 + 9.0));
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.55 * (1.0 - smoothstep(-8.0, 10.0, box(q - vec2(4.0, 6.0), size * 0.5, 4.0))));
+	cast_shadow(result, box(from_lamp(q, LAID), size * 0.5, 2.0), LAID);
 	vec3 paper = IVORY * (0.975 + 0.035 * soft_noise(grain * vec2(0.4, 0.55)));
 	paper = mix(paper, WORN, 0.55 * smoothstep(-1.8, 0.0, sheet));
 	over(result, paper, fill(sheet, aa));

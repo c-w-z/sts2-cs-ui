@@ -34,7 +34,7 @@ void fragment() {
 	float card = box(at - middle, middle - RIM, 4.0);
 	float held = clamp((v - 0.9) * 5.0, 0.0, 1.0);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-3.0, 8.0, box(at - middle - vec2(4.0, 5.0), middle - RIM, 5.0))));
+	cast_shadow(result, box(from_lamp(at - middle, LAID), middle, 5.0), LAID);
 	over(result, border.rgb, held * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 2.0, card)));
 	over(result, border.rgb, held * fill(card - RIM - BORDER, aa));
 	over(result, INK, fill(card - RIM, aa));

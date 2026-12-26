@@ -23,6 +23,9 @@ uniform float room = 1.0;
 // The middle of the visible part of the table, on its surface.
 const vec2 MIDDLE = vec2(0.0, -230.0);
 
+// How high the wood around the cloth is.
+const float RIM = 20.0;
+
 const vec3 ROOM = vec3(0.012, 0.03, 0.037);
 const vec3 CLOTH = vec3(0.122, 0.262, 0.274);
 const vec3 SMOKE = vec3(0.2, 0.41, 0.42);
@@ -42,6 +45,11 @@ float scratches(vec2 q, float aa) {
 	return step(0.62, hash(cell + 67.0)) * line(off, 0.8, aa) * (1.0 - smoothstep(0.3, 1.0, abs(way) / reach));
 }
 
+// The distance to the edge of the table along its surface. Negative means inside.
+float to_edge(vec2 q, float far, float extra) {
+	return max(max(left_side - extra * 0.5 - q.x, q.x - right_side - extra * 1.5), far - q.y);
+}
+
 void fragment() {
 	float shown = min(COLOR.a * gain, 1.0);
 	// Stage pixels from the center of the screen: x is -960..960, y is -540..540.
@@ -51,12 +59,11 @@ void fragment() {
 	vec2 q = on_plane(p, 0.0) * vec2(1.0, -1.0) + vec2(0.0, FOCAL);
 	float far = FOCAL - on_plane(vec2(0.0, far_edge), 0.0).y;
 
-	// Distance to the table's edge along its surface. Negative means inside.
 	vec2 lamp = q - MIDDLE;
 	q.x += csui_pan;
 	float extra = two_halves ? csui_extension : 0.0;
 	float side = max(left_side - extra * 0.5 - q.x, q.x - right_side - extra * 1.5);
-	float edge = max(side, far - q.y);
+	float edge = to_edge(q, far, extra);
 	float edge_aa = max(fwidth(edge), 0.001);
 
 	// Old suede: strokes in one direction, worn patches that catch the light, and darker ones.
@@ -72,7 +79,8 @@ void fragment() {
 
 	// A rim of dark wood with a soft bevel, and its shadow on the cloth.
 	float rim = smoothstep(-60.0 - edge_aa, -60.0 + edge_aa, edge);
-	cloth *= 1.0 - 0.45 * smoothstep(-104.0, -60.0, edge);
+	cloth *= 1.0 - 0.2 * smoothstep(-104.0, -60.0, edge);
+	cloth *= 1.0 - shadow(-60.0 - to_edge(from_lamp(q, RIM), far, extra), RIM);
 	float along = q.y - far < abs(side) ? q.x : q.y;
 	vec2 board = vec2(along * 0.012, edge * 0.22);
 	vec3 wood = WOOD * light * (0.72 + 0.4 * soft_noise(board) + 0.3 * soft_noise(board * vec2(3.0, 2.6) + 9.0));

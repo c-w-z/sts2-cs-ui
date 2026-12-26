@@ -50,7 +50,7 @@ void fragment() {
 	sheet = max(sheet, (cut - corner.x - corner.y) * 0.707);
 
 	vec4 result = vec4(0.0);
-	over(result, STONE * 0.16, 0.6 * (1.0 - smoothstep(-1.0, 6.0, box(at - size * 0.5 - vec2(4.0, 5.0), size * 0.5 - 5.0, 4.0))));
+	over(result, STONE * 0.16, shadow(box(from_lamp(at - size * 0.5, LAID), size * 0.5 - 5.0, 4.0), LAID));
 	vec3 paper = PAPER * (0.975 + 0.018 * soft_noise(at * vec2(0.03, 0.5)) + 0.02 * soft_noise(at * 0.5));
 	paper = mix(paper, BARE, 0.35 * smoothstep(0.45, 0.8, dabbed(at * 0.006 + 5.0)));
 	// Where the upper layer is gone the paper is browner, with a border that one can see.

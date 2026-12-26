@@ -53,7 +53,7 @@ void fragment() {
 	float aa = max(fwidth(at.x), 0.001) * 0.75;
 	vec4 result = vec4(0.0);
 
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 34.0, box(p - vec2(6.0, 12.0), size * 0.5, 8.0))));
+	cast_shadow(result, box(from_lamp(p, RAISED), size * 0.5, 8.0), RAISED);
 	float panel = box(p, size * 0.5, 7.0);
 	float inside = fill(panel, aa);
 	over(result, vec3(0.04, 0.085, 0.12), 0.97 * inside);
@@ -66,7 +66,7 @@ void fragment() {
 	// The tile hangs over the corner.
 	vec2 i = at - vec2(12.0, 12.0);
 	float square = box(i, vec2(TILE), 4.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 9.0, box(i - vec2(3.0, 5.0), vec2(TILE), 4.0))));
+	cast_shadow(result, box(from_lamp(i, FIXED), vec2(TILE), 4.0), FIXED);
 	float edge = max(abs(i.x), abs(i.y));
 	float ray = strokes(i / (TILE - 4.0), false, aa / (TILE - 4.0));
 	float mark = 1e3;

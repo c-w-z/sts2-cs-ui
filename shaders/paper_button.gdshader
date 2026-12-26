@@ -47,7 +47,7 @@ void fragment() {
 		paint *= 1.0 - 0.2 * smoothstep(-3.0, 0.0, body);
 		paint = mix(paint, BRONZE, 0.8 * line(body + 4.5, 0.7, aa));
 		vec4 result = vec4(0.0);
-		over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 8.0, shape_of(p - vec2(1.0, 5.0), half_size))));
+		cast_shadow(result, shape_of(from_lamp(p, FIXED), half_size), FIXED);
 		over(result, paint, fill(body, aa));
 		COLOR = result * modulate_color;
 	}

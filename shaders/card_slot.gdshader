@@ -49,10 +49,8 @@ void fragment() {
 	vec2 w = on_window(p);
 	vec4 result = vec4(0.0);
 
-	// The shadow falls on the table a little further down.
-	vec2 s = on_window(p - vec2(8.0, 16.0));
 	vec2 grown = vec2(COLUMN_WIDTH * column * 0.5, 0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 12.0, box(s + grown, PANEL + grown, 8.0))));
+	cast_shadow(result, box(from_lamp(w + grown, RAISED), PANEL + grown, 8.0), RAISED);
 
 	float panel = box(w + grown, PANEL + grown, 7.0);
 	float inside = fill(panel, aa);

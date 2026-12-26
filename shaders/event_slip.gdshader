@@ -52,7 +52,7 @@ void fragment() {
 	} else {
 		float locked = 1.0 - smoothstep(0.3, 0.6, s);
 		vec4 result = vec4(0.0);
-		over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-8.0, 9.0, box(q - vec2(3.0, 5.0), size * 0.5, 5.0))));
+		cast_shadow(result, box(from_lamp(q, LAID), size * 0.5, 5.0), LAID);
 		vec3 paper = IVORY * (0.965 + 0.045 * soft_noise(grain * vec2(0.4, 0.55)));
 		paper = mix(paper, CYAN * (0.97 + 0.04 * soft_noise(grain * vec2(0.4, 0.55))), clamp((v - rest_v) / (hover_v - rest_v), 0.0, 1.0));
 		paper = mix(paper, ASH, locked);

@@ -25,7 +25,7 @@ void fragment() {
 	float r = length(q);
 	float rim = r - RADIUS;
 	float turn = atan(q.x, -q.y) / TAU;
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(16.0, 60.0, rim)));
+	cast_shadow(result, length(from_lamp(q, RAISED)) - RADIUS - 26.0, RAISED);
 	vec3 frame = WOOD * mix(1.3, 0.8, smoothstep(0.0, 26.0, rim));
 	frame = mix(frame, GILT, max(line(rim - 24.5, 1.2, aa), line(rim - 5.0, 0.8, aa)));
 	float stud = length(vec2(ray(turn, 48.0, r), rim - 15.0)) - 2.6;

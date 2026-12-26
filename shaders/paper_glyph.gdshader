@@ -33,7 +33,7 @@ void fragment() {
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
 	float body = box(p, PILL, PILL.y);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 9.0, box(p - vec2(1.0, 5.0), PILL, PILL.y))));
+	cast_shadow(result, box(from_lamp(p, FIXED), PILL, PILL.y), FIXED);
 	float lit = max(clamp((v - 0.9) * 3.0, 0.0, 0.8), pulse_strength * (0.55 + 0.25 * sin(TIME * 4.0)));
 	vec3 paint = mix(PAPER, CYAN, lit) * mix(0.72, 1.0, clamp((v - 0.7) * 5.0, 0.0, 1.0));
 	paint *= 1.0 - 0.14 * smoothstep(4.0, PILL.y, p.y);

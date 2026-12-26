@@ -43,7 +43,7 @@ void fragment() {
 	float aa = max(fwidth(at.x), 0.001) * 0.75;
 	float edge = box(q, size * 0.5, 6.0);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.7 * (1.0 - smoothstep(-20.0, 30.0, box(q - vec2(8.0, 12.0), size * 0.5, 10.0))));
+	cast_shadow(result, box(from_lamp(q, RAISED), size * 0.5, 6.0), RAISED);
 
 	// Flat faces of the frame, lit from above.
 	vec2 inside = size * 0.5 - abs(q);
@@ -57,8 +57,7 @@ void fragment() {
 	cloth = mix(cloth, BRONZE, 0.32 * chart(q, aa));
 	cloth *= 1.08 - 0.5 * smoothstep(0.2, 1.3, length(q / size) * 1.9);
 	// The frame throws a shadow on the cloth.
-	float sunk = box(q - vec2(3.0, 6.0), size * 0.5 - FRAME, 3.0);
-	cloth *= 1.0 - 0.55 * smoothstep(-16.0, 0.0, sunk);
+	cloth *= 1.0 - shadow(-box(from_lamp(q, LAID), size * 0.5 - FRAME, 3.0), LAID);
 	cloth = mix(cloth, SMOKE, 0.4 * line(edge + FRAME + 20.0, 1.0, aa));
 
 	vec3 board = mix(frame, INK, line(edge + FRAME, 2.2, aa));

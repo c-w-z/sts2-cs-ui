@@ -26,7 +26,7 @@ void fragment() {
 	float aa = max(fwidth(at.x), 0.001) * 0.75;
 	float body = box(p + vec2(0.5 * sin(p.y * 0.17), 0.0), slip, slip.x);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 7.0, box(p - vec2(1.0, 4.0), slip, slip.x))));
+	cast_shadow(result, box(from_lamp(p, FIXED), slip, slip.x), FIXED);
 	over(result, GLOW, 0.8 * lit * exp(-max(body, 0.0) * 0.4) * smoothstep(12.0, 6.0, body));
 	vec3 paint = mix(PAPER, CYAN, 0.55 * lit);
 	paint *= 1.0 - 0.25 * smoothstep(-3.0, 0.0, body);

@@ -111,6 +111,36 @@ void over(inout vec4 base, vec3 paint, float alpha) {
 	base.rgb = mix(base.rgb, paint, alpha / max(base.a, 0.001));
 }
 
+// The one lamp hangs over the upper left of the table, so every shadow falls to the lower right. The higher a thing is
+// above what is behind it, the farther its shadow falls and the softer it is. These are the heights of things, in units of
+// the table on the table and in pixels in front of it.
+const vec2 LAMP = vec2(0.6, 0.8);
+// Buttons and handles, which are fixed to something.
+const float FIXED = 5.0;
+// Cards and sheets that lie on something.
+const float LAID = 8.0;
+// Windows, and what is held up.
+const float RAISED = 12.0;
+
+// The outline of a thing here is the one of its shadow. The y axis has to point towards the player.
+vec2 from_lamp(vec2 at, float lift) {
+	return at - LAMP * lift;
+}
+
+// How dark the shadow is at this distance from its outline.
+float shadow(float outline, float lift) {
+	return 0.6 * (1.0 - smoothstep(-0.6 * lift, lift, outline));
+}
+
+void cast_shadow(inout vec4 base, float outline, float lift) {
+	over(base, vec3(0.0), shadow(outline, lift));
+}
+
+// The largest lift whose shadow fits into this margin around a thing.
+float lift_within(float margin) {
+	return margin / (LAMP.y + 1.0);
+}
+
 // Short strokes that point from the edge of a square tile to its middle. The tile reaches from -1 to 1. Few of them are
 // only in the corners, many of them are also next to the corners.
 float strokes(vec2 n, bool many, float aa) {
@@ -258,14 +288,29 @@ vec2 to_screen(vec3 spot) {
 	return vec2(spot.x, CAMERA - spot.z) * FOCAL / spot.y + vec2(0.0, HORIZON);
 }
 
+float flatness_of(mat2 basis) {
+	return basis[1].y / max(length(basis[0]), 0.0001);
+}
+
+// Whether a control that is squeezed this much lies on the table. Things that are held up do not.
+float lies(float flatness) {
+	return step(0.01, flatness) * (1.0 - smoothstep(0.77, 0.85, flatness));
+}
+
+// The lift of a card in its own units. Cards are drawn at many sizes, but all of them are as thick.
+float card_lift(mat4 model) {
+	mat2 basis = mat2(model[0].xy, model[1].xy);
+	float flatness = flatness_of(basis);
+	return mix(RAISED, LAID * flatness * FOCAL / CAMERA, lies(flatness)) / max(length(basis[0]), 0.0001);
+}
+
 // Controls that lie on the table are squeezed and sheared, which leaves their sides parallel. This moves a corner of one
 // to where it really is, so that the far side is shorter. The transform tells where on the table the control lies. The
 // middle is that of the whole thing, in the same units as the corner.
 void lay_corner(inout vec2 corner, vec2 middle, mat4 model) {
 	mat2 basis = mat2(model[0].xy, model[1].xy);
-	float flatness = basis[1].y / max(length(basis[0]), 0.0001);
-	// Things that are held up are not on the table.
-	float lying = step(0.01, flatness) * (1.0 - smoothstep(0.77, 0.85, flatness));
+	float flatness = flatness_of(basis);
+	float lying = lies(flatness);
 	if (lying > 0.0) {
 		vec2 drawn = basis * (corner - middle);
 		float lean = basis[1].x / basis[1].y;

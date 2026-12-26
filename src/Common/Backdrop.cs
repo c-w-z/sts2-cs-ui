@@ -8,6 +8,11 @@ internal static class Backdrop
     // Larger than the 1920x1080 stage so ultrawide windows never show an edge.
     private static readonly Vector2 Size = new(3200f, 1600f);
 
+    // Match table_view.gdshaderinc.
+    private static readonly Vector2 Lamp = new(0.6f, 0.8f);
+    public const float Fixed = 5f;
+    public const float Raised = 12f;
+
     // The sides of the table of a run.
     private const float LeftSide = -1170f;
     private const float RightSide = TablePan.StandardStation + 1020f;
@@ -47,6 +52,14 @@ internal static class Backdrop
         return table;
     }
 
+    /// <summary>Gives a panel the shadow that table_view.gdshaderinc draws for things this far above what is behind them.</summary>
+    public static void CastShadow(StyleBoxFlat panel, float lift)
+    {
+        panel.ShadowColor = new Color(0f, 0f, 0f, 0.6f);
+        panel.ShadowSize = Mathf.RoundToInt(lift);
+        panel.ShadowOffset = Lamp * lift;
+    }
+
     /// <summary>A dark panel in the style of the windows of verbs, for lists and long text.</summary>
     public static StyleBoxFlat MakePanel()
     {
@@ -54,10 +67,8 @@ internal static class Backdrop
         {
             BgColor = new Color(0.027f, 0.055f, 0.075f, 0.93f),
             BorderColor = new Color("1d4c57"),
-            ShadowColor = new Color(0f, 0f, 0f, 0.45f),
-            ShadowSize = 14,
-            ShadowOffset = new Vector2(4f, 6f),
         };
+        CastShadow(panel, Raised);
         panel.SetBorderWidthAll(2);
         panel.SetCornerRadiusAll(3);
         return panel;

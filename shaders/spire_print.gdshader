@@ -93,7 +93,7 @@ void fragment() {
 	color *= 1.02 - 0.34 * smoothstep(300.0, 1050.0, length(stage - vec2(180.0, -140.0)));
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-12.0, 16.0, box(q - vec2(7.0, 10.0), HALF_SIZE, 6.0))));
+	cast_shadow(result, box(from_lamp(q, LAID), HALF_SIZE, 2.0), LAID);
 	over(result, color, fill(sheet, aa));
 	COLOR = result * modulate_color;
 }

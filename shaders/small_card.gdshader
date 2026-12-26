@@ -30,7 +30,10 @@ float flask(vec2 q) {
 	return min(mix(belly, neck, k) - 7.0 * k * (1.0 - k), lip);
 }
 
+varying float above;
+
 void vertex() {
+	above = min(card_lift(MODEL_MATRIX), lift_within(MARGIN));
 	lay_corner(VERTEX, CARD * 0.5 + MARGIN, MODEL_MATRIX);
 }
 
@@ -48,7 +51,7 @@ void fragment() {
 		over(result, STONE * 1.75, 0.5 * line(box(p - middle - vec2(0.7, 1.6), middle + RIM, 9.0), 1.1, aa));
 		vec3 felt = NIGHT * (0.72 + 0.4 * brushed(p * 1.4));
 		over(result, felt, 0.86 * fill(pocket, aa));
-		float shade = 1.0 - smoothstep(0.0, 17.0, -box(p - middle - vec2(4.0, 9.0), middle + RIM, 9.0));
+		float shade = 1.0 - smoothstep(0.0, 17.0, -box(from_lamp(p - middle, 11.0), middle + RIM, 9.0));
 		over(result, INK, 0.75 * shade * fill(pocket, aa));
 		float bottle = flask(p - middle - vec2(0.0, 9.0));
 		over(result, INK, 0.6 * fill(bottle, aa));
@@ -56,7 +59,7 @@ void fragment() {
 		float near_edge = fill(flask(p - middle - vec2(1.0, 11.2)), aa * 1.5) * (1.0 - fill(bottle, aa));
 		over(result, STONE * 1.5, 0.6 * near_edge * fill(pocket, aa));
 	} else {
-		over(result, vec3(0.0), 0.75 * (1.0 - smoothstep(-3.0, 7.0, box(p - middle - vec2(5.0, 6.0), middle, 5.0))));
+		cast_shadow(result, box(from_lamp(p - middle, above), middle + RIM, 5.0), above);
 		over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));
 		over(result, border.rgb, border.a * fill(card - RIM - BORDER, aa));
 		over(result, INK, fill(card - RIM, aa));

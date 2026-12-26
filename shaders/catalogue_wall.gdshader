@@ -123,8 +123,8 @@ void fragment() {
 		float top = first - pitch;
 		float inside = max(max(-left, right), max(top - p.y, p.y - end));
 		// The shadow of the bookcase on the wall.
-		float outer = max(max(-left, right) - POST, max(top - p.y, p.y - end));
-		paint *= 1.0 - 0.6 * (1.0 - smoothstep(0.0, 34.0, outer));
+		vec2 s = from_lamp(p, RAISED);
+		paint *= 1.0 - shadow(max(max(posts.x - s.x, s.x - posts.y) - POST, max(top - s.y, s.y - end)), RAISED);
 		if (inside < 1.0) {
 			float row = mod(p.y - first, pitch);
 			vec3 shelf = books(p, row, aa);

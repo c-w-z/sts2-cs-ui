@@ -91,7 +91,7 @@ void fragment() {
 	float edge = rounded(outer, corner);
 	float body = min(min(ground_edge, edge), rounded(square_at(p, center, foot, height * WALL * 0.5), corner));
 
-	over(result, INK, 0.55 * (1.0 - smoothstep(-2.0, 11.0, rounded(square_at(p - vec2(-2.0, 3.0), center, foot, 0.0), corner))));
+	cast_shadow(result, box(from_lamp(cloth * vec2(1.0, -1.0), height), vec2(foot), corner), height);
 	over(result, INK, 0.45 * fill(body - 1.0, pixel));
 	// The foot rises straight up, and only its near side can be seen.
 	float below = clamp(-ground_edge / max(edge - ground_edge, 0.001), 0.0, 1.0);

@@ -116,7 +116,7 @@ void fragment() {
 
 	vec4 result = vec4(0.0);
 	// It lies flat, so its shadow is narrow and has an edge.
-	over(result, STONE * 0.3, 0.6 * fill(box(at - size * 0.5 - vec2(13.0, 13.0), size * 0.5, 1.5), 0.8));
+	over(result, STONE * 0.3, 0.6 * fill(box(from_lamp(at - size * 0.5, 18.0), size * 0.5, 1.5), 0.8));
 	over(result, INK * 0.4, fill(card, aa));
 	vec2 extent = size - vec2(2.0 * EDGE, 2.0 * EDGE + foot);
 	vec2 p = at - EDGE;

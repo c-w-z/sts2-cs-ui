@@ -82,7 +82,7 @@ void fragment() {
 	float lit = clamp((v - resting) * 5.0, 0.0, 1.0);
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), (0.6 - 0.6 * empty) * (1.0 - smoothstep(-6.0, 14.0, box(q - vec2(5.0, 9.0), size * 0.5, 9.0))));
+	over(result, vec3(0.0), (1.0 - empty) * shadow(box(from_lamp(q, RAISED), size * 0.5, 7.0), RAISED));
 	over(result, border.rgb, lit * 0.5 * (1.0 - smoothstep(4.0, MARGIN - 2.0, card)));
 	over(result, border.rgb, lit * fill(card - 6.0, aa));
 	if (empty > 0.5) {

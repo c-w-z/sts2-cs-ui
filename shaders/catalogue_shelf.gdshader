@@ -28,7 +28,7 @@ void fragment() {
 	float frame = box(q, grid * 0.5 + pad, 4.0);
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-6.0, SHADOW - 2.0, box(q - vec2(4.0, 7.0), grid * 0.5 + pad, 6.0))));
+	cast_shadow(result, box(from_lamp(q, LAID), grid * 0.5 + pad, 6.0), LAID);
 	vec3 paint = mix(vec3(0.018, 0.035, 0.045), vec3(0.03, 0.062, 0.074), smoothstep(-0.5, 0.5, q.y / max(grid.y, 1.0)));
 
 	// The back of every shelf gets darker towards the board above it.

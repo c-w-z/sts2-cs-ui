@@ -26,7 +26,7 @@ void fragment() {
 	if (disc > 0.5) {
 		float r = length(p) - 20.0;
 		float hover = clamp((v - 1.0) * 2.0, 0.0, 1.0);
-		over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 7.0, length(p - vec2(0.0, 4.0)) - 20.0)));
+		cast_shadow(result, length(from_lamp(p, FIXED)) - 20.0, FIXED);
 		over(result, GLOW, hover * exp(-max(r, 0.0) * 0.3) * smoothstep(11.0, 5.0, r));
 		vec3 paint = mix(PAPER, CYAN, 0.8 * hover) * mix(0.72, 1.0, smoothstep(0.7, 0.9, v));
 		paint *= 1.0 - 0.2 * smoothstep(-3.0, 0.0, r);

@@ -19,7 +19,8 @@ void fragment() {
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
 	float card = box(p, HALF, 2.0);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.35 * (1.0 - smoothstep(-1.0, 3.0, box(p - vec2(1.5, 2.0), HALF, 2.0))));
+	// It is printed small, and so is its shadow.
+	cast_shadow(result, box(from_lamp(p, 0.4 * FIXED), HALF, 2.0), 0.4 * FIXED);
 	over(result, INK, fill(card, aa));
 	vec3 paint = p.y < 2.0 ? print_color.rgb : paper_color.rgb;
 	paint = mix(paint, foot_color.rgb, fill(12.0 - p.y, aa));

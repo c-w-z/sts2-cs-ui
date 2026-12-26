@@ -53,7 +53,7 @@ void fragment() {
 	} else {
 		float bar = kind == 1 ? size.y : title;
 		vec4 result = vec4(0.0);
-		over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 16.0, box(at - middle - vec2(5.0, 9.0), middle, 8.0))));
+		cast_shadow(result, box(from_lamp(at - middle, RAISED), middle, 5.0), RAISED);
 
 		float panel = box(at - middle, middle, 5.0);
 		float inside = fill(panel, aa);

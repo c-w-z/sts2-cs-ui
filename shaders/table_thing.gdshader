@@ -126,9 +126,8 @@ vec4 winding(vec3 at, vec3 ray, float aa, float toward) {
 void roll(inout vec4 result, vec2 p, vec2 ground) {
 	vec2 axis = normalize(vec2(1.0, skew));
 	mat2 local = mat2(vec2(axis.x, -axis.y), axis.yx);
-	vec2 foot = local * ground;
-	float contact = box(foot - vec2(3.0, -7.0), vec2(footprint.z, 14.0), 9.0);
-	over(result, INK, 0.87 * fill(contact - 3.0, 15.0));
+	vec2 foot = local * (from_lamp(ground * vec2(1.0, -1.0), RAISED) * vec2(1.0, -1.0));
+	cast_shadow(result, box(foot, vec2(footprint.z, 14.0), 9.0), RAISED);
 	vec2 pixel = vec2(dFdx(p.x), dFdy(p.y)) / 3.0;
 	float unit = footprint.y / FOCAL;
 	// It is drawn as if it lay in the middle of the screen. From the side, the view would turn the ribbons and the ends
@@ -153,7 +152,7 @@ void fragment() {
 	vec4 result = vec4(0.0);
 	vec2 ground = on_plane(p, 0.0) - footprint.xy;
 	if (kind == 0) {
-		over(result, vec3(0.0), 0.55 * (1.0 - smoothstep(-8.0, 22.0, box(ground - vec2(9.0, -8.0), footprint.zw, 8.0))));
+		cast_shadow(result, box(from_lamp(ground * vec2(1.0, -1.0), RAISED), footprint.zw, 5.0), RAISED);
 		stack(result, p);
 	} else {
 		roll(result, p, ground);

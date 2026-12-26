@@ -23,6 +23,9 @@ internal static class CardPatches
     // proportions of a Cultist Simulator card. The portrait reaches a little under the paper around the frame's window.
     private static readonly Rect2 PortraitRect = new(-132f, -207f, 264f, 208f);
 
+    // The quad of card_shadow.gdshader.
+    private static readonly Rect2 ShadowRect = new Rect2(-150f, -211f, 300f, 422f).Grow(40f);
+
     private static readonly Layout Paper = new()
     {
         WidthScale = 0.9f,
@@ -35,7 +38,8 @@ internal static class CardPatches
         Cost = new Vector2(-150f, -228f),
         Star = new Vector2(-152f, -180f),
         TextMaterial = Skin.InkText,
-        ShadowColor = Colors.Transparent,
+        TextShadow = Colors.Transparent,
+        CardShadow = ShadowOf(new Vector2(135f, 210f)),
     };
 
     private static readonly Layout Small = Paper with
@@ -62,7 +66,8 @@ internal static class CardPatches
         Cost = new Vector2(-166f, -227f),
         CostOutline = 16,
         Star = new Vector2(-186f, -189f),
-        ShadowColor = new Color(0f, 0f, 0f, 0.2f),
+        TextShadow = new Color(0f, 0f, 0f, 0.2f),
+        CardShadow = ShadowOf(new Vector2(145f, 206f)),
     };
 
     private static readonly Color DarkSheen = new("3a2d47");
@@ -93,7 +98,15 @@ internal static class CardPatches
         public float CostScale { get; init; } = 1f;
         public required Vector2 Star { get; init; }
         public Material? TextMaterial { get; init; }
-        public required Color ShadowColor { get; init; }
+        public required Color TextShadow { get; init; }
+        public required Material CardShadow { get; init; }
+    }
+
+    private static ShaderMaterial ShadowOf(Vector2 halfCard)
+    {
+        ShaderMaterial material = new() { Shader = Skin.CardShadow };
+        material.SetShaderParameter("half_card", halfCard);
+        return material;
     }
 
     // Runs before the vanilla body, which ends with a Reload() that needs the nodes set up here.
@@ -114,7 +127,10 @@ internal static class CardPatches
         __instance.GetNode<NinePatchRect>("%TypePlaque").Texture = Skin.TypePlate;
         TextureRect shadow = __instance.GetNode<TextureRect>("CardContainer/Shadow");
         shadow.Texture = Skin.BlankCard;
-        shadow.Material = Skin.CardShadow;
+        shadow.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+        shadow.StretchMode = TextureRect.StretchModeEnum.Scale;
+        shadow.Modulate = Colors.White;
+        Place(shadow, ShadowRect);
 
         TextureRect highlight = __instance.GetNode<TextureRect>("%Highlight");
         highlight.PivotOffset = highlight.Size / 2f;
@@ -238,13 +254,13 @@ internal static class CardPatches
         // Vanilla text is light, which is right for the black paper of curses.
         bool isDark = paper && IsDark(model.Rarity);
         title.Material = isDark ? null : layout.TextMaterial;
-        SetOutline(title, layout.TitleOutline, layout.ShadowColor);
+        SetOutline(title, layout.TitleOutline, layout.TextShadow);
 
         description.Visible = layout.HasText;
         description.Material = isDark ? null : layout.TextMaterial;
-        description.AddThemeColorOverride("font_shadow_color", layout.ShadowColor);
+        description.AddThemeColorOverride("font_shadow_color", layout.TextShadow);
 
-        SetOutline(card.GetNode<Label>("%EnergyLabel"), layout.CostOutline, layout.ShadowColor);
+        SetOutline(card.GetNode<Label>("%EnergyLabel"), layout.CostOutline, layout.TextShadow);
         TextureRect energyIcon = card.GetNode<TextureRect>("%EnergyIcon");
         energyIcon.Position = layout.Cost;
         energyIcon.Scale = Vector2.One * layout.CostScale;
@@ -270,7 +286,7 @@ internal static class CardPatches
         // Overlays and effects are made for the vanilla width.
         Vector2 widthScale = new(layout.WidthScale, 1f);
         card.CardHighlight.Scale = widthScale;
-        card.GetNode<Control>("CardContainer/Shadow").Scale = widthScale;
+        card.GetNode<CanvasItem>("CardContainer/Shadow").Material = layout.CardShadow;
         card.GetNode<Control>("%OverlayContainer").Scale = widthScale;
         card.GetNode<Control>("%CardVfxContainer").Scale = widthScale;
 

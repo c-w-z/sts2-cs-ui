@@ -14,6 +14,7 @@ const float SHOULDER = 0.83;
 const float FRAME = 0.77;
 const float TILE = 0.65;
 const float FOOT = 0.09;
+const float HEIGHT = 0.2;
 
 const vec3 LIT = vec3(0.0, 0.957, 0.988);
 
@@ -29,7 +30,7 @@ void fragment() {
 	float edge = box(p, vec2(1.0), 0.07);
 	// Its foot shows below it.
 	float stone = box(p - vec2(0.0, FOOT * 0.5), vec2(1.0, 1.0 + FOOT * 0.5), 0.07);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-0.1, 0.16, box(p - vec2(0.05, 0.1), vec2(1.0), 0.1))));
+	cast_shadow(result, box(from_lamp(p, HEIGHT), vec2(1.0), 0.07), HEIGHT);
 	over(result, LIT, lit * 0.4 * (1.0 - smoothstep(0.06, 0.2, stone)));
 	over(result, LIT, lit * fill(stone - 0.075, aa));
 	over(result, INK, 0.45 * fill(stone - 0.012, aa));

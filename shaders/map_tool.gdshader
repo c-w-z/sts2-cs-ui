@@ -27,7 +27,7 @@ void fragment() {
 	float icon = texture(TEXTURE, icon_uv).a * step(abs(icon_uv.x - 0.5), 0.5) * step(abs(icon_uv.y - 0.5), 0.5);
 	paint = mix(paint, INK, icon);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.5 * (1.0 - smoothstep(-3.0, 4.0, length(p - vec2(0.5, 3.0)) - RADIUS)));
+	cast_shadow(result, length(from_lamp(p, FIXED)) - RADIUS, FIXED);
 	over(result, GLOW, active * (1.0 - smoothstep(0.0, 4.0, r - RADIUS)));
 	over(result, paint, fill(r - RADIUS, aa));
 	COLOR = vec4(result.rgb, result.a * shown);

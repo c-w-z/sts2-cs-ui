@@ -14,6 +14,12 @@ const float BORDER = 5.0;
 // Half of the height of the padlock.
 const float LOCK = 20.0;
 
+varying float above;
+
+void vertex() {
+	above = min(card_lift(MODEL_MATRIX), lift_within(MARGIN));
+}
+
 void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = UV * (CARD + 2.0 * MARGIN) - MARGIN;
@@ -25,7 +31,7 @@ void fragment() {
 	over(result, border.rgb, border.a * 0.45 * (1.0 - smoothstep(RIM + BORDER, MARGIN - 1.0, card)));
 	over(result, border.rgb, border.a * fill(card - RIM - BORDER, aa));
 	if (locked > 0.5) {
-		over(result, vec3(0.0), 0.7 * (1.0 - smoothstep(-3.0, 7.0, box(q - vec2(5.0, 6.0), CARD * 0.5, 5.0))));
+		cast_shadow(result, box(from_lamp(q, above), CARD * 0.5 + RIM, 5.0), above);
 		over(result, INK, fill(card - RIM, aa));
 		vec2 n = q / (CARD.x * 0.5);
 		vec3 paint = sealed_print(n, aa / (CARD.x * 0.5));

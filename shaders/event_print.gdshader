@@ -22,7 +22,7 @@ void fragment() {
 	float aa = max(length(vec2(dFdx(at.x), dFdy(at.x))), 0.001) * 0.75;
 	float edge = box(q, size * 0.5, 4.0);
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 14.0, box(q - vec2(5.0, 8.0), size * 0.5, 6.0))));
+	cast_shadow(result, box(from_lamp(q, LAID), size * 0.5, 4.0), LAID);
 	over(result, INK, fill(edge, aa));
 	vec3 paper = IVORY * (0.96 + 0.05 * hash(floor(at * 0.7) + 64.0));
 	float hole = box(q, size * 0.5 - BORDER, 1.0);

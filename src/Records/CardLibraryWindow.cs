@@ -42,9 +42,8 @@ internal static class CardLibraryWindow
             BgColor = new Color(0.02f, 0.042f, 0.056f, 0.96f),
             BorderColor = new Color("a88c5c"),
             BorderWidthRight = 2,
-            ShadowColor = new Color(0f, 0f, 0f, 0.5f),
-            ShadowSize = 18,
         };
+        Backdrop.CastShadow(window, Backdrop.Raised);
         return window;
     }
 
@@ -60,7 +59,7 @@ internal static class CardLibraryWindow
     {
         StyleBoxFlat slip = Backdrop.MakePanel();
         slip.BgColor = slip.BgColor with { A = 0.96f };
-        slip.ShadowSize = 6;
+        Backdrop.CastShadow(slip, Backdrop.Fixed);
         return slip;
     }
 

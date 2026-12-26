@@ -49,7 +49,7 @@ void fragment() {
 	paint = mix(paint, vec3(0.5, 0.46, 0.36), 0.6 * smoothstep(-2.0, 0.0, sheet));
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-10.0, 20.0, box(q - vec2(5.0, 8.0), size * 0.5, 6.0))));
+	cast_shadow(result, box(from_lamp(q, LAID / SHEET_UNIT), size * 0.5, 2.0), LAID / SHEET_UNIT);
 	over(result, paint, fill(sheet, aa));
 	result.rgb *= bend_shade(row);
 	result.a *= smoothstep(SHEET_TOP - 0.7, SHEET_TOP + 0.7, row);

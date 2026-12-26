@@ -15,6 +15,7 @@ internal static class Skin
     public static readonly Shader Aspect = LoadShader("aspect");
     public static readonly Shader CardFrame = LoadShader("card_frame");
     public static readonly Shader CardPortrait = LoadShader("card_portrait");
+    public static readonly Shader CardShadow = LoadShader("card_shadow");
     public static readonly Shader CardSlot = LoadShader("card_slot");
     public static readonly Shader EndTurn = LoadShader("end_turn");
     public static readonly Shader IconPrint = LoadShader("icon_print");
@@ -27,7 +28,6 @@ internal static class Skin
     public static readonly Shader TipPaper = LoadShader("tip_paper");
 
     public static readonly ShaderMaterial BlockBadge = new() { Shader = LoadShader("block_badge") };
-    public static readonly ShaderMaterial CardShadow = new() { Shader = LoadShader("card_shadow") };
     public static readonly ShaderMaterial CostPill = new() { Shader = LoadShader("cost_pill") };
     public static readonly ShaderMaterial InkText = new() { Shader = LoadShader("ink_text") };
     public static readonly ShaderMaterial PaperClip = new() { Shader = LoadShader("paper_clip") };

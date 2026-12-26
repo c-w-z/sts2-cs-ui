@@ -42,7 +42,7 @@ void fragment() {
 	paint = mix(paint, vec3(0.3, 0.5, 0.5), 0.6 * line(rim + 1.0, 1.0, aa));
 
 	vec4 result = vec4(0.0);
-	over(result, vec3(0.0), 0.6 * (1.0 - smoothstep(-2.0, 18.0, rim)));
+	cast_shadow(result, rim - LAMP.y * LAID, LAID);
 	over(result, mix(vec3(dot(paint, vec3(0.333))), paint, s), fill(rim, aa));
 	COLOR = result * modulate_color;
 }
