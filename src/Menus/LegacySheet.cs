@@ -245,7 +245,7 @@ internal static class LegacySheet
         {
             relic.AddChild(Paper.MakeClip(ClipPosition));
         }
-        Control card = WareCard.Make(relic, icon, name, Ground.Reason);
+        Control card = WareCard.Make(relic, icon, name, Ground.Planks);
         // Below the clip.
         relic.MoveChild(card, 0);
         card.Position = RelicCardMiddle - SmallCard.Size / 2f;

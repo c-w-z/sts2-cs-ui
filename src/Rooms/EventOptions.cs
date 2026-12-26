@@ -187,7 +187,7 @@ internal static class EventOptions
 
     private static void ClipRelic(Control button, RelicModel relic)
     {
-        ColorRect tile = MakeTile(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Reason));
+        ColorRect tile = MakeTile(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks));
         PlaceTile(tile, -18f);
         tile.PivotOffset = tile.Size / 2f;
         tile.RotationDegrees = RelicTilt;
@@ -213,7 +213,7 @@ internal static class EventOptions
         HashSet<ModelId> seen = [];
         if (option.Relic is { } relic && seen.Add(relic.Id) && !isRelicShown)
         {
-            aspects.Add(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Reason));
+            aspects.Add(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks));
         }
         foreach (IHoverTip tip in option.HoverTips)
         {
@@ -224,10 +224,10 @@ internal static class EventOptions
             switch (model)
             {
                 case RelicModel given:
-                    aspects.Add(new Aspect(given.BigIcon, MainColor.Of(given.BigIcon), Ground.Reason));
+                    aspects.Add(new Aspect(given.BigIcon, MainColor.Of(given.BigIcon), Ground.Planks));
                     break;
                 case PotionModel potion:
-                    aspects.Add(new Aspect(potion.LargeImage, MainColor.Of(potion.LargeImage), Ground.Passion));
+                    aspects.Add(new Aspect(potion.LargeImage, MainColor.Of(potion.LargeImage), Ground.Bands));
                     break;
                 case CardModel card:
                     aspects.Add(new Aspect(card.Portrait, CardPatches.PrintColor(card.Portrait, card.Type), Ground.Plain, card.Type));

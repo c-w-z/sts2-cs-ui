@@ -153,7 +153,7 @@ internal static class InspectSheets
             old.QueueFree();
         }
         Control card = SmallCard.MakeUpright(
-            paper, image.Texture, name.Text, MainColor.Of(image.Texture), Ground.Reason, name.GetThemeFont("font"));
+            paper, image.Texture, name.Text, MainColor.Of(image.Texture), Ground.Planks, name.GetThemeFont("font"));
         card.Scale = Vector2.One * CardScale;
         card.RotationDegrees = CardTilt;
         card.Position = CardMiddle - SmallCard.Size / 2f;
@@ -207,7 +207,7 @@ internal static class RelicChoice
         // The tips are placed next to the relic, so it only becomes invisible.
         holder.Relic.Modulate = Colors.Transparent;
         Control card = SmallCard.MakeUpright(
-            holder, model.BigIcon, model.Title.GetFormattedText(), MainColor.Of(model.BigIcon), Ground.Reason, font);
+            holder, model.BigIcon, model.Title.GetFormattedText(), MainColor.Of(model.BigIcon), Ground.Planks, font);
         card.Name = CardName;
         card.Position = (holder.CustomMinimumSize - SmallCard.Size) / 2f;
         card.Scale = Vector2.One * RestScale;

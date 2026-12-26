@@ -95,7 +95,7 @@ internal static class UnlockPages
         {
             NPotion potion = holder.Potion!;
             potion.Modulate = Colors.Transparent;
-            PrintWare(holder, potion.Model.LargeImage, potion.Model.Title.GetFormattedText(), Ground.Passion);
+            PrintWare(holder, potion.Model.LargeImage, potion.Model.Title.GetFormattedText(), Ground.Bands);
         }
     }
 
@@ -108,7 +108,7 @@ internal static class UnlockPages
         {
             NRelic relic = holder.Relic;
             relic.Modulate = Colors.Transparent;
-            PrintWare(holder, relic.Model.BigIcon, relic.Model.Title.GetFormattedText(), Ground.Reason);
+            PrintWare(holder, relic.Model.BigIcon, relic.Model.Title.GetFormattedText(), Ground.Planks);
         }
     }
 

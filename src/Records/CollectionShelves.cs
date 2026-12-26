@@ -318,7 +318,7 @@ internal static class CollectionShelves
             _ => throw new System.ArgumentException("Collections only have relics and potions."),
         };
         Control card = WareCard.Make(
-            thing, icon, title, pending.Model is PotionModel ? Ground.Passion : Ground.Reason);
+            thing, icon, title, pending.Model is PotionModel ? Ground.Bands : Ground.Planks);
         card.Position = -thing.Position;
         if (owner is { } color)
         {

@@ -190,7 +190,7 @@ internal static class MerchantWares
                 ____relicNode,
                 model.BigIcon,
                 model.Title.GetFormattedText(),
-                Ground.Reason);
+                Ground.Planks);
         }
     }
 
@@ -217,7 +217,7 @@ internal static class MerchantWares
                 ____potionNode,
                 model.LargeImage,
                 model.Title.GetFormattedText(),
-                Ground.Passion);
+                Ground.Bands);
         }
     }
 

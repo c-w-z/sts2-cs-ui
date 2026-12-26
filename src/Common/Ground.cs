@@ -20,22 +20,22 @@ internal enum Ground
     ManyRays,
 
     /// <summary>
-    /// Rings with two small circles, and four marks at the lower right, on a ground whose right half is darker: relics.
+    /// Rings with two small circles, and four marks at the lower right, on a ground whose right half is darker: energy.
     /// </summary>
     Reason,
 
-    /// <summary>Slanted bands like reflections on glass.</summary>
+    /// <summary>Slanted bands like reflections on glass: potions.</summary>
     Bands,
 
-    /// <summary>Broad rays from the middle: energy and rewards.</summary>
+    /// <summary>Broad rays from the middle: rewards that are neither things nor gold.</summary>
     Sunburst,
 
-    /// <summary>Wooden boards, which are not darker on one side: gold.</summary>
+    /// <summary>Wooden boards, which are not darker on one side: things, so relics and gold.</summary>
     Planks,
 
     /// <summary>Nothing but broad rings, on a ground whose right half is darker: health.</summary>
     Pulse,
 
-    /// <summary>The same as <see cref="Reason"/>, but turned upside down: potions.</summary>
+    /// <summary>The same as <see cref="Reason"/>, but turned upside down.</summary>
     Passion,
 }

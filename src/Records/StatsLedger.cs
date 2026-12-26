@@ -170,7 +170,7 @@ internal static class StatsLedger
         "stats_monsters.tres" => (new Color("d3c49b"), Ground.Circle),
         "stats_ancients.tres" => (new Color("9fe0c0"), Ground.Rays),
         "stats_chest.tres" => (new Color("d98a3c"), Ground.Circle),
-        "stats_potions_seen.tres" => (new Color("e25fc4"), Ground.Passion),
+        "stats_potions_seen.tres" => (new Color("e25fc4"), Ground.Bands),
         "stats_questionmark.tres" => (new Color("52cf94"), Ground.Plain),
         "stats_chain.tres" => (new Color("a452f2"), Ground.Plain),
         _ => (MainColor.Neutral, Ground.Plain),

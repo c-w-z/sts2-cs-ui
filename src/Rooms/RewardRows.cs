@@ -163,9 +163,8 @@ internal static class RewardRows
 
     private static Ground GroundOf(Reward reward) => reward switch
     {
-        PotionReward => Ground.Passion,
-        RelicReward => Ground.Reason,
-        GoldReward => Ground.Planks,
+        PotionReward => Ground.Bands,
+        RelicReward or GoldReward => Ground.Planks,
         _ => Ground.Sunburst,
     };
 }
