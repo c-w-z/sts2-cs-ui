@@ -51,6 +51,9 @@ internal static class CreatureBases
     private sealed class Base
     {
         public required NCreature Creature { get; init; }
+
+        /// <summary>The vanilla state display. Other mods may put it into a node of their own.</summary>
+        public required NCreatureStateDisplay Display { get; init; }
         public required StoneBlock Block { get; init; }
         public required HealthRing Ring { get; init; }
 
@@ -91,6 +94,7 @@ internal static class CreatureBases
         Base slab = new()
         {
             Creature = creature,
+            Display = creature.GetNode<NCreatureStateDisplay>("%HealthBar"),
             Block = block,
             Ring = new HealthRing(creature.GetNode<NHealthBar>("%HealthBar/%HealthBar"), block.Material),
             Bounds = bounds,
@@ -140,9 +144,8 @@ internal static class CreatureBases
             slab.Ring.Update();
             // Vanilla does this to creatures that cannot be chosen.
             slab.Touch.Visible = slab.Creature.Hitbox.MouseFilter != Control.MouseFilterEnum.Ignore;
-            NCreatureStateDisplay display = DisplayOf(slab.Creature);
-            TableView.ShearInPlace(display.GetNode<Control>("%PowerContainer"));
-            TableView.ShearInPlace(display.GetNode<Control>("%NameplateContainer"));
+            TableView.ShearInPlace(slab.Display.GetNode<Control>("%PowerContainer"));
+            TableView.ShearInPlace(slab.Display.GetNode<Control>("%NameplateContainer"));
         }
     }
 
@@ -223,7 +226,7 @@ internal static class CreatureBases
         Rect2 touch = slab.Creature.Hitbox.GetTransform().AffineInverse() * (toCreature
             * new Rect2(feet.X - radius * TouchWidth, disc.Position.Y, radius * TouchWidth * 2f, disc.Size.Y));
         (slab.Touch.Position, slab.Touch.Size) = (touch.Position, touch.Size);
-        DisplayOf(slab.Creature).SetCreatureBounds(slab.Creature.Hitbox);
+        slab.Display.SetCreatureBounds(slab.Creature.Hitbox);
     }
 
     /// <summary>From a creature's coordinates to stage pixels, where it is drawn. The table moves and shakes with the creatures.</summary>
@@ -233,9 +236,6 @@ internal static class CreatureBases
         Transform2D toTable = table.GetGlobalTransform().AffineInverse() * slab.Creature.GetGlobalTransform();
         return toTable.Translated(PlayerEntrance.OffsetOf(slab.Creature) - table.Size / 2f);
     }
-
-    private static NCreatureStateDisplay DisplayOf(NCreature creature) =>
-        creature.GetNode<NCreatureStateDisplay>("%HealthBar");
 
     private static Base? Find(NCreature creature) => Bases.Find(slab => slab.Creature == creature && slab.IsAlive);
 
@@ -262,7 +262,7 @@ internal static class CreatureBases
     [HarmonyPatch(typeof(NCreatureStateDisplay), nameof(NCreatureStateDisplay.SetCreatureBounds))]
     private static void BeforeSetCreatureBounds(NCreatureStateDisplay __instance, ref Control bounds)
     {
-        if (__instance.GetParent() is not NCreature creature || Find(creature) is not { } slab)
+        if (Bases.Find(slab => slab.Display == __instance && slab.IsAlive) is not { } slab)
         {
             return;
         }
