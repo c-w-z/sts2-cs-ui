@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
@@ -8,19 +9,17 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 namespace CsUi;
 
 /// <summary>
-/// The titles at the start of a fight and of every turn, on the same dark band as the title of an act. Their fades stay
-/// vanilla.
+/// The titles at the start of a fight and of every turn. Only the first one is on the dark band of the title of an act:
+/// the enemies act while the title of a turn is still there, and a band would cover them. Their fades stay vanilla.
 /// </summary>
 [HarmonyPatch]
 internal static class TurnTitles
 {
-    // The band is where vanilla has it at the start of a fight, so that it stays when the first turn begins.
-    private const float BandTop = 0.366f;
-    private const float BandBottom = 0.532f;
-
     private const int NameSize = 72;
     private const int SmallestNameSize = 40;
     private const int NumberSize = 32;
+    private const int NameOutline = 16;
+    private const int NumberOutline = 10;
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCombatStartBanner), nameof(NCombatStartBanner._Ready))]
@@ -34,20 +33,27 @@ internal static class TurnTitles
     [HarmonyPatch(typeof(NPlayerTurnBanner), nameof(NPlayerTurnBanner._Ready))]
     private static void BeforePlayerTurn(NPlayerTurnBanner __instance)
     {
-        LayBand(__instance);
-        PrintName(__instance.GetNode<MegaLabel>("Label"));
+        MegaLabel name = __instance.GetNode<MegaLabel>("Label");
+        PrintName(name);
+        Outline(name, NameOutline);
         Label number = __instance.GetNode<Label>("TurnNumber");
         Paper.PrintTitle(number, Skin.LightTitle);
         number.AddThemeFontSizeOverride("font_size", NumberSize);
+        Outline(number, NumberOutline);
+        // After a short turn of the enemies, their title is still fading in the same place.
+        foreach (NEnemyTurnBanner last in __instance.GetParent().GetChildren().OfType<NEnemyTurnBanner>())
+        {
+            last.Visible = false;
+        }
     }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NEnemyTurnBanner), nameof(NEnemyTurnBanner._Ready))]
     private static void BeforeEnemyTurn(NEnemyTurnBanner __instance)
     {
-        LayBand(__instance);
         MegaLabel name = __instance.GetNode<MegaLabel>("Label");
         PrintName(name);
+        Outline(name, NameOutline);
         name.Modulate = Colors.White;
     }
 
@@ -66,21 +72,10 @@ internal static class TurnTitles
         private static Color Coral() => HealthBarPatches.Coral;
     }
 
-    private static void LayBand(Control banner)
+    private static void Outline(Label label, int size)
     {
-        // The shader expects the faint color that vanilla fades its bands to.
-        ColorRect band = new()
-        {
-            Name = "CsUiBand",
-            Color = new Color(1f, 1f, 1f, 0.25f),
-            Material = ActTitle.Band,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            AnchorRight = 1f,
-            AnchorTop = BandTop,
-            AnchorBottom = BandBottom,
-        };
-        banner.AddChild(band);
-        banner.MoveChild(band, 0);
+        label.AddThemeColorOverride("font_outline_color", Skin.Ink);
+        label.AddThemeConstantOverride("outline_size", size);
     }
 
     private static void PrintName(MegaLabel name)
