@@ -29,6 +29,9 @@ internal static class CardSlots
     // The highest that windows open.
     private const float TopMargin = 96f;
 
+    // The part of a creature that its window covers, from its head.
+    private const float Overlap = 0.35f;
+
     // How far intent icons reach above their container.
     private const float IntentHeight = 44f;
 
@@ -114,15 +117,17 @@ internal static class CardSlots
             ? CreatureFor(model)
             : null;
 
-    /// <summary>Windows open above a creature and its intents, or over the upper part of tall ones.</summary>
+    /// <summary>
+    /// Windows open close to the player, over the upper part of a creature. They cover its intents, but their text says the same.
+    /// </summary>
     public static Vector2 CenterOf(NCreature creature)
     {
-        Rect2 body = BodyOf(creature);
+        Rect2 body = creature.Hitbox.GetGlobalRect();
+        float bottom = body.Position.Y + body.Size.Y * Overlap;
         float width = creature.GetViewportRect().Size.X;
-        Vector2 half = HalfSizeAt(creature, body.Position.Y);
-        float x = Mathf.Clamp(
-            creature.Hitbox.GetGlobalRect().GetCenter().X, half.X + ColumnOf(creature) + Gap * 2f, width - half.X - Gap * 2f);
-        return new Vector2(x, Mathf.Max(body.Position.Y - half.Y, TopMargin + Gap + half.Y));
+        Vector2 half = HalfSizeAt(creature, bottom);
+        float x = Mathf.Clamp(body.GetCenter().X, half.X + ColumnOf(creature) + Gap * 2f, width - half.X - Gap * 2f);
+        return new Vector2(x, Mathf.Max(bottom - half.Y, TopMargin + Gap + half.Y));
     }
 
     /// <summary>A creature with its intents, on the screen.</summary>
