@@ -35,7 +35,7 @@ internal static class MapOpening
     // From the middle of the screen to beyond the sides of the sheet where it is widest.
     private const float SheetReach = 700f;
     // The outline is this uneven, and the hole is this much narrower than high. Matches the shader.
-    private const float Unevenness = 130f;
+    private const float Unevenness = 200f;
     private const float Slimness = 0.8f;
 
     private static readonly ShaderMaterial Hole = new() { Shader = Skin.LoadShader("map_opening") };
