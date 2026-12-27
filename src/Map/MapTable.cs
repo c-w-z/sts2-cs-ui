@@ -85,6 +85,10 @@ internal static class MapTable
             view.Y - (depth - TableView.NearDepth) / Unit);
     }
 
+    /// <summary>The farthest row on the flat map that is still seen where the sheet hangs over the edge.</summary>
+    public static float LastRow(Vector2 view) =>
+        view.Y - (TableView.FarEdgeDepth + LastTurn * Bend - TableView.NearDepth) / Unit;
+
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.SetMap))]
     private static void AfterSetMap(Dictionary<MapCoord, NMapPoint> ____mapPointDictionary)

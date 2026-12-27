@@ -9,9 +9,8 @@ using MegaCrit.Sts2.Core.Runs;
 namespace CsUi;
 
 /// <summary>
-/// The map opens like the way into the Mansus: a hole of light grows in the table until all of the sheet is there. The map
-/// is seen from close at first, and moves away behind the hole. Vanilla fades the map instead. Its fades go on, but are
-/// not seen.
+/// The map opens like the way into the Mansus: a hole of light spreads along the table until all of the sheet is there.
+/// Vanilla fades the map instead. Its fades go on, but are not seen.
 /// </summary>
 [HarmonyPatch]
 internal static class MapOpening
@@ -23,21 +22,18 @@ internal static class MapOpening
     // Loading makes the first frame long, which must not skip a part of the opening.
     private const float LongestStep = 1f / 30f;
 
-    private const float CloseUp = 1.3f;
-
     // The table has almost come up over the painting of an Ancient.
     private const float AlmostDown = 0.05f;
 
-    // From the middle of the screen to beyond the sides of the sheet where it is widest.
-    private const float SheetReach = 700f;
-    // The outline is this uneven, and the hole is this much narrower than high. Matches the shader.
-    private const float Unevenness = 200f;
+    // On the sheet: from its middle to beyond its sides.
+    private const float SheetReach = 780f;
+    // The outline is this uneven, and the hole is this much narrower than long. Matches the shader.
+    private const float Unevenness = 260f;
     private const float Slimness = 0.8f;
 
     private static readonly ShaderMaterial Hole = new() { Shader = Skin.LoadShader("map_opening") };
     private static readonly StringName Reach = "reach";
     private static readonly StringName Veil = "veil";
-    private static readonly StringName Zoom = "zoom";
 
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> ScrollTween =
         AccessTools.FieldRefAccess<NMapScreen, Tween?>("_actAnimTween");
@@ -122,10 +118,10 @@ internal static class MapOpening
         Vector2 view = map.GetViewportRect().Size;
         Vector2 middle = place == null ? view / 2f : MapTable.MiddleOf(place, view);
         // The place may be scrolled off the screen.
-        middle = middle.Clamp(new Vector2(0f, view.Y / 2f + TableView.FarEdge), view);
+        middle = MapTable.ToFlat(middle.Clamp(new Vector2(0f, view.Y / 2f + TableView.FarEdge), view), view);
         Vector2 farthest = new(
             (Mathf.Abs(middle.X - view.X / 2f) + SheetReach) / Slimness,
-            Mathf.Max(middle.Y, view.Y - middle.Y));
+            Mathf.Max(middle.Y - MapTable.LastRow(view), view.Y - middle.Y));
         _fullReach = farthest.Length() + Unevenness;
         Hole.SetShaderParameter("view", view);
         Hole.SetShaderParameter("middle", middle);
@@ -157,7 +153,6 @@ internal static class MapOpening
         // Slow as a point of light, and fast when it is large.
         Hole.SetShaderParameter(Reach, _fullReach * _open * Mathf.Sqrt(_open));
         Hole.SetShaderParameter(Veil, 1f - Mathf.SmoothStep(0.35f, 0.95f, _open));
-        Hole.SetShaderParameter(Zoom, Mathf.Lerp(CloseUp, 1f, Mathf.SmoothStep(0f, 1f, _open)));
     }
 
     private static void Show(bool isDrawn)
