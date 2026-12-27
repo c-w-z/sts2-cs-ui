@@ -146,6 +146,21 @@ internal static class MenuPills
         button.VisibilityChanged += () => ArrangeLater(entries);
     }
 
+    /// <summary>An entry that another mod uses as a button somewhere else.</summary>
+    public static void Print(NMainMenuTextButton button, Vector2 size)
+    {
+        Label label = button.GetChild<Label>(0);
+        PrintEntry(label);
+        if (HangingPill.IsOn(label))
+        {
+            HangingPill.Resize(label, size);
+        }
+        else
+        {
+            HangingPill.Hang(label, size);
+        }
+    }
+
     // Vanilla shows and hides several entries at once.
     private static void ArrangeLater(Control entries) => Callable.From(() => Arrange(entries)).CallDeferred();
 

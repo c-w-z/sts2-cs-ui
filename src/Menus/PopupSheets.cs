@@ -4,13 +4,16 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
 
 namespace CsUi;
 
 /// <summary>
 /// Popups as the sheets that describe cards and aspects: a tile clipped to the corner, the title and the text next to it,
-/// and a darker strip at the bottom, which holds the buttons.
+/// and a darker strip at the bottom, which holds the buttons. Other mods change the text, move the parts or add buttons after
+/// the popup is ready, so everything gets its place again whenever the text was laid out.
 /// </summary>
 [HarmonyPatch]
 internal static class PopupSheets
@@ -42,6 +45,8 @@ internal static class PopupSheets
     private static readonly Color StripColor = new("c9bb9b", 0.62f);
     private static readonly Vector2 ButtonSize = new(180f, 72f);
     private static readonly Vector2 PillInset = new(4f, 7f);
+    private const float LabelInset = 14f;
+    private const float ButtonGap = 12f;
 
     private static readonly Color Calm = new("18c1d0");
     private static readonly Color Danger = new("f2606a");
@@ -74,10 +79,6 @@ internal static class PopupSheets
 
         Label title = __instance.GetNode<Label>("Header");
         Paper.PrintTitle(title, glyph is Glyph.Skull or Glyph.Triangle ? Paper.Warning : Skin.Ink);
-        title.OffsetLeft = Left;
-        title.OffsetRight = -Right;
-        title.OffsetTop = TitleTop;
-        title.OffsetBottom = TitleTop + TitleHeight;
         title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         title.HorizontalAlignment = HorizontalAlignment.Left;
         title.VerticalAlignment = VerticalAlignment.Center;
@@ -86,32 +87,74 @@ internal static class PopupSheets
         Paper.PrintText(text);
         text.HorizontalAlignment = HorizontalAlignment.Left;
         text.VerticalAlignment = VerticalAlignment.Top;
-        // The text always has the room of the longest one, so that its size does not depend on the size of the sheet.
         // It must not take the clicks of the buttons that lie on it when the sheet is short.
-        text.AnchorBottom = 0f;
-        text.OffsetLeft = Left;
-        text.OffsetRight = -Right;
-        text.OffsetTop = TextTop;
-        text.OffsetBottom = TextTop + TextLimit;
         text.MouseFilter = Control.MouseFilterEnum.Ignore;
+        text.Finished += () => Callable.From(() => Arrange(__instance)).CallDeferred();
 
         bool isDangerous = glyph is Glyph.Skull or Glyph.ClosedEye;
-        PlaceButton(__instance.GetNode<Control>("NoButton"), Left - PillInset.X, Skin.Ink);
-        PlaceButton(__instance.GetNode<Control>("YesButton"), -Right - ButtonSize.X + PillInset.X, isDangerous ? Paper.Warning : Skin.Ink);
+        PrintButton(__instance.GetNode<Control>("NoButton"), Skin.Ink);
+        PrintButton(__instance.GetNode<Control>("YesButton"), isDangerous ? Paper.Warning : Skin.Ink);
     }
 
-    /// <summary>Makes the sheet as tall as its text needs, around the same middle.</summary>
-    public static void FitSheet(NVerticalPopup popup)
+    /// <summary>Puts everything in its place, on a sheet as tall as the text needs, around the same middle.</summary>
+    public static void Arrange(NVerticalPopup popup)
     {
-        if (!popup.HasNode(Paper.NodeName))
+        if (!GodotObject.IsInstanceValid(popup) || !popup.HasNode(Paper.NodeName))
         {
             return;
         }
-        float text = popup.GetNode<RichTextLabel>("Description").GetContentHeight();
-        float height = Mathf.Max(MinHeight, TextTop + Mathf.Min(text, TextLimit) + TextBottom + Strip);
+        Label title = popup.GetNode<Label>("Header");
+        Place(title, Control.LayoutPreset.TopWide, new Rect2(Left, TitleTop, -Right - Left, TitleHeight));
+        // The text always has the room of the longest one, so that its size does not depend on the size of the sheet.
+        RichTextLabel text = popup.GetNode<RichTextLabel>("Description");
+        Place(text, Control.LayoutPreset.TopWide, new Rect2(Left, TextTop, -Right - Left, TextLimit));
+
+        float height = Mathf.Max(MinHeight, TextTop + Mathf.Min(text.GetContentHeight(), TextLimit) + TextBottom + Strip);
         float change = Mathf.Round((height - popup.Size.Y) / 2f);
         popup.OffsetTop -= change;
         popup.OffsetBottom += change;
+
+        Control no = popup.GetNode<Control>("NoButton");
+        Control yes = popup.GetNode<Control>("YesButton");
+        float top = -(Strip + ButtonSize.Y) / 2f;
+        Place(no, Control.LayoutPreset.BottomLeft, new Rect2(new Vector2(Left - PillInset.X, top), ButtonSize));
+        Place(yes, Control.LayoutPreset.BottomRight, new Rect2(new Vector2(-Right - ButtonSize.X + PillInset.X, top), ButtonSize));
+        FitPill(no);
+        FitPill(yes);
+        PlaceAddedButtons(popup, no, yes, top);
+    }
+
+    private static void Place(Control part, Control.LayoutPreset anchors, Rect2 offsets)
+    {
+        part.SetAnchorsPreset(anchors);
+        part.OffsetLeft = offsets.Position.X;
+        part.OffsetTop = offsets.Position.Y;
+        part.OffsetRight = offsets.End.X;
+        part.OffsetBottom = offsets.End.Y;
+    }
+
+    /// <summary>Buttons of other mods share the room between the two of vanilla.</summary>
+    private static void PlaceAddedButtons(NVerticalPopup popup, Control no, Control yes, float top)
+    {
+        NClickableControl[] added = [.. popup.GetChildren().OfType<NClickableControl>()
+            .Where(button => button != no && button != yes && button.Visible)];
+        if (added.Length == 0)
+        {
+            return;
+        }
+        float left = no.Visible ? no.Position.X + ButtonSize.X : Left;
+        float right = yes.Visible ? yes.Position.X : popup.Size.X - Right;
+        float room = (right - left - ButtonGap) / added.Length;
+        for (int i = 0; i < added.Length; i++)
+        {
+            Vector2 size = new(Mathf.Min(added[i].Size.X, room - ButtonGap), ButtonSize.Y);
+            float middle = left + ButtonGap / 2f + room * (i + 0.5f);
+            Place(added[i], Control.LayoutPreset.BottomLeft, new Rect2(new Vector2(middle - size.X / 2f, top), size));
+            if (added[i] is NMainMenuTextButton entry)
+            {
+                MenuPills.Print(entry, size - 2f * PillInset);
+            }
+        }
     }
 
     private static void LaySheet(Control popup, Glyph glyph, Color paint)
@@ -145,16 +188,25 @@ internal static class PopupSheets
         sheet.AddChild(Paper.MakeClip(ClipPosition));
     }
 
-    private static void PlaceButton(Control button, float left, Color color)
-    {
-        button.OffsetLeft = left;
-        button.OffsetRight = left + ButtonSize.X;
-        button.OffsetTop = -(Strip + ButtonSize.Y) / 2f;
-        button.OffsetBottom = button.OffsetTop + ButtonSize.Y;
+    // The vanilla images are a little larger than the buttons.
+    private static Rect2 PillIn(Control visuals) =>
+        new Rect2(-visuals.Position, ButtonSize).GrowIndividual(-PillInset.X, -PillInset.Y, -PillInset.X, -PillInset.Y);
 
-        // The vanilla images are a little larger than the buttons.
+    private static void FitPill(Control button)
+    {
         Control visuals = button.GetNode<Control>("Visuals");
-        Rect2 pill = new Rect2(-visuals.Position, ButtonSize).GrowIndividual(-PillInset.X, -PillInset.Y, -PillInset.X, -PillInset.Y);
+        Rect2 pill = PillIn(visuals);
+        PaperButton.Resize(visuals.GetNode<TextureRect>("Image"), pill);
+        PaperButton.Resize(visuals.GetNode<TextureRect>("Outline"), pill);
+        Label label = visuals.GetNode<Label>("Label");
+        label.Position = pill.Position + new Vector2(LabelInset, 0f);
+        label.Size = pill.Size - new Vector2(2f * LabelInset, 0f);
+    }
+
+    private static void PrintButton(Control button, Color color)
+    {
+        Control visuals = button.GetNode<Control>("Visuals");
+        Rect2 pill = PillIn(visuals);
         TextureRect image = visuals.GetNode<TextureRect>("Image");
         PaperButton.Print(image, pill);
         ShaderMaterial material = (ShaderMaterial)image.Material;
@@ -162,16 +214,15 @@ internal static class PopupSheets
         material.SetShaderParameter("s", 1f);
         Label label = visuals.GetNode<Label>("Label");
         label.CustomMinimumSize = Vector2.Zero;
-        PaperButton.PrintLabel(label, pill.GrowIndividual(-14f, 0f, -14f, 0f), color);
+        PaperButton.PrintLabel(label, pill.GrowIndividual(-LabelInset, 0f, -LabelInset, 0f), color);
     }
 
     // Vanilla keeps the material of the outline, which has to be there while the button gets ready.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPopupYesNoButton), nameof(NPopupYesNoButton._Ready))]
-    private static void AfterButton(NPopupYesNoButton __instance, Control ____visuals, Control ____outline)
+    private static void AfterButton(Control ____visuals, Control ____outline)
     {
-        Rect2 pill = new Rect2(-____visuals.Position, ButtonSize).GrowIndividual(-PillInset.X, -PillInset.Y, -PillInset.X, -PillInset.Y);
-        PaperButton.PrintGlow((TextureRect)____outline, pill);
+        PaperButton.PrintGlow((TextureRect)____outline, PillIn(____visuals));
         ____outline.SelfModulate = Colors.Transparent;
     }
 
@@ -181,7 +232,7 @@ internal static class PopupSheets
     private static void AfterFocus(Control ____outline) => ____outline.SelfModulate = Colors.White;
 }
 
-/// <summary>Vanilla sets the text before or after the popup is ready.</summary>
+/// <summary>Vanilla sets the text before or after the popup is ready. Without this it would be wrong for one frame.</summary>
 [HarmonyPatch]
 internal static class PopupTextPatch
 {
@@ -191,7 +242,7 @@ internal static class PopupTextPatch
             .Where(method => method.Name is nameof(NVerticalPopup._Ready) or nameof(NVerticalPopup.SetText));
 
     [HarmonyPostfix]
-    private static void AfterText(NVerticalPopup __instance) => PopupSheets.FitSheet(__instance);
+    private static void AfterText(NVerticalPopup __instance) => PopupSheets.Arrange(__instance);
 }
 
 /// <summary>Takes the glow away from the buttons of popups.</summary>

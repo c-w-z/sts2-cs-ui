@@ -57,7 +57,8 @@ void fragment() {
 	vec4 result = vec4(0.0);
 
 	vec2 grown = vec2(COLUMN_WIDTH * column * 0.5, 0.0);
-	cast_shadow(result, box(from_lamp(w + grown, RAISED), half_size + grown, 8.0), RAISED);
+	// In stage pixels like all shadows, however large the window is and however far it leans.
+	cast_shadow(result, box(on_window(from_lamp(p, RAISED)) + grown, half_size + grown, 8.0) * scale, RAISED);
 
 	float panel = box(w + grown, half_size + grown, 7.0);
 	float inside = fill(panel, aa);
@@ -87,7 +88,9 @@ void fragment() {
 	}
 
 	// The verb's tile hangs over the corner.
-	vec2 i = l - ICON_CENTER + 2.0 * grown;
+	vec2 on_tile = vec2(half_width, 0.0) - ICON_CENTER + 2.0 * grown;
+	cast_shadow(result, box(on_window(from_lamp(p, FIXED)) + on_tile, vec2(ICON), 2.0) * scale, FIXED);
+	vec2 i = w + on_tile;
 	float icon = max(abs(i.x), abs(i.y));
 	float ray = strokes(i / (ICON - 4.0), false, aa / (ICON - 4.0));
 	vec3 tile = mix(flat_color.rgb, INK, max(ray, 1.0 - fill(icon - ICON + 4.0, aa)));
