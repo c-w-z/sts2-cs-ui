@@ -120,6 +120,10 @@ internal static class MapTable
         }
     }
 
+    /// <summary>Where the middle of a place is on the screen, also before it was laid there.</summary>
+    public static Vector2 MiddleOf(NMapPoint point, Vector2 view) => ToScreen(
+        point.GetParent<Control>().GlobalPosition + view / 2f + Flat[point].Position + point.PivotOffset, view);
+
     private static void Lay(NMapPoint point)
     {
         Place place = Flat[point];
@@ -198,16 +202,25 @@ internal static class MapTable
         }
     }
 
-    /// <summary>Other players point at places on the sheet, whatever it looks like on their screens.</summary>
+    /// <summary>
+    /// Other players point at places on the sheet, whatever it looks like on their screens. The positions on the table are
+    /// those before the camera moves the canvas. Vanilla reckons with a moved canvas, but not with an enlarged one.
+    /// </summary>
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.GetNetPositionFromScreenPosition))]
-    private static void BeforeSendingCursor(NMapScreen __instance, ref Vector2 screenPosition) =>
-        screenPosition = ToFlat(screenPosition, __instance.GetViewportRect().Size);
+    private static void BeforeSendingCursor(NMapScreen __instance, Control ____mapBgContainer, ref Vector2 screenPosition)
+    {
+        Vector2 onTable = __instance.GetCanvasTransform().AffineInverse() * screenPosition;
+        Vector2 flat = ToFlat(onTable, __instance.GetViewportRect().Size);
+        // Undoes what vanilla does next, so that it finds this position on the map.
+        Transform2D next = ____mapBgContainer.GetGlobalTransformWithCanvas().Inverse();
+        screenPosition = next.AffineInverse() * (____mapBgContainer.GetGlobalTransform().AffineInverse() * flat);
+    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.GetScreenPositionFromNetPosition))]
     private static void AfterReceivingCursor(NMapScreen __instance, ref Vector2 __result) =>
-        __result = ToScreen(__result, __instance.GetViewportRect().Size);
+        __result = ToScreen(__instance.GetCanvasTransform().AffineInverse() * __result, __instance.GetViewportRect().Size);
 
     /// <summary>Vanilla code that reads the position of a place needs the one on the flat map.</summary>
     [HarmonyPatch]
