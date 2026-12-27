@@ -21,17 +21,14 @@ namespace CsUi;
 internal static class CardSlots
 {
     // Windows are raised from the table towards the player, so that their text is easy to read.
-    private const float Lean = 0.35f;
-    // Cards and energy are as large in a window as in the hand of the player.
-    private const float CardScale = CardDrag.HeldScale;
-    private const float WindowScale = CardScale / 0.58f;
+    private static float Lean => WindowStyle.Lean.Value;
+
+    private static float CardScale => CardDrag.HeldScale * WindowStyle.Size.Value;
+    private static float WindowScale => CardScale / 0.58f;
     private const float Gap = 14f;
 
     // The highest that windows open.
     private const float TopMargin = 96f;
-
-    // The part of a creature that its window covers, from its head.
-    private const float Overlap = 0.35f;
 
     // How far intent icons reach above their container.
     private const float IntentHeight = 44f;
@@ -42,23 +39,25 @@ internal static class CardSlots
     private const float HideSpeed = 8f;
 
     // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
-    private static readonly Vector2 WindowSize = new Vector2(424f, 330f) * WindowScale;
-    private static readonly Vector2 SlotCenter = new Vector2(-110f, 17f) * WindowScale;
-    private static readonly Rect2 TitleRect = new(new Vector2(-162f, -163f) * WindowScale, new Vector2(350f, 34f) * WindowScale);
-    private static readonly Rect2 TextRect = new(new Vector2(12f, -104f) * WindowScale, new Vector2(178f, 238f) * WindowScale);
-    private const int TitleSize = 25;
-    private const int TextSize = 25;
+    private static bool HasText => WindowStyle.Text.Value > 0f;
+    private static float HalfWidth => HasText ? 212f : 102f;
+    private static Vector2 WindowSize => new Vector2(2f * HalfWidth, 330f) * WindowScale;
+    private static Vector2 SlotCenter => new Vector2(102f - HalfWidth, 17f) * WindowScale;
+    private static Rect2 TitleRect =>
+        new(new Vector2(50f - HalfWidth, -163f) * WindowScale, new Vector2(2f * HalfWidth - 74f, 34f) * WindowScale);
+    private static Rect2 TextRect => new(new Vector2(12f, -104f) * WindowScale, new Vector2(178f, 238f) * WindowScale);
+    private static int FontSize => Mathf.RoundToInt(25f * WindowStyle.Size.Value);
 
     // The slots for energy are in a column that the window grows by on its left side, where energy comes from.
-    private const float ColumnWidth = 104f * WindowScale;
-    private const float ColumnMiddle = -256f * WindowScale;
-    private const float ColumnHeight = 270f * WindowScale;
-    private const float EnergyPitch = 126f * WindowScale;
-    private const float EnergyScale = 1f;
+    private static float ColumnWidth => 104f * WindowScale;
+    private static float ColumnMiddle => (-44f - HalfWidth) * WindowScale;
+    private static float ColumnHeight => 270f * WindowScale;
+    private static float EnergyPitch => 126f * WindowScale;
+    private static float EnergyScale => WindowStyle.Size.Value;
     private const float ColumnSpeed = 9f;
 
     // Room for the shadow, the corner tile, the lean of the window and the column.
-    private static readonly Vector2 WindowMargin = new(250f, 60f);
+    private static readonly Vector2 WindowMargin = new(280f, 70f);
 
     private static readonly StringName CenterParameter = "center";
     private static readonly StringName ColumnParameter = "column";
@@ -119,12 +118,14 @@ internal static class CardSlots
             : null;
 
     /// <summary>
-    /// Windows open close to the player, over the upper part of a creature. They cover its intents, but their text says the same.
+    /// Windows open over the upper part of a creature, or above its intents: <see cref="WindowStyle"/>. The text of a window
+    /// says the same as the intents that it covers.
     /// </summary>
     public static Vector2 CenterOf(NCreature creature)
     {
         Rect2 body = creature.Hitbox.GetGlobalRect();
-        float bottom = body.Position.Y + body.Size.Y * Overlap;
+        float cover = WindowStyle.Cover.Value;
+        float bottom = cover < 0f ? BodyOf(creature).Position.Y : body.Position.Y + body.Size.Y * cover;
         float width = creature.GetViewportRect().Size.X;
         Vector2 half = HalfSizeAt(creature, bottom);
         float x = Mathf.Clamp(body.GetCenter().X, half.X + ColumnOf(creature) + Gap * 2f, width - half.X - Gap * 2f);
@@ -260,6 +261,9 @@ internal static class CardSlots
         Vector2 size = WindowSize + WindowMargin * 2f;
         ShaderMaterial material = new() { Shader = Skin.CardSlot };
         material.SetShaderParameter("size", size);
+        material.SetShaderParameter("half_width", HalfWidth);
+        material.SetShaderParameter("scale", WindowScale);
+        material.SetShaderParameter("lean", Lean);
         material.SetShaderParameter("flat_color", CreatureBases.ColorOf(creature));
         ColorRect panel = new()
         {
@@ -282,7 +286,7 @@ internal static class CardSlots
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
         title.AddThemeFontOverride("font", font);
-        title.AddThemeFontSizeOverride("font_size", TitleSize);
+        title.AddThemeFontSizeOverride("font_size", FontSize);
         title.AddThemeColorOverride("font_color", Skin.LightTitle);
         panel.AddChild(title);
 
@@ -293,7 +297,8 @@ internal static class CardSlots
             ScrollActive = false,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            MaxFontSize = TextSize,
+            MaxFontSize = FontSize,
+            Visible = HasText,
         };
         text.AddThemeFontOverride("normal_font", font);
         text.AddThemeFontOverride("bold_font", font);

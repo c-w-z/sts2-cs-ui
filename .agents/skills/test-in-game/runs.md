@@ -24,7 +24,7 @@
 | `pad` | Only a controller: fight, rewards, shop, rest site, map and deck |
 | `MainMenu` | With `menu=1`: `part=many` more buttons, with `ritsu=1` in the real scrolling code of RitsuLib. Without it: `room=Unassigned part=run` continue a run |
 | `CharacterSelect` | With `menu=1`: `strips=both` the real strips of BaseLib and RitsuLib, `only=select locked=2` locked characters, `only=unlock` the unlock animation |
-| `Settings` | With `menu=1`: `only=things mods=3747602295,3747607944` rows of other mods, `only=style` the style of cards |
+| `Settings` | With `menu=1`: `only=things mods=3747602295,3747607944` rows of other mods, `only=style` the tab of this mod |
 | `CompendiumRecords`, `CompendiumCards` | With `menu=1`: statistics, run history and bestiary. Cards, relics and potions, `do=locked` locked cards |
 | `Endings`, `EndingPages` | `enc=…` or `room=Event event=Neow`, with `part=lost` or `part=won`. `EndingPages` is the second page: `relics=60 cards=80`, `daily=1`, `rules=7` modifiers. `Endings` with `menu=1`: `part=timeline`, `part=unlock` |
 | `Events` | `only=<class,…>`, `pages=1` the next page, `lang=deu`, `relics=25`, `view=1680x1260`, `more=1` losing health, deck, map and a fight from an event |
@@ -35,7 +35,7 @@
 | `Rooms` | `room=Shop`: buying, removing a card, throwing a potion |
 | `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest |
 | `SmallMarks` | `room=Unassigned`: small icons, for example the types of cards and Blitz |
-| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card |
+| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card, `part=windows` the options for windows |
 
 ## `Fixes`
 

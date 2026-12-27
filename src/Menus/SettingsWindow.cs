@@ -26,6 +26,9 @@ internal static class SettingsWindow
     private static readonly Color Separator = new("5f9aa3", 0.12f);
     private static readonly Color Chosen = new("7fcfcf");
 
+    // Narrower than in vanilla, which has one tab less.
+    private const float TabWidth = 216f;
+
     private const float LeaderGap = 22f;
     private const int RowMargin = 12;
     private const float LitButton = 1.3f;
@@ -288,7 +291,9 @@ internal static class SettingsWindow
     [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab._Ready))]
     private static void BeforeTab(NSettingsTab __instance)
     {
-        Rect2 pill = new(10f, 14f, __instance.CustomMinimumSize.X - 20f, 60f);
+        __instance.CustomMinimumSize = __instance.CustomMinimumSize with { X = TabWidth };
+        __instance.PivotOffset = __instance.CustomMinimumSize / 2f;
+        Rect2 pill = new(10f, 14f, TabWidth - 20f, 60f);
         TextureRect image = __instance.GetNode<TextureRect>("TabImage");
         PaperButton.Print(image, pill);
         ((ShaderMaterial)image.Material).SetShaderParameter(PaperWidgets.V, 1f);
