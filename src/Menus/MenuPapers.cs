@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.ProfileScreen;
 using MegaCrit.Sts2.addons.mega_text;
@@ -32,13 +31,13 @@ internal static class MenuGlyph
     }
 }
 
-/// <summary>What else lies on the table of the main menu: the slip of the profile, the notes and the last run.</summary>
+/// <summary>The papers of the main menu: the notes, the last run and the icons of the profiles.</summary>
 [HarmonyPatch]
 internal static class MenuPapers
 {
     private const float IconShare = 0.74f;
     private const float ProfileTile = 48f;
-    private static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
+    public static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
     private static readonly Color Faint = new("7fa9ad");
 
     [HarmonyPrefix]
@@ -69,30 +68,6 @@ internal static class MenuPapers
     [HarmonyPatch(typeof(NPatchNotesButton), nameof(NPatchNotesButton._Ready))]
     private static void PrintNotesButton(NPatchNotesButton __instance) =>
         MenuGlyph.Print(__instance.GetNode<TextureRect>("Icon"), MenuGlyph.Sign.Notes);
-
-    /// <summary>A slip of paper that is as long as the name of the profile, with its aspect in front.</summary>
-    [HarmonyPrefix]
-    [HarmonyPatch(typeof(NOpenProfileScreenButton), nameof(NOpenProfileScreenButton._Ready))]
-    private static void PrintProfile(NOpenProfileScreenButton __instance)
-    {
-        Label title = __instance.GetNode<Label>("%Title");
-        Label description = __instance.GetNode<Label>("%Description");
-        Paper.PrintTitle(title, Skin.Ink);
-        Paper.PrintTitle(description, new Color("2a5c61"));
-        description.ApplyLocaleFontSubstitution(FontType.Regular, "font");
-
-        MarginContainer text = __instance.GetNode<MarginContainer>("HBoxContainer/MarginContainer");
-        text.AddThemeConstantOverride("margin_left", 10);
-        text.AddThemeConstantOverride("margin_right", 16);
-        ColorRect slip = Paper.Make();
-        __instance.AddChild(slip);
-        __instance.MoveChild(slip, 0);
-        text.ItemRectChanged += () =>
-        {
-            slip.Position = new Vector2(20f, 0f);
-            slip.Size = new Vector2(((Control)text.GetParent()).Position.X + text.Position.X + text.Size.X - 20f, 70f);
-        };
-    }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NProfileIcon), nameof(NProfileIcon.SetProfileId))]

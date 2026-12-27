@@ -22,7 +22,7 @@
 | `main` | Fights. `lay=1` rows of small cards, `energy=1` energy, `base=1` bases, `gold=1` gold, `char=Defect pick=9` choosing cards in a fight, `room=Unassigned walk=1` the character, its entrance and the back button of the map |
 | `table` | Sliding and spread cards: `enc=…` or `room=Unassigned cards=70` |
 | `pad` | Only a controller: fight, rewards, shop, rest site, map and deck |
-| `MainMenu` | With `menu=1`: `part=many` more buttons, with `ritsu=1` in the real scrolling code of RitsuLib. Without it: `room=Unassigned part=run` continue a run |
+| `MainMenu` | With `menu=1`: `part=many` more buttons, with `ritsu=1` in the real scrolling code of RitsuLib, `part=profile` the verb of the profile. Without it: `room=Unassigned part=run` continue a run |
 | `CharacterSelect` | With `menu=1`: `strips=both` the real strips of BaseLib and RitsuLib, `only=select locked=2` locked characters, `only=unlock` the unlock animation |
 | `Settings` | With `menu=1`: `only=things mods=3747602295,3747607944` rows of other mods, `only=style` the tab of this mod |
 | `CompendiumRecords`, `CompendiumCards` | With `menu=1`: statistics, run history and bestiary. Cards, relics and potions, `do=locked` locked cards |

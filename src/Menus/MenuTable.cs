@@ -16,9 +16,12 @@ internal static class MenuTable
     // Around the sheet of spire_print.gdshader and its shadow, in stage pixels from the middle of the screen.
     private static readonly Rect2 PrintArea = new(240f, -275f, 720f, 745f);
 
-    // In the lower left corner of the table, away from the menu.
-    private static readonly Rect2 LogoArea = new(-900f, 352f, 150f, 106.5f);
-    private static readonly Rect2 NoticeArea = new(-900f, 466f, 420f, 50f);
+    // The licence is printed on the cloth in the lower left corner of the table, away from the menu. The areas are around
+    // the middle of its left side.
+    private static readonly Vector2 LicencePlace = new(-880f, 448f);
+    private static readonly Rect2 LogoArea = new(0f, -84f, 150f, 106.5f);
+    private static readonly Rect2 NoticeArea = new(0f, 30f, 480f, 52f);
+    private const float LeastMargin = 36f;
     private static readonly Color StampInk = new("7fb4b6");
 
     private static readonly Shader Print = Skin.LoadShader("spire_print");
@@ -55,7 +58,8 @@ internal static class MenuTable
         stage.AddChild(print);
         stage.AddChild(painting);
         stage.MoveChild(painting, 0);
-        Control licence = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        // Unlike a control, this keeps a shear.
+        Node2D licence = new() { Name = "CsUiLicence" };
         stage.AddChild(licence);
         StampLicence(licence);
 
@@ -70,7 +74,7 @@ internal static class MenuTable
             print.Position = PrintArea.Position * new Vector2(fit, 1f);
             material.SetShaderParameter("fit", fit);
             material.SetShaderParameter("origin", print.Position);
-            licence.Position = new Vector2(Mathf.Max(0f, 32f - half - LogoArea.Position.X), 0f);
+            licence.Transform = TableView.LyingAt(LicencePlace with { X = Mathf.Max(LicencePlace.X, LeastMargin - half) });
         }
         Viewport viewport = stage.GetViewport();
         viewport.SizeChanged += Fit;
@@ -79,10 +83,10 @@ internal static class MenuTable
     }
 
     /// <summary>The licence of the pictures in <see cref="LicensedArt"/> asks for this logo and for this notice.</summary>
-    private static void StampLicence(Control stage)
+    private static void StampLicence(Node2D cloth)
     {
         Stamp.SetShaderParameter("ink", StampInk);
-        stage.AddChild(new TextureRect
+        cloth.AddChild(new TextureRect
         {
             Texture = LicensedArt.Logo,
             Material = Stamp,
@@ -104,8 +108,8 @@ internal static class MenuTable
         };
         notice.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
         Paper.PrintTitle(notice, StampInk);
-        notice.AddThemeFontSizeOverride("font_size", 16);
-        stage.AddChild(notice);
+        notice.AddThemeFontSizeOverride("font_size", 18);
+        cloth.AddChild(notice);
     }
 
     /// <summary>Screens above the menu blur what is on the screen by then, not the painting.</summary>

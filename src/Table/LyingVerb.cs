@@ -100,8 +100,8 @@ internal sealed class LyingVerb
     }
 
     /// <summary>Prints a picture onto the middle of the tile, as large as a part of the tile.</summary>
-    public void Print(Texture2D picture, float part) =>
-        Print(new TextureRect { Texture = picture, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered }, part);
+    public void Print(Texture2D picture, float part, ShaderMaterial? ink = null) =>
+        Print(new TextureRect { Texture = picture, Material = ink, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered }, part);
 
     /// <summary>The same with a drawing.</summary>
     public void Print(ShaderMaterial ink, float part) =>
