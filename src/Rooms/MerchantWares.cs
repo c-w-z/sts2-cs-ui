@@ -266,6 +266,12 @@ internal static class MerchantWares
         MerchantCardRemovalEntry ____removalEntry)
     {
         ShowPrice(__instance, ____costLabel, ____removalEntry.EnoughGold);
+        // Vanilla lets the whole slot take the pointer, not only its hitbox. On the table it reaches from the middle of the
+        // verb over the button to leave.
+        if (ShopTable.IsOnTable(__instance))
+        {
+            __instance.MouseFilter = Control.MouseFilterEnum.Ignore;
+        }
         if (____removalEntry.Used)
         {
             ShopTable.VerbOf(__instance)?.Use();
