@@ -9,13 +9,11 @@ internal sealed class RemovalVerb
 {
     public const float Radius = 92f;
 
-    private const float IconPart = 0.9405f;
     private const float RingDelay = 0.4f;
     private const float RingTime = 0.6f;
     private const float PriceScale = 0.62f;
     private const float NameGap = 2f;
     private static readonly Vector2 NameSize = new(230f, 30f);
-    private static readonly Color Coral = new("f2606a");
 
     private readonly LyingVerb _verb;
     private readonly Control _hitbox;
@@ -25,8 +23,8 @@ internal sealed class RemovalVerb
     {
         slot.GetNode<CanvasItem>("%Visual").Visible = false;
         _hitbox = slot.Hitbox;
-        _verb = new LyingVerb(slot, "CsUiVerb", Coral);
-        _verb.Print(VerbGlyph.Make(VerbGlyph.Kind.TornCard), IconPart);
+        _verb = new LyingVerb(slot, "CsUiVerb", VerbArt.TornCard.Color) { Ground = VerbArt.TornCard.Ground };
+        _verb.Print(VerbArt.TornCard.MakeInk(), 1f);
         string name = new LocString("merchant_room", "MERCHANT.cardRemovalService.title").GetFormattedText();
         _verb.AddName(name, NameSize, NameGap, 22, 14);
         Control price = MerchantWares.PriceOf(slot);

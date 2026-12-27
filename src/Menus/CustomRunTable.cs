@@ -42,8 +42,6 @@ internal static class CustomRunTable
     private const float ListTitleLeft = 62f;
     private const float ScrollbarInset = 34f;
 
-    private static readonly Color ModeColor = new("e2cb1c");
-    private static readonly Color ModifiersColor = new("18c1d0");
     private static readonly Color DisclaimerColor = new("f2868a");
     private static readonly Color Placeholder = new("5f8289");
 
@@ -68,7 +66,7 @@ internal static class CustomRunTable
     {
         Control window = MakeHolder(left);
         ColorRect face = VerbWindow.Open(window);
-        WindowTile.Hang(face, VerbGlyph.Make(VerbGlyph.Kind.Feather), ModeColor);
+        VerbWindow.HangTile(face, VerbArt.Feather);
 
         Label title = left.GetNode<Label>("%CustomModeTitle");
         VerbWindow.PrintTitle(title);
@@ -136,7 +134,7 @@ internal static class CustomRunTable
         Control window = MakeHolder(right);
         window.Position = ListWindow.Position;
         window.Size = ListWindow.Size;
-        WindowTile.Hang(VerbWindow.Open(window), VerbGlyph.Make(VerbGlyph.Kind.TwoCards), ModifiersColor);
+        VerbWindow.HangTile(VerbWindow.Open(window), VerbArt.TwoCards);
 
         HBoxContainer head = right.GetNode<HBoxContainer>("HBoxContainer");
         head.SetAnchorsPreset(Control.LayoutPreset.TopLeft);

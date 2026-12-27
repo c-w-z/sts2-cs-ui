@@ -6,11 +6,11 @@ namespace CsUi;
 /// <summary>
 /// What is drawn on the tile of an option of the rest site. Options of other mods show a print of their picture.
 /// </summary>
-internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D Texture, ShaderMaterial Material, float Part)
+internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D Texture, ShaderMaterial Material)
 {
-    // Drawings that leave room around them, in parts of the tile.
-    private const float GlyphPart = 0.88f;
     private const float PaleInk = 0.35f;
+    private const float LeastSaturation = 0.55f;
+    private const float Brightness = 0.9f;
 
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName Saturation = "s";
@@ -18,19 +18,26 @@ internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D 
 
     public static RestPrint Of(RestSiteOption option)
     {
-        if (PictureOf(option.OptionId) is { } picture)
+        if (DrawingOf(option.OptionId) is { } drawing)
         {
-            return new RestPrint(picture.Color, picture.Ground, Skin.BlankSquare, picture.MakeInk(), 1f);
-        }
-        if (GlyphOf(option.OptionId) is { } glyph)
-        {
-            return new RestPrint(glyph.Color, Ground.Rays, Skin.BlankSquare, VerbGlyph.Make(glyph.Kind), GlyphPart);
+            return new RestPrint(drawing.Color, drawing.Ground, Skin.BlankSquare, drawing.MakeInk());
         }
         Texture2D icon = option.Icon;
         ShaderMaterial print = new() { Shader = Print };
-        Color color = MainColor.Of(icon);
+        Color color = ColorOf(icon);
         print.SetShaderParameter(FlatColor, color);
-        return new RestPrint(color, Ground.Rays, icon, print, 1f);
+        return new RestPrint(color, Ground.Rays, icon, print);
+    }
+
+    /// <summary>The tiles of verbs have strong colors, so a dull picture only gives its hue.</summary>
+    private static Color ColorOf(Texture2D? icon)
+    {
+        if (icon == null || MainColor.OfPicture(icon) is not { } color || color == MainColor.Neutral)
+        {
+            return MainColor.Neutral;
+        }
+        color.ToHsv(out float hue, out float saturation, out _);
+        return Color.FromHsv(hue, Mathf.Max(saturation, LeastSaturation), Brightness);
     }
 
     /// <summary>Puts the drawing onto a picture that is as large as the tile, around the origin of its parent.</summary>
@@ -38,7 +45,7 @@ internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D 
     {
         picture.Texture = Texture;
         picture.Material = Material;
-        picture.Size = Vector2.One * tile * Part;
+        picture.Size = Vector2.One * tile;
         picture.Position = -picture.Size / 2f;
         bool isInk = Material.Shader != Print;
         picture.SelfModulate = new Color(1f, 1f, 1f, isPale && isInk ? PaleInk : 1f);
@@ -56,24 +63,19 @@ internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D 
         MouseFilter = Control.MouseFilterEnum.Ignore,
     };
 
-    private static Glyph? PictureOf(string option) => option switch
+    private static Glyph? DrawingOf(string option) => option switch
     {
         "HEAL" => LicensedArt.Dream,
         "MEND" => LicensedArt.Heart,
         "SMITH" => LicensedArt.Forge,
         "KINDLE" => LicensedArt.Lantern,
-        _ => null,
-    };
-
-    private static (VerbGlyph.Kind Kind, Color Color)? GlyphOf(string option) => option switch
-    {
-        "DIG" => (VerbGlyph.Kind.Spade, new Color("d9a441")),
-        "LIFT" => (VerbGlyph.Kind.Dumbbell, new Color("f0843a")),
-        "COOK" => (VerbGlyph.Kind.Pot, new Color("e2cb1c")),
-        "HATCH" => (VerbGlyph.Kind.Egg, new Color("18c1d0")),
-        "CLONE" => (VerbGlyph.Kind.TwoCards, new Color("a452f2")),
-        "EVOLVE" => (VerbGlyph.Kind.Feather, new Color("5a9cf0")),
-        "RESTORE" => (VerbGlyph.Kind.Bone, new Color("a8a48f")),
+        "DIG" => VerbArt.Spade,
+        "LIFT" => VerbArt.Kettlebell,
+        "COOK" => VerbArt.Pot,
+        "HATCH" => VerbArt.Egg,
+        "CLONE" => VerbArt.TwoCards,
+        "EVOLVE" => VerbArt.Feather,
+        "RESTORE" => VerbArt.Bone,
         _ => null,
     };
 }

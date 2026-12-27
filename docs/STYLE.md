@@ -43,7 +43,7 @@
 | Verb 方块 | 平放用 `LyingVerb`，正对玩家用 `VerbFront`，角色底座用 `StoneBlock` |
 | 窗口 | `VerbWindow`；列表后面的用 `SettingsWindow.MakeWindow`；简单的面板用 `Backdrop.MakePanel` |
 | 勾选框、滑块、滚动条、翻页器、下拉框 | 原版的，`PaperWidgets` 会自动处理 |
-| 线稿图案 | `VerbGlyph`、`LicensedArt` |
+| 线稿图案 | `LicensedArt`；里面没有的 verb 用 `VerbArt`，由 `sts2-modding/glyphs/draw_verbs.py` 按同样的笔触画成 |
 | 金币、楼层、锁 | `Coin`、`FloorSign`、`Padlock`，所有页面都一样。不用原版的锁和锁链 |
 | 从一处飞到另一处的小卡 | `FlyingCard` |
 | 从几样里选一样时变暗的桌子 | 原版的 overlay，`FarSide` 会自动变暗桌子，并让后面的小卡不接收鼠标 |
