@@ -188,6 +188,7 @@ internal static class CardPatches
     private static void Restore(NCard card)
     {
         CutPicture(card);
+        CutEffects(card.OverlayContainer, SmallCards.Contains(card));
         if (IsPaper(card) && WantsPaper(card))
         {
             PrintPaper(card);
@@ -217,6 +218,27 @@ internal static class CardPatches
             && mask.GetShaderParameter("mask_texture").VariantType != Variant.Type.Nil)
         {
             RenderingServer.CanvasItemSetMaterial(picture.GetCanvasItem(), CutFor(mask).GetRid());
+        }
+    }
+
+    /// <summary>
+    /// The effects of afflictions are cut out with a white card, which makes a group too. On a small card they are cut
+    /// along the rectangle of that white card, which is not drawn.
+    /// </summary>
+    private static void CutEffects(Node node, bool isSmall)
+    {
+        if (node is Control { ClipChildren: not CanvasItem.ClipChildrenMode.Disabled } mask)
+        {
+            Rid item = mask.GetCanvasItem();
+            bool isHidden = isSmall && mask.ClipChildren == CanvasItem.ClipChildrenMode.Only;
+            RenderingServer.CanvasItemSetCanvasGroupMode(
+                item, isSmall ? RenderingServer.CanvasGroupMode.Disabled : (RenderingServer.CanvasGroupMode)mask.ClipChildren);
+            RenderingServer.CanvasItemSetClip(item, isSmall || mask.ClipContents);
+            RenderingServer.CanvasItemSetSelfModulate(item, isHidden ? Colors.Transparent : mask.SelfModulate);
+        }
+        for (int i = 0; i < node.GetChildCount(); i++)
+        {
+            CutEffects(node.GetChild(i), isSmall);
         }
     }
 
@@ -299,6 +321,7 @@ internal static class CardPatches
         bool paper = WantsPaper(card);
         Layout layout = LayoutOf(card);
         CutPicture(card);
+        CutEffects(card.OverlayContainer, SmallCards.Contains(card));
 
         TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
         Place(portrait, layout.Portrait);
