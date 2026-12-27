@@ -190,7 +190,7 @@ internal static class PotionCards
 internal sealed class PotionDrag : TableDrag
 {
     // Potions fill the slot of a window like a card.
-    private const float SlotScale = 1.36f;
+    private const float SlotScale = 1.7f;
 
     // How far from the cards on the far side a potion has to be let go to be used.
     private const float UseMargin = 30f;
@@ -302,7 +302,7 @@ internal sealed class PotionDrag : TableDrag
         {
             card.Carry(
                 CardSlots.CardPositionOf(creature),
-                CardSlots.LyingInWindow(creature, SlotScale),
+                CardSlots.FillSlot(creature, SlotScale),
                 CardSlots.ShearOf(creature),
                 delta);
         }

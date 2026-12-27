@@ -13,20 +13,20 @@ uniform float column = 0.0;
 uniform int column_slots = 0;
 
 const float LEAN = 0.35;
-const float SCALE = 0.8;
+const float SCALE = 0.75 / 0.58;
 
-const vec2 PANEL = vec2(260.0, 165.0);
+const vec2 PANEL = vec2(212.0, 165.0);
 const float TITLE_LINE = -125.0;
-const vec2 PANE = vec2(148.0, 134.0);
+const vec2 PANE = vec2(100.0, 134.0);
 const vec2 PANE_CENTER = vec2(98.0, 15.0);
 const vec2 SLOT = vec2(83.0, 126.5);
-const vec2 SLOT_CENTER = vec2(-158.0, 17.0);
+const vec2 SLOT_CENTER = vec2(-110.0, 17.0);
 const float COLUMN_WIDTH = 104.0;
-const float COLUMN_MIDDLE = -304.0;
+const float COLUMN_MIDDLE = -256.0;
 const float COLUMN_HEIGHT = 270.0;
 const float ENERGY_PITCH = 126.0;
 const vec2 ENERGY_SLOT = vec2(42.0, 59.0);
-const vec2 ICON_CENTER = vec2(-246.0, -151.0);
+const vec2 ICON_CENTER = vec2(-198.0, -151.0);
 const float ICON = 27.0;
 
 float wobble(vec2 p) {

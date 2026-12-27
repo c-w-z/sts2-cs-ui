@@ -22,8 +22,9 @@ internal static class CardSlots
 {
     // Windows are raised from the table towards the player, so that their text is easy to read.
     private const float Lean = 0.35f;
-    private const float WindowScale = 0.8f;
-    private const float CardScale = 0.58f * WindowScale;
+    // Cards and energy are as large in a window as in the hand of the player.
+    private const float CardScale = CardDrag.HeldScale;
+    private const float WindowScale = CardScale / 0.58f;
     private const float Gap = 14f;
 
     // The highest that windows open.
@@ -41,23 +42,23 @@ internal static class CardSlots
     private const float HideSpeed = 8f;
 
     // Match card_slot.gdshader. Measured on the window, before the table's angle flattens it.
-    private static readonly Vector2 WindowSize = new Vector2(520f, 330f) * WindowScale;
-    private static readonly Vector2 SlotCenter = new Vector2(-158f, 17f) * WindowScale;
-    private static readonly Rect2 TitleRect = new(-210f, -163f, 440f, 34f);
-    private static readonly Rect2 TextRect = new(-32f, -104f, 270f, 238f);
-    private const int TitleSize = 26;
-    private const int TextSize = 28;
+    private static readonly Vector2 WindowSize = new Vector2(424f, 330f) * WindowScale;
+    private static readonly Vector2 SlotCenter = new Vector2(-110f, 17f) * WindowScale;
+    private static readonly Rect2 TitleRect = new(new Vector2(-162f, -163f) * WindowScale, new Vector2(350f, 34f) * WindowScale);
+    private static readonly Rect2 TextRect = new(new Vector2(12f, -104f) * WindowScale, new Vector2(178f, 238f) * WindowScale);
+    private const int TitleSize = 25;
+    private const int TextSize = 25;
 
     // The slots for energy are in a column that the window grows by on its left side, where energy comes from.
     private const float ColumnWidth = 104f * WindowScale;
-    private const float ColumnMiddle = -304f * WindowScale;
+    private const float ColumnMiddle = -256f * WindowScale;
     private const float ColumnHeight = 270f * WindowScale;
     private const float EnergyPitch = 126f * WindowScale;
-    private const float EnergyScale = 0.8f * WindowScale;
+    private const float EnergyScale = 1f;
     private const float ColumnSpeed = 9f;
 
     // Room for the shadow, the corner tile, the lean of the window and the column.
-    private static readonly Vector2 WindowMargin = new(170f, 40f);
+    private static readonly Vector2 WindowMargin = new(250f, 60f);
 
     private static readonly StringName CenterParameter = "center";
     private static readonly StringName ColumnParameter = "column";
@@ -172,6 +173,9 @@ internal static class CardSlots
     public static Vector2 LyingInWindow(NCreature creature, float scale) =>
         new(scale, scale * FlatnessAt(TableView.ToStage(creature, CenterOf(creature)).Y));
 
+    /// <summary>The scale of something that fills the slot, if it would do so on the window as it is drawn in its shader.</summary>
+    public static Vector2 FillSlot(NCreature creature, float scale) => LyingInWindow(creature, scale * WindowScale);
+
     public static float ShearOf(NCreature creature) => ShearAt(TableView.ToStage(creature, CardPositionOf(creature)));
 
     /// <summary>The slot, the creature and everything between them.</summary>
@@ -185,8 +189,14 @@ internal static class CardSlots
 
     public static void StartDrag(TableDrag drag)
     {
-        _drag?.End();
+        EndDrag();
         _drag = drag;
+    }
+
+    public static void EndDrag()
+    {
+        _drag?.End();
+        _drag = null;
     }
 
     public static TableDrag? Drag => _drag;
@@ -308,8 +318,7 @@ internal static class CardSlots
     {
         if (_drag != null && !_drag.Update(delta))
         {
-            _drag.End();
-            _drag = null;
+            EndDrag();
         }
 
         Control? played = NCombatRoom.Instance?.Ui.PlayContainer;
@@ -380,7 +389,7 @@ internal static class CardSlots
         material.SetShaderParameter(ColumnParameter, column);
         material.SetShaderParameter(ColumnSlotsParameter, slot.EnergySlots);
         // The title moves along with the corner of the window.
-        float grown = ColumnWidth / WindowScale * column;
+        float grown = ColumnWidth * column;
         LayOnWindow(slot, slot.Title, TitleRect with { Position = TitleRect.Position - new Vector2(grown, 0f) }, stage);
         LayOnWindow(slot, slot.Text, TextRect, stage);
         CardTilt.Lean(slot.Card, ShearOf(slot.Creature));
@@ -388,10 +397,10 @@ internal static class CardSlots
 
     private static void LayOnWindow(Slot slot, Control part, Rect2 rect, Vector2 window)
     {
-        part.Scale = new Vector2(1f, FlatnessAt(window.Y)) * WindowScale;
+        part.Scale = new Vector2(1f, FlatnessAt(window.Y));
         part.Position = slot.Panel.Size / 2f + rect.Position * part.Scale;
         // Every part leans like the line through its own middle.
-        float x = window.X + rect.GetCenter().X * WindowScale;
+        float x = window.X + rect.GetCenter().X;
         TableView.Shear(part, ShearAt(new Vector2(x, window.Y)), -rect.Position.Y);
     }
 }

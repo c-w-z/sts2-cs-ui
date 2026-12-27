@@ -134,7 +134,8 @@ internal abstract class TableDrag
 /// <summary>A card from the hand, from the moment it may be played.</summary>
 internal sealed class CardDrag : TableDrag
 {
-    private const float HeldScale = 0.75f;
+    /// <summary>How large a card is while the player aims with it, also in a window.</summary>
+    public const float HeldScale = 0.75f;
 
     // What vanilla shows a card at that needs no target.
     private const float FreeScale = 1f;
@@ -142,16 +143,43 @@ internal sealed class CardDrag : TableDrag
     private static readonly Func<NMouseCardPlay, bool> IsCardInPlayZone =
         AccessTools.MethodDelegate<Func<NMouseCardPlay, bool>>(AccessTools.Method(typeof(NMouseCardPlay), "IsCardInPlayZone"));
 
+    private static readonly Action<NTargetManager, bool> FinishTargeting =
+        AccessTools.MethodDelegate<Action<NTargetManager, bool>>(AccessTools.Method(typeof(NTargetManager), "FinishTargeting"));
+
+    // Seconds until the game knows what is under a card that was let go before it began to look for targets.
+    private const float LandTime = 0.1f;
+
+    private float _landing;
+
     private readonly NMouseCardPlay _play;
     private readonly NHandCardHolder _holder;
     private NCreature? _over;
     private Vector2? _position;
 
-    public CardDrag(NMouseCardPlay play, bool isTargeting) : base(play.Holder, isTargeting)
+    public CardDrag(NMouseCardPlay play, bool isTargeting, bool isLetGo = false) : base(play.Holder, isTargeting)
     {
         _play = play;
         _holder = play.Holder;
+        _landing = isLetGo ? LandTime : 0f;
     }
+
+    public override bool Update(float delta)
+    {
+        if (_landing > 0f && NTargetManager.Instance.IsInSelection)
+        {
+            _landing -= delta;
+            if (HasTarget)
+            {
+                FinishTargeting(NTargetManager.Instance, false);
+            }
+        }
+        return base.Update(delta);
+    }
+
+    public bool IsOf(NCardPlay play) => _play == play;
+
+    /// <summary>Whether a card is so far up that letting go of it plays it.</summary>
+    public static bool IsInPlayZone(NMouseCardPlay play) => IsCardInPlayZone(play);
 
     protected override bool IsActive => GodotObject.IsInstanceValid(_play) && !_play.IsQueuedForDeletion()
         && _play.IsInsideTree() && _holder.CardModel != null;
@@ -192,13 +220,48 @@ internal sealed class CardDrag : TableDrag
 [HarmonyPatch(typeof(NMouseCardPlay))]
 internal static class CardDragPatches
 {
+    // Vanilla looks once per frame whether a card is in the play zone, and only then whether the button is still down. A
+    // card that is thrown there within a frame would wait for another click, which looks stuck in a window.
+    private static NMouseCardPlay? _thrown;
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NMouseCardPlay._Input))]
+    private static void AfterInput(NMouseCardPlay __instance, InputEvent inputEvent)
+    {
+        if (inputEvent is InputEventMouseButton { ButtonIndex: MouseButton.Left } button)
+        {
+            _thrown = button.IsReleased() && __instance.IsInsideTree() && CardDrag.IsInPlayZone(__instance) ? __instance : null;
+        }
+    }
+
+    [HarmonyPrefix]
+    [HarmonyPatch("MultiCreatureTargeting")]
+    private static void BeforeMultiCreatureTargeting(NMouseCardPlay __instance, ref TargetMode targetMode)
+    {
+        if (_thrown == __instance)
+        {
+            targetMode = TargetMode.ReleaseMouseToTarget;
+        }
+    }
+
+    // Before vanilla lays a card back into the hand, where its place must not be the one in the window.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NCardPlay), "Cleanup")]
+    private static void BeforeCleanup(NCardPlay __instance)
+    {
+        if (CardSlots.Drag is CardDrag drag && drag.IsOf(__instance))
+        {
+            CardSlots.EndDrag();
+        }
+    }
+
     [HarmonyPostfix]
     [HarmonyPatch("SingleCreatureTargeting")]
     private static void AfterSingleCreatureTargeting(NMouseCardPlay __instance)
     {
         if (__instance.Holder.CardModel != null && NTargetManager.Instance.IsInSelection)
         {
-            CardSlots.StartDrag(new CardDrag(__instance, isTargeting: true));
+            CardSlots.StartDrag(new CardDrag(__instance, isTargeting: true, isLetGo: _thrown == __instance));
         }
     }
 

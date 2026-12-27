@@ -35,7 +35,7 @@
 | `Rooms` | `room=Shop`: buying, removing a card, throwing a potion |
 | `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest |
 | `SmallMarks` | `room=Unassigned`: small icons, for example the types of cards and Blitz |
-| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes |
+| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card |
 
 ## `Fixes`
 
