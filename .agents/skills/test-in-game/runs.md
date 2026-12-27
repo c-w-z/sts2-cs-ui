@@ -30,7 +30,7 @@
 | `Events` | `only=<class,…>`, `pages=1` the next page, `lang=deu`, `relics=25`, `view=1680x1260`, `more=1` losing health, deck, map and a fight from an event |
 | `AncientsOnTable` | `room=Unassigned`, `part=ancients`, `sphere`, `hands` or `pad`, `only=<class>`, `relics=25`, `slots=4`, `view=1680x1260` |
 | `FakeMerchant` | `room=Event event=FakeMerchant`, `part=shop`, `foul`, `pad`, `after` or `words`, `view=1680x1260` |
-| `MapTopBar` | `room=Unassigned`: places, legend and drawing on the map, `part=open` how the map opens and closes, and the map and deck on the table |
+| `MapTopBar` | `room=Unassigned`: places, legend and drawing on the map, `part=open` how the map opens and closes, `part=ancient` the same from an Ancient, and the map and deck on the table |
 | `RewardsCards` | `only=rewards`, `grids`, `views`, `table`, `others`: rewards, choosing, upgrading and looking at cards |
 | `Rooms` | `room=Shop`: buying, removing a card, throwing a potion |
 | `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest |

@@ -3,34 +3,30 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Map;
-using MegaCrit.Sts2.Core.Nodes.Screens.Capstones;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace CsUi;
 
 /// <summary>
-/// The map opens like the way into the Mansus: a hole of light grows in the table until all of the sheet is there. Vanilla
-/// fades the map instead. Its fades go on, but are not seen. At the start of an act, where vanilla scrolls from the boss
-/// down to the first places, the hole opens at the boss, and the camera starts close to it and moves back on the way.
+/// The map opens like the way into the Mansus: a hole of light grows in the table until all of the sheet is there. The map
+/// is seen from close at first, and moves away behind the hole. Vanilla fades the map instead. Its fades go on, but are
+/// not seen.
 /// </summary>
 [HarmonyPatch]
 internal static class MapOpening
 {
-    // Seconds. Vanilla hides the map 0.35 seconds after it starts to close, and starts to scroll after 0.5 or 1.
-    private const float OpenTime = 0.35f;
-    private const float FirstOpenTime = 1.1f;
+    // Seconds. Vanilla hides the map 0.35 seconds after it starts to close.
+    private const float OpenTime = 0.6f;
     private const float CloseTime = 0.25f;
 
-    private const float CloseUp = 1.25f;
-    private const float CameraSpeed = 8f;
+    // Loading makes the first frame long, which must not skip a part of the opening.
+    private const float LongestStep = 1f / 30f;
 
-    // While the camera is close, what is this near to the sides is off the screen: the buttons, the legend and the tools.
-    private const float OuterPart = 0.13f;
-    private const float PointerStep = 8f;
+    private const float CloseUp = 1.3f;
 
-    // Vanilla scrolls the map to here at the start of an act.
-    private const float FirstPlace = -600f;
+    // The table has almost come up over the painting of an Ancient.
+    private const float AlmostDown = 0.05f;
 
     // From the middle of the screen to beyond the sides of the sheet where it is widest.
     private const float SheetReach = 700f;
@@ -41,7 +37,7 @@ internal static class MapOpening
     private static readonly ShaderMaterial Hole = new() { Shader = Skin.LoadShader("map_opening") };
     private static readonly StringName Reach = "reach";
     private static readonly StringName Veil = "veil";
-    private static readonly StringName Camera = "camera";
+    private static readonly StringName Zoom = "zoom";
 
     private static readonly AccessTools.FieldRef<NMapScreen, Tween?> ScrollTween =
         AccessTools.FieldRefAccess<NMapScreen, Tween?>("_actAnimTween");
@@ -52,28 +48,20 @@ internal static class MapOpening
 
     // From 0, where the hole is closed, to 1, where the map is drawn as always.
     private static float _open;
-    private static float _openTime;
     private static bool _isOpening;
     private static bool _isDrawn;
     private static float _fullReach;
-
-    private static float _zoom = 1f;
-    private static Vector2 _lookAt;
-    private static float _scrollStart;
-    private static Vector2 _pointerStart;
-    private static bool _isHurrying;
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
     private static void AfterReady(NMapScreen __instance, Control ____mapContainer, Control ____points)
     {
         (_map, _sheet, _places) = (__instance, ____mapContainer, ____points);
-        (_open, _isDrawn, _zoom) = (0f, false, 1f);
+        (_open, _isDrawn) = (0f, false);
         RenderingServer.FramePreDraw += Update;
         __instance.TreeExiting += () =>
         {
             RenderingServer.FramePreDraw -= Update;
-            SetZoom(__instance, 1f);
             _map = null;
         };
     }
@@ -99,21 +87,13 @@ internal static class MapOpening
             return;
         }
         _isOpening = true;
-        bool isStartOfAct = ScrollTween(__instance) != null;
-        _openTime = isStartOfAct ? FirstOpenTime : OpenTime;
         if (_open == 0f)
         {
-            NMapPoint? boss = isStartOfAct ? ____mapPointDictionary.Values.OfType<NBossMapPoint>().FirstOrDefault() : null;
+            // Vanilla may scroll from the boss down to the first places at the start of an act.
+            NMapPoint? boss = ScrollTween(__instance) != null
+                ? ____mapPointDictionary.Values.OfType<NBossMapPoint>().FirstOrDefault()
+                : null;
             Aim(__instance, boss ?? Current(____runState, ____mapPointDictionary));
-        }
-        if (isStartOfAct)
-        {
-            _lookAt = (Vector2)Hole.GetShaderParameter("middle");
-            _lookAt.X = __instance.GetViewportRect().Size.X / 2f;
-            _scrollStart = _sheet.Position.Y;
-            _pointerStart = __instance.GetViewport().GetMousePosition();
-            _isHurrying = false;
-            SetZoom(__instance, CloseUp);
         }
     }
 
@@ -158,15 +138,13 @@ internal static class MapOpening
         if (!map.IsVisibleInTree())
         {
             Show(false);
-            SetZoom(map, 1f);
             return;
         }
-        float delta = (float)map.GetProcessDeltaTime();
-        MoveBack(map, delta);
-        float target = _isOpening ? 1f : 0f;
-        if (_open != target)
+        bool isWaiting = _isOpening && _open == 0f && LookingUp.Part > AlmostDown;
+        if (!isWaiting)
         {
-            _open = Mathf.MoveToward(_open, target, delta / (_isOpening ? _openTime : CloseTime));
+            float delta = Mathf.Min((float)map.GetProcessDeltaTime(), LongestStep);
+            _open = Mathf.MoveToward(_open, _isOpening ? 1f : 0f, delta / (_isOpening ? OpenTime : CloseTime));
         }
         if (_open == 1f)
         {
@@ -179,6 +157,7 @@ internal static class MapOpening
         // Slow as a point of light, and fast when it is large.
         Hole.SetShaderParameter(Reach, _fullReach * _open * Mathf.Sqrt(_open));
         Hole.SetShaderParameter(Veil, 1f - Mathf.SmoothStep(0.35f, 0.95f, _open));
+        Hole.SetShaderParameter(Zoom, Mathf.Lerp(CloseUp, 1f, Mathf.SmoothStep(0f, 1f, _open)));
     }
 
     private static void Show(bool isDrawn)
@@ -200,50 +179,6 @@ internal static class MapOpening
             RenderingServer.CanvasItemClear(_sheet.GetCanvasItem());
             RenderingServer.CanvasItemSetModulate(_sheet.GetCanvasItem(), _sheet.Modulate);
             RenderingServer.CanvasItemSetModulate(_places.GetCanvasItem(), _places.Modulate);
-        }
-    }
-
-    /// <summary>The player moves the pointer to where something is that is off the screen now.</summary>
-    private static bool IsReachingOut(NMapScreen map)
-    {
-        Vector2 pointer = map.GetViewport().GetMousePosition();
-        Vector2 view = map.GetViewportRect().Size;
-        Rect2 inner = new(view * OuterPart, view * (1f - 2f * OuterPart));
-        return pointer.DistanceTo(_pointerStart) > PointerStep && !inner.HasPoint(pointer);
-    }
-
-    /// <summary>The camera keeps up with the scrolling, and hurries when the player takes over or opens something else.</summary>
-    private static void MoveBack(NMapScreen map, float delta)
-    {
-        if (_zoom == 1f)
-        {
-            return;
-        }
-        _isHurrying |= !_isOpening
-            || ScrollTween(map) == null
-            || NCapstoneContainer.Instance?.InUse == true
-            || IsReachingOut(map);
-        float zoom;
-        if (!_isHurrying)
-        {
-            float left = Mathf.Clamp((_sheet.Position.Y - FirstPlace) / (_scrollStart - FirstPlace), 0f, 1f);
-            zoom = Mathf.Min(_zoom, 1f + (CloseUp - 1f) * left);
-        }
-        else
-        {
-            zoom = Mathf.Lerp(_zoom, 1f, 1f - Mathf.Exp(-CameraSpeed * delta));
-        }
-        SetZoom(map, zoom < 1.001f ? 1f : zoom);
-    }
-
-    // Godot moves clicks along with everything that is drawn.
-    private static void SetZoom(NMapScreen map, float zoom)
-    {
-        if (_zoom != zoom)
-        {
-            _zoom = zoom;
-            map.GetViewport().CanvasTransform = new Transform2D(0f, Vector2.One * zoom, 0f, _lookAt * (1f - zoom));
-            Hole.SetShaderParameter(Camera, new Vector3(_lookAt.X, _lookAt.Y, zoom));
         }
     }
 }

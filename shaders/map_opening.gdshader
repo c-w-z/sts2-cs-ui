@@ -12,8 +12,8 @@ uniform vec2 middle = vec2(960.0, 540.0);
 uniform float reach = 0.0;
 // How pink the map is, from 0 to 1.
 uniform float veil = 0.0;
-// Where the camera looks at, and how close it is. The hole is a part of the table, so it gets closer too.
-uniform vec3 camera = vec3(0.0, 0.0, 1.0);
+// How close the map behind the hole is.
+uniform float zoom = 1.0;
 
 const float SLIMNESS = 0.8;
 const vec3 WHITE = vec3(0.97, 0.98, 1.0);
@@ -22,7 +22,7 @@ const vec3 PINK = vec3(0.86, 0.6, 0.85);
 const vec3 VIOLET = vec3(0.6, 0.5, 0.78);
 
 void fragment() {
-	vec2 spot = camera.xy + (SCREEN_UV * view - camera.xy) / camera.z;
+	vec2 spot = SCREEN_UV * view;
 	vec2 from = (spot - middle) / vec2(SLIMNESS, 1.0);
 	float far = length(from);
 	vec2 way = from / max(far, 0.001);
@@ -31,10 +31,12 @@ void fragment() {
 	float sway = soft_noise(spot * 0.008 + 40.0) - 0.5;
 	vec2 drifting = from - way * reach * 0.25;
 	float smoke = 0.55 * (soft_noise(drifting * 0.022 + 90.0) - 0.5) + 0.45 * (dabbed(drifting * 0.07 + 20.0) - 0.5);
-	float wide = min(reach * 0.45, 150.0);
+	float wide = clamp(reach * 0.45, 1.0, 150.0);
 	float inward = reach - far + wide * 0.4 * sway;
 
-	vec4 map = textureLod(screen, SCREEN_UV, 0.0);
+	vec4 map = textureLod(screen, (middle + (spot - middle) / zoom) / view, 0.0);
+	// The sheet itself keeps its size, so nothing gets over the far edge of the table.
+	float sheet = min(map.a, textureLod(screen, SCREEN_UV, 0.0).a);
 	vec3 paint = map.rgb / max(map.a, 0.001);
 	// The map shines through the pink a little, and the pink stays longest next to the light.
 	float near = 1.0 - smoothstep(wide, wide * 3.5, inward);
@@ -47,5 +49,5 @@ void fragment() {
 
 	// Thin smoke outside, dense light inside. What is in the picture is already as transparent as the map.
 	float dense = smoothstep(0.0, wide * 0.7, inward + wide * 0.55 * smoke);
-	COLOR = vec4(paint, map.a * dense);
+	COLOR = vec4(paint, sheet * dense);
 }
