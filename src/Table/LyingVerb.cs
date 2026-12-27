@@ -27,6 +27,8 @@ internal sealed class LyingVerb
     private readonly StoneBlock _stone;
     private readonly List<(TextureRect Print, float Part)> _prints = new();
     private readonly List<(Control Label, float Gap)> _labels = new();
+    // The cloth in front of the disc, from the middle of its near edge. Unlike a control, this keeps a shear.
+    private readonly Node2D _cloth = new() { Name = "CsUiCloth" };
     // Where the origin of the parent is on the stage.
     private Vector2 _origin;
     private float _ring;
@@ -45,6 +47,8 @@ internal sealed class LyingVerb
         parent.MoveChild(_stone.Node, 0);
         parent.AddChild(Top);
         parent.MoveChild(Top, 1);
+        parent.AddChild(_cloth);
+        parent.MoveChild(_cloth, 2);
     }
 
     /// <summary>What is on the tile, around its middle. Unlike a control, this keeps a shear.</summary>
@@ -122,6 +126,30 @@ internal sealed class LyingVerb
         label.Resized += () => PutUnder(label, gap);
     }
 
+    /// <summary>
+    /// Prints a label on the cloth, under the middle of the near edge, also when its size changes. The gap and the size are
+    /// measured on the cloth, where everything looks lower than it is.
+    /// </summary>
+    public void PrintOnCloth(Label label, float gap)
+    {
+        if (label.GetParent() == null)
+        {
+            _cloth.AddChild(label);
+        }
+        else
+        {
+            label.Reparent(_cloth, keepGlobalTransform: false);
+        }
+        label.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.VerticalAlignment = VerticalAlignment.Center;
+        // Otherwise a long text would widen the label instead of getting smaller.
+        label.ClipText = true;
+        void Center() => label.Position = new Vector2(-label.Size.X / 2f, gap);
+        label.Resized += Center;
+        Center();
+    }
+
     /// <summary>Writes the name of the verb under it. Long names are printed smaller.</summary>
     public MegaLabel AddName(string text, Vector2 size, float gap, int largest, int smallest)
     {
@@ -159,6 +187,7 @@ internal sealed class LyingVerb
         Rect2 disc = _stone.Place(stage, radius, origin);
         _origin = origin ?? disc.Position;
         Top.Transform = TableView.LyingAt(stage).Translated(-_origin);
+        _cloth.Transform = TableView.LyingAt(_stone.Front).Translated(-_origin);
         foreach ((TextureRect print, float part) in _prints)
         {
             print.Size = Vector2.One * radius * StoneBlock.TilePart * part;

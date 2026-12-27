@@ -61,10 +61,11 @@ internal static class RestVerbs
 /// <summary>One option of the rest site as a stone block on the table. Its ring closes while the option is carried out.</summary>
 internal sealed class RestVerb
 {
-    private const float NameGap = 4f;
-    private const float NameHeight = 36f;
-    private const int LargestName = 26;
-    private const int SmallestName = 14;
+    // On the cloth, where everything looks lower than it is.
+    private const float NameGap = 6f;
+    private const float NameHeight = 48f;
+    private const int LargestName = 34;
+    private const int SmallestName = 18;
     private const float FaintLight = 0.3f;
 
     private static readonly Color SpentName = new("7f9a9c");
@@ -87,11 +88,9 @@ internal sealed class RestVerb
 
         _name = button.GetNode<MegaLabel>("%Label");
         Paper.PrintTitle(_name, Skin.LightTitle);
-        _name.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-        _name.VerticalAlignment = VerticalAlignment.Center;
         _name.MaxFontSize = LargestName;
         _name.MinFontSize = SmallestName;
-        _verb.Hang(_name, NameGap);
+        _verb.PrintOnCloth(_name, NameGap);
     }
 
     /// <summary>The middle of the top of the block on the screen.</summary>
@@ -122,7 +121,7 @@ internal sealed class RestVerb
         }
         Rect2 disc = _verb.Place(stage, radius);
         _button.Position = disc.Position - parent;
-        _button.Size = disc.Size + new Vector2(0f, NameGap + NameHeight);
+        _button.Size = disc.Size + new Vector2(0f, (NameGap + NameHeight) * TableView.FlatnessAt(stage.Y));
 
         if (_tile != radius * StoneBlock.TilePart)
         {

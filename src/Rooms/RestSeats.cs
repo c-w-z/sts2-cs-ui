@@ -107,8 +107,9 @@ internal sealed class RestSeat
     private const float TilePart = 0.83f;
     private static readonly Vector2 TileOffset = new(44f, 28f);
     private static readonly Vector2 OwnTileOffset = new(122f, 16f);
-    private static readonly Vector2 NameSize = new(220f, 26f);
-    private const float NameGap = 2f;
+    // On the cloth, where everything looks lower than it is.
+    private static readonly Vector2 NameSize = new(220f, 36f);
+    private const float NameGap = 4f;
 
     // A pointer that crosses the gap between two options does not make the tile flicker.
     private const float Patience = 0.5f;
@@ -159,17 +160,14 @@ internal sealed class RestSeat
             Label name = new()
             {
                 Text = PlatformUtil.GetPlayerName(RunManager.Instance.NetService.Platform, character.Player.NetId),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Size = NameSize,
             };
             name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
-            name.AddThemeFontSizeOverride("font_size", 18);
-            _things.AddChild(name);
+            name.AddThemeFontSizeOverride("font_size", 24);
+            _verb.PrintOnCloth(name, NameGap);
             Paper.PrintTitle(name, Skin.LightText);
-            _verb.Hang(name, NameGap);
         }
 
         // Vanilla shows green crosses on whoever is healed by another player.

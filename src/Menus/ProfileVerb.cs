@@ -45,19 +45,16 @@ internal static class ProfileVerb
         Paper.PrintTitle(____description, Skin.LightText);
         ____description.ApplyLocaleFontSubstitution(FontType.Regular, "font");
 
-        Rect2 disc = verb.Place(Place, Radius);
-        // The text is printed on the cloth in front of the disc. Unlike a control, this keeps a shear.
-        Vector2 front = new(TableView.Towards(Place.X, Place.Y, disc.End.Y), disc.End.Y);
-        Node2D cloth = new() { Name = "CsUiText", Transform = TableView.LyingAt(front).Translated(-disc.Position) };
-        __instance.AddChild(cloth);
         Print(____title, TextGap, TitleHeight, TitleSize);
         Print(____description, TextGap + TitleHeight, DescriptionHeight, DescriptionSize);
 
         // Vanilla shows either the description or the key of the controller.
-        float flatness = TableView.FlatnessAt(front.Y);
+        float flatness = TableView.FlatnessAt(Place.Y);
         hotkey.Reparent(__instance, keepGlobalTransform: false);
         hotkey.Size = hotkey.CustomMinimumSize;
-        hotkey.Position = front - disc.Position + new Vector2(-hotkey.Size.X / 2f, (TextGap + TitleHeight) * flatness);
+        verb.Hang(hotkey, (TextGap + TitleHeight) * flatness);
+
+        Rect2 disc = verb.Place(Place, Radius);
         __instance.SetAnchorsPreset(Control.LayoutPreset.Center);
         __instance.OffsetLeft = disc.Position.X;
         __instance.OffsetTop = disc.Position.Y;
@@ -66,14 +63,10 @@ internal static class ProfileVerb
 
         void Print(MegaLabel label, float top, float height, int largest)
         {
-            label.Reparent(cloth, keepGlobalTransform: false);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            // Otherwise a long text would widen the label instead of getting smaller.
-            label.ClipText = true;
+            verb.PrintOnCloth(label, top);
             label.MaxFontSize = largest;
             label.MinFontSize = SmallestText;
             label.AutoSizeEnabled = true;
-            label.Position = new Vector2(-TextWidth / 2f, top);
             label.Size = new Vector2(TextWidth, height);
             string text = label.Text;
             label.Text = "";

@@ -86,7 +86,7 @@
 - 只有一盏灯，在左上方。影子的方向、深浅和虚实在 `table_view.gdshaderinc` 里定，shader 只给出东西有多高。`StyleBoxFlat` 用 `Backdrop.CastShadow`，它要和前者一致。不要在别处写影子的数字
 - 印在纸上或地图上的东西是平的：没有投影、立体边和高光，墨色用深蓝 `#18264a`
 - 上下几排东西对齐到同一列，倾斜度也相同，错开会显得杂乱
-- 平放物品的标签对准它最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。verb 用 `LyingVerb.Hang`，底座用 `StoneBlock.Front`，其他用 `TableView.Towards`
+- 平放物品的标签对准它最靠近玩家的那条边的正中，不是物品中心的正下方，否则越靠屏幕两侧看起来越歪。verb 的字用 `LyingVerb.PrintOnCloth` 印在桌布上，牌子和按键图标用 `LyingVerb.Hang`，底座用 `StoneBlock.Front`，其他用 `TableView.Towards`
 - 一局之内的前后顺序只由 `Layers` 决定，不要自己写 `ZIndex` 数字。同一页里的遮挡用节点顺序或 `ShowBehindParent`
 - Godot 按节点顺序找鼠标下面的东西，不看 `ZIndex`。盖住桌子的页面要让后面的东西不接收鼠标
 - 正对玩家的页面不垫桌子，背景和内容在同一个平面，一起移动
