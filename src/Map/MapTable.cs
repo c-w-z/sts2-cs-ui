@@ -38,7 +38,19 @@ internal static class MapTable
     // Wider than any screen.
     private const float Reach = 10000f;
 
-    private static readonly Dictionary<NMapPoint, (Vector2 Position, Vector2 Scale)> Flat = new();
+    private static readonly Dictionary<NMapPoint, Place> Flat = new();
+
+    private sealed class Place
+    {
+        /// <summary>Where vanilla has it on the flat map.</summary>
+        public required Vector2 Position { get; init; }
+
+        /// <summary>What vanilla scales it by, also while it pulses.</summary>
+        public required Vector2 Scale { get; set; }
+
+        /// <summary>What the view of the table scales it by.</summary>
+        public Vector2 Lying { get; set; } = Vector2.One;
+    }
 
     private static Vector2 _laidAt;
     private static Vector2 _laidView;
@@ -81,7 +93,7 @@ internal static class MapTable
         foreach (NMapPoint point in ____mapPointDictionary.Values)
         {
             // Like the paths, the vanilla points are anchored to the center of the map.
-            Flat[point] = (new Vector2(point.OffsetLeft, point.OffsetTop), point.Scale);
+            Flat[point] = new Place { Position = new Vector2(point.OffsetLeft, point.OffsetTop), Scale = point.Scale };
         }
         _laidView = Vector2.Zero;
     }
@@ -110,18 +122,41 @@ internal static class MapTable
 
     private static void Lay(NMapPoint point)
     {
-        (Vector2 position, Vector2 scale) = Flat[point];
+        Place place = Flat[point];
         Vector2 origin = point.GetParent<Control>().GlobalPosition;
-        Vector2 flat = origin + _laidView / 2f + position + point.PivotOffset;
+        Vector2 flat = origin + _laidView / 2f + place.Position + point.PivotOffset;
         float depth = DepthOf(flat.Y, _laidView);
         // As if the sheet did not bend. The shaders of the emblems move what is on the bend.
         Vector2 middle = ToScreen(flat.X, depth, 0f, _laidView);
         float size = Unit * TableView.Focal / depth * (point is NNormalMapPoint ? PlaceScale : 1f);
         point.Position = middle - origin - point.PivotOffset;
-        point.Scale = scale * TableView.Lying(size, middle.Y - _laidView.Y / 2f);
+        place.Lying = TableView.Lying(size, middle.Y - _laidView.Y / 2f);
+        point.Scale = place.Scale * place.Lying;
 
         // What hangs behind the edge can neither be seen nor chosen.
         point.Visible = middle.Y + point.Size.Y / 2f * point.Scale.Y > TopRow + _laidView.Y / 2f;
+    }
+
+    /// <summary>Other places pulse inside, but this one scales itself every frame, and reads its scale back.</summary>
+    [HarmonyPatch(typeof(NAncientMapPoint), nameof(NAncientMapPoint._Process))]
+    private static class AncientPulse
+    {
+        private static void Prefix(NAncientMapPoint __instance, out Place? __state)
+        {
+            if (Flat.TryGetValue(__instance, out __state))
+            {
+                __instance.Scale = __state.Scale;
+            }
+        }
+
+        private static void Postfix(NAncientMapPoint __instance, Place? __state)
+        {
+            if (__state != null)
+            {
+                __state.Scale = __instance.Scale;
+                __instance.Scale = __state.Scale * __state.Lying;
+            }
+        }
     }
 
     /// <summary>Cuts the places off where the sheet bends out of sight.</summary>
@@ -186,9 +221,9 @@ internal static class MapTable
 
         private static void Prefix()
         {
-            foreach ((NMapPoint point, (Vector2 position, _)) in Flat)
+            foreach ((NMapPoint point, Place place) in Flat)
             {
-                point.Position = point.GetViewportRect().Size / 2f + position;
+                point.Position = point.GetViewportRect().Size / 2f + place.Position;
             }
         }
 
