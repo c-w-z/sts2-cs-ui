@@ -317,6 +317,18 @@ internal static class EventPage
         NEventRoom.Instance?.EmbeddedCombatRoom is not { } room || !TablePatch.HasFarSide(room)
         || !LocalContext.IsMe(__instance.Entity);
 
+    /// <summary>The Architect only talks, so there is no story to print. Runs whenever the story changes.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch("AnimateIn")]
+    private static void AfterAnimateIn(NEventLayout __instance)
+    {
+        if (__instance is NCombatEventLayout)
+        {
+            RichTextLabel text = __instance.GetNode<RichTextLabel>("%EventDescription");
+            text.GetNode<CanvasItem>(Paper.NodeName).Visible = !string.IsNullOrWhiteSpace(text.GetParsedText());
+        }
+    }
+
     /// <summary>Before a fight, the story is a slip of paper over the enemies.</summary>
     private static void PrintOverFight(NEventLayout layout)
     {
