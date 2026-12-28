@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
@@ -18,21 +19,29 @@ internal static class TreasureRelics
 {
     private static readonly ConditionalWeakTable<NTreasureRoomRelicHolder, TreasureRelic> Relics = new();
 
+    /// <summary>The relics of the last chest that was opened.</summary>
+    public static List<TreasureRelic> InUse { get; } = new();
+
     public static TreasureRelic? Of(NTreasureRoomRelicHolder holder) =>
         Relics.TryGetValue(holder, out TreasureRelic? relic) ? relic : null;
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTreasureRoomRelicHolder), nameof(NTreasureRoomRelicHolder.Initialize))]
     private static void AfterInitialize(NTreasureRoomRelicHolder __instance, RelicModel relic) =>
-        Relics.AddOrUpdate(__instance, new TreasureRelic(__instance, relic));
+        Relics.AddOrUpdate(__instance, new TreasureRelic(__instance, relic, Of(__instance)?.VanillaMiddle));
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTreasureRoomRelicCollection), nameof(NTreasureRoomRelicCollection.AnimIn))]
     private static void AfterAnimIn(NTreasureRoomRelicCollection __instance)
     {
+        InUse.Clear();
         foreach (NTreasureRoomRelicHolder holder in __instance.HoldersInUse)
         {
-            Of(holder)?.Rise();
+            if (Of(holder) is { } relic)
+            {
+                InUse.Add(relic);
+                relic.Rise();
+            }
         }
     }
 
@@ -77,8 +86,8 @@ internal static class TreasureRelics
 }
 
 /// <summary>
-/// One relic. The holder covers the place where the card lies, so that a card that is picked up does not get in the way
-/// of its neighbors, and only the relic in it moves.
+/// One relic. The holder covers as much as the card does while it is held, so that a finger on the card always holds it,
+/// and there is no gap to the neighbors. Only the relic in it moves.
 /// </summary>
 internal sealed class TreasureRelic
 {
@@ -115,8 +124,20 @@ internal sealed class TreasureRelic
     private bool _isHeld;
     private bool _isTaken;
 
-    public TreasureRelic(NTreasureRoomRelicHolder holder, RelicModel relic)
+    /// <summary>Where vanilla has the middle of the relic, in stage pixels.</summary>
+    public Vector2 VanillaMiddle { get; }
+
+    /// <summary>Where the middle of the relic is on the table, in stage pixels.</summary>
+    public Vector2 Middle => _place;
+
+    /// <summary>The size of what the pointer finds around the middle.</summary>
+    public Vector2 Touch { get; }
+
+    /// <summary>The holder keeps its new place when it gets another relic, so its first one has to be known then.</summary>
+    public TreasureRelic(NTreasureRoomRelicHolder holder, RelicModel relic, Vector2? vanillaMiddle)
     {
+        VanillaMiddle = vanillaMiddle
+            ?? new Vector2(holder.OffsetLeft + holder.OffsetRight, holder.OffsetTop + holder.OffsetBottom) / 2f;
         _holder = holder;
         _home = holder.GetParent();
         int count = _home.GetChildCount();
@@ -128,6 +149,9 @@ internal sealed class TreasureRelic
         float first = count <= LongestRow ? Row : FarRow;
         _place = new Vector2(TableView.Towards((index % columns - (inRow - 1) / 2f) * Pitch, first, row), row);
         _scale = TableView.Towards(count == 1 ? OnlyScale : Scale, first, row);
+        Touch = new Vector2(
+            Mathf.Min(Pitch, SmallCard.Size.X * HeldScale),
+            count <= LongestRow ? SmallCard.Size.Y * HeldScale : NearRow - FarRow);
 
         NRelic node = holder.Relic;
         node.Icon.Visible = false;
@@ -167,15 +191,15 @@ internal sealed class TreasureRelic
         }
         Vector2 stage = _place + new Vector2(TableView.PanAt(_place.Y), 0f);
         Vector2 size = SmallCard.Size * TableView.Lying(_scale, stage.Y);
-        _holder.Size = size;
-        _holder.PivotOffset = size / 2f;
+        _holder.Size = Touch;
+        _holder.PivotOffset = Touch / 2f;
         Vector2 middle = _holder.GetViewportRect().Size / 2f;
-        _holder.Position = _holder.GetParent<CanvasItem>().GetGlobalTransform().AffineInverse() * (stage + middle) - size / 2f;
+        _holder.Position = _holder.GetParent<CanvasItem>().GetGlobalTransform().AffineInverse() * (stage + middle) - Touch / 2f;
         bool isHeld = _isHeld && RoomTable.IsShown;
         // Votes of other players hang below the card.
-        float below = VotesTop + (isHeld ? (SmallCard.Size.Y * HeldScale - size.Y) / 2f : 0f);
+        float below = VotesTop + ((isHeld ? SmallCard.Size.Y * HeldScale : size.Y) - Touch.Y) / 2f;
         Control votes = _holder.VoteContainer;
-        votes.OffsetLeft = -size.X;
+        votes.OffsetLeft = -(Touch.X + size.X) / 2f;
         votes.OffsetTop = below;
         votes.OffsetBottom = below + VotesHeight;
 
