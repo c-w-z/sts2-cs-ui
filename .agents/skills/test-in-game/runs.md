@@ -30,10 +30,10 @@
 | `Events` | `only=<class,…>`, `pages=1` the next page, `lang=deu`, `relics=25`, `view=1680x1260`, `more=1` losing health, deck, map and a fight from an event |
 | `AncientsOnTable` | `room=Unassigned`, `part=ancients`, `sphere`, `hands` or `pad`, `only=<class>`, `relics=25`, `slots=4`, `view=1680x1260` |
 | `FakeMerchant` | `room=Event event=FakeMerchant`, `part=shop`, `foul`, `pad`, `after` or `words`, `view=1680x1260` |
-| `MapTopBar` | `room=Unassigned`: places, legend and drawing on the map, `part=open` how the map opens and closes, `part=ancient` the same from an Ancient, and the map and deck on the table |
+| `MapTopBar` | `room=Unassigned`: places, legend and drawing on the map, `part=open` how the map opens and closes, `part=front` what is in front of the base of the player, `part=ancient` the same as `part=open` from an Ancient, and the map and deck on the table |
 | `RewardsCards` | `only=rewards`, `grids`, `views`, `table`, `others`: rewards, choosing, upgrading and looking at cards |
 | `Rooms` | `room=Shop`: buying, removing a card, throwing a potion |
-| `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest |
+| `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest. `room=Unassigned players=2 relics=0`: the own character next to the list of players |
 | `SmallMarks` | `room=Unassigned`: small icons, for example the types of cards and Blitz |
 | `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card, `part=windows` the options for windows. `enc=KaiserCrabBoss part=front` and `room=Unassigned part=front`: buttons in front of the table take the pointer from the things on it, `old=1` without that code |
 

@@ -19,14 +19,17 @@ internal static class Layers
     /// <summary>The windows of verbs, with the cards and the energy in them.</summary>
     public const int Windows = -9;
 
-    /// <summary>The effects of a fight, with numbers and the names of powers.</summary>
+    /// <summary>The effects of a fight, with numbers and the names of powers, and hands that reach over the table.</summary>
     public const int Effects = -8;
 
     /// <summary>The hand, the map, and all screens and windows of the game.</summary>
     public const int Screens = 0;
 
+    /// <summary>The buttons of the map, in front of what lies on the table then: <see cref="MapFront"/>.</summary>
+    public const int Controls = 1;
+
     /// <summary>Cards on their way into a pile.</summary>
-    public const int Falling = 1;
+    public const int Falling = Controls;
 
     /// <summary>What the player holds up.</summary>
     public const int Held = 2;

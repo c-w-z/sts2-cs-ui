@@ -44,7 +44,11 @@ internal static class TreasureTable
         empty.OffsetBottom = EmptyRow + height / 2f;
         empty.GetNode<Node2D>("%SmokePuffVfx").Position = new Vector2(empty.Size.X, height) / 2f + TreasureVerb.Place - new Vector2(0f, EmptyRow);
         PrintOnDark(room.GetNode<Label>("%FightLabel"));
-        room.GetNode<ColorRect>("%FightBackstop").Color = Night with { A = 0.8f };
+        ColorRect dark = room.GetNode<ColorRect>("%FightBackstop");
+        dark.Color = Night with { A = 0.8f };
+        // The players reach over the table, and it gets dark when they fight for a relic.
+        Layers.Put(dark, Layers.Effects);
+        Layers.Put(room.GetNode<CanvasItem>("%HandsContainer"), Layers.Effects);
     }
 
     private static void PrintOnDark(Label label)

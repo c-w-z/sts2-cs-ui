@@ -40,13 +40,12 @@ internal static class FarSide
     // Only the first row goes along the whole edge during fights.
     private const float RightOfNearRows = 60f;
 
-    // The last cards end above the player's character. The list of the players needs room below them.
+    // The last cards end above the player's character. The list of the players needs room between them.
     private const float Limit = -10f;
     private const float HighestLimit = -160f;
     private const float HeadGap = 12f;
     private const float LimitInFight = -195f;
     private const float NearMargin = 6f;
-    private const float ListEnd = 190f;
     private const float ListPitch = 70f;
 
     private const int MostPotionsInRow = 9;
@@ -138,6 +137,7 @@ internal static class FarSide
         LookingUp.Update(ui, delta);
         CardSpread.Update();
         EventPage.Update();
+        MapFront.Update(ui);
         object? screen = ActiveScreenContext.Instance.GetCurrentScreen();
         Layers.Lying = ui.MapScreen.Visible || RelicCards.Pile is { IsShading: true } ? Layers.Screens : Layers.Table;
         if (IsOnTable && screen is (NInspectRelicScreen or NInspectCardScreen))
@@ -384,7 +384,7 @@ internal static class FarSide
     }
 
     private static float LimitFor(Crowd crowd) => Mathf.Max(
-        HighestLimit, Mathf.Min(Limit, Mathf.Min(crowd.Head - HeadGap, ListEnd - ListPitch * crowd.Players)));
+        HighestLimit, Mathf.Min(Limit, crowd.Head - HeadGap - ListPitch * crowd.Players));
 
     /// <summary>
     /// Lays the gold and the potions. Potions only cover each other when they do not fit into all of their rows. Returns
