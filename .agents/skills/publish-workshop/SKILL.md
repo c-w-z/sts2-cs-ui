@@ -28,7 +28,7 @@ The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the
    - It says that the mod is unofficial.
    - It credits everything in `art/` and `fonts/`, and tells how it was adapted.
    - What it says about cards, other mods and known limits is still true.
-5. Write the `changeNote` in `workshop.json`. Start it with the version.
+5. Write the `changeNote` in `workshop.json`. Start it with the version. Collect it from the `feat` and `fix` commits between the tag of the last public version and `HEAD`, and write only what is different for players since that version.
 6. Show the user the pictures, the description, the change note and the `visibility`, and tell whether this makes a new item or updates one. Wait for a clear yes.
 7. Upload with the [uploader of Mega Crit](https://github.com/megacrit/sts2-mod-uploader). It updates the item in `mod_id.txt`, and makes a new one if that file is missing. Commit that file.
 8. Tag the commit that `content/` was built from with `v<version>`. Then set `version` to the next `-dev` and commit it: `0.9.1-dev` after `0.9.0`, `0.9.0-dev` after `0.9.0-beta.1`. Ask before you push the tag.
