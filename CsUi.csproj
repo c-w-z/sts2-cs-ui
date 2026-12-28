@@ -23,7 +23,7 @@
   <ItemGroup>
     <EmbeddedResource Include="shaders\*.gdshader;shaders\*.gdshaderinc" LogicalName="%(Filename)" />
     <EmbeddedResource Include="art\card_colors.txt" LogicalName="card_colors" />
-    <EmbeddedResource Include="art\*.png" LogicalName="art/%(Filename)" />
+    <EmbeddedResource Include="art\*.png;art\*.jpg" LogicalName="art/%(Filename)" />
     <EmbeddedResource Include="art\verbs\*.png" LogicalName="art/verbs/%(Filename)" />
     <EmbeddedResource Include="fonts\*.ttf" LogicalName="fonts/%(Filename)" />
   </ItemGroup>

@@ -73,7 +73,14 @@ internal static class LicensedArt
         byte[] bytes = new byte[stream.Length];
         stream.ReadExactly(bytes);
         using Image image = new();
-        image.LoadPngFromBuffer(bytes);
+        if (bytes[0] == 0xff)
+        {
+            image.LoadJpgFromBuffer(bytes);
+        }
+        else
+        {
+            image.LoadPngFromBuffer(bytes);
+        }
         image.GenerateMipmaps();
         return ImageTexture.CreateFromImage(image);
     }

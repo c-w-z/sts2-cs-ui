@@ -9,7 +9,7 @@ The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the
 
 1. Commit everything. Then run `uv run regress.py --compat` in `kit/`. Its exit code must be 0 (`test-in-game` skill).
 2. Fill `content/` with `dotnet build -c Release -t:Install -p:ModOutput=<path of content>`. It must have the DLL, `CsUi.json` and the licence of the font, and nothing else.
-3. Compare `previews/` and `image.png` with the current look. Shoot what is out of date again with the run `Covers`, and put the pictures together with `kit/previews.py`. It writes them into `draft/`. Git does not keep the pictures, so replace the old ones only after the user agreed. Every picture must be smaller than 1 MB, and the cover must show the Sixth History logo.
+3. Compare `previews/` and `image.png` with the current look. Shoot what is out of date again with the run `Covers`, and put the pictures together with `kit/previews.py`. It writes them into `draft/`. Git does not keep the pictures, so replace the old ones only after the user agreed. Every picture must be smaller than 1 MB, and the cover must show the Sixth History logo. The mods page of the game shows the same cover: `previews.py` also makes `draft/cover.jpg`, which goes to `art/`.
 4. Check `description.txt` against `README.md`, in both languages:
    - It says that the mod is unofficial.
    - It credits everything in `art/` and `fonts/`, and tells how it was adapted.

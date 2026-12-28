@@ -1,6 +1,7 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization.Fonts;
+using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
 
 namespace CsUi;
@@ -25,6 +26,7 @@ internal static class ModdingWindow
     private const float TextBelowTitle = 118f;
 
     private static readonly StyleBoxFlat Row = MakeRow();
+    private static Texture2D? cover;
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NModdingScreen), nameof(NModdingScreen._Ready))]
@@ -99,11 +101,17 @@ internal static class ModdingWindow
         }
     }
 
-    // Most mods have no image, which would leave a hole in the middle of the sheet.
+    // Most mods have no image, which would leave a hole in the middle of the sheet. Vanilla looks for images only in the
+    // PCK of a mod, and this mod has none.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NModInfoContainer), nameof(NModInfoContainer.Fill))]
-    private static void AfterFill(TextureRect ____image, Control ____description)
+    private static void AfterFill(Mod mod, TextureRect ____image, Control ____description)
     {
+        if (mod.manifest?.id == "CsUi")
+        {
+            ____image.Texture = cover ??= LicensedArt.Load("cover");
+        }
+
         ____image.Visible = ____image.Texture != null;
         ____description.OffsetTop = ____image.Visible ? TextBelowImage : TextBelowTitle;
     }
