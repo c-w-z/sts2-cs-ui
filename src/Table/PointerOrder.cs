@@ -5,13 +5,15 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 
 namespace CsUi;
 
 /// <summary>
 /// Lets the pointer find what the player sees in front. Godot looks for it by the order of the tree and ignores
 /// <see cref="Layers"/>, and in the tree the deck, the map and the small cards come after the rooms and most screens. So
-/// they give way wherever a pill of paper is, or a button of a screen that stands in front of the table.
+/// they give way wherever a pill of paper is, a button of a screen that stands in front of the table, or something that
+/// another mod added to the interface.
 /// </summary>
 [HarmonyPatch]
 internal static class PointerOrder
@@ -63,7 +65,41 @@ internal static class PointerOrder
                 return true;
             }
         }
-        return page == null && HasButtonAt(ui.Overlays, at);
+        return (page == null && HasButtonAt(ui.Overlays, at)) || (page is null or NMapScreen && HasPartOfModAt(ui, at));
+    }
+
+    private static bool HasPartOfModAt(NGlobalUi ui, Vector2 at)
+    {
+        for (int i = ui.GetChildCount() - 1; i >= 0; i--)
+        {
+            Node child = ui.GetChild(i);
+            if (MapFront.IsOfMod(child) && TakesPointer(child, at))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool TakesPointer(Node node, Vector2 at)
+    {
+        if (node is CanvasItem { Visible: false })
+        {
+            return false;
+        }
+        if (node is Control { MouseFilter: Control.MouseFilterEnum.Stop } part
+            && new Rect2(Vector2.Zero, part.Size).HasPoint(part.GetGlobalTransform().AffineInverse() * at))
+        {
+            return true;
+        }
+        for (int i = node.GetChildCount() - 1; i >= 0; i--)
+        {
+            if (TakesPointer(node.GetChild(i), at))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static bool IsOnPill(TextureRect pill, Vector2 at)

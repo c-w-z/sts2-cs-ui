@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -8,7 +9,8 @@ namespace CsUi;
 
 /// <summary>
 /// Only the table, the sheet and the legend of the map screen are below the things on the table. Its buttons, and whatever
-/// else the game or other mods add to the screen, stand in front of them.
+/// else the game or other mods add to the screen, stand in front of them. So does what other mods add next to it, like
+/// lists of the players.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
 internal static class MapFront
@@ -29,7 +31,19 @@ internal static class MapFront
                 Raise(child);
             }
         };
+        __instance.GetParent().ChildEnteredTree += child =>
+        {
+            if (_isInFront && IsOfMod(child))
+            {
+                Raise(child);
+            }
+        };
     }
+
+    /// <summary>Whether another mod added this to the interface of a run. Vanilla only adds effects of its own classes.</summary>
+    public static bool IsOfMod(Node child) =>
+        child.Owner == null && child.GetType().Assembly != typeof(NGlobalUi).Assembly
+        && !child.Name.ToString().StartsWith("CsUi", StringComparison.Ordinal);
 
     /// <summary>Runs every frame of a run. Windows, the deck and relics that are spread out still cover the buttons.</summary>
     public static void Update(NGlobalUi ui)
@@ -44,14 +58,26 @@ internal static class MapFront
         _isInFront = isInFront;
         foreach (Node child in map.GetChildren())
         {
-            if (isInFront)
+            Move(child);
+        }
+        foreach (Node child in ui.GetChildren())
+        {
+            if (IsOfMod(child))
             {
-                Raise(child);
+                Move(child);
             }
-            else if (child is CanvasItem { ZAsRelative: false, ZIndex: Layers.Controls } part)
-            {
-                Layers.Return(part);
-            }
+        }
+    }
+
+    private static void Move(Node child)
+    {
+        if (_isInFront)
+        {
+            Raise(child);
+        }
+        else if (child is CanvasItem { ZAsRelative: false, ZIndex: Layers.Controls } part)
+        {
+            Layers.Return(part);
         }
     }
 
