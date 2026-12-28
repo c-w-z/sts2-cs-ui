@@ -19,8 +19,8 @@ internal static class RestTable
     // Stage pixels from the middle of the screen. A few options lie in one row, more of them in two.
     private const int LongestRow = 4;
     private const float OneRow = 2f;
-    private const float FarRow = -142f;
-    private const float NearRow = 76f;
+    private const float FarRow = -100f;
+    private const float NearRow = 104f;
     private const float LargeRadius = 132f;
     private const float LargePitch = 306f;
     private const float SmallRadius = 90f;
@@ -110,6 +110,10 @@ internal static class RestTable
             if (layout.Pan != TableView.Pan)
             {
                 Lay(layout);
+            }
+            foreach (RestSeat seat in layout.Seats)
+            {
+                seat.Update();
             }
         }
         tree.ProcessFrame += Update;

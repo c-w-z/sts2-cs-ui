@@ -40,7 +40,7 @@
 | 小卡 | `SmallCard`；立着的用 `SmallCard.MakeUpright`；商品用 `WareCard`；桌上的空位是小卡的 `PrintEmpty()` |
 | 几排小卡 | `CardRows` |
 | 卡牌 | 原版的 `NCard`，`CardPatches` 会自动处理。样式是玩家的选项，不要假设是纸面 |
-| Verb 方块 | 平放用 `LyingVerb`，正对玩家用 `VerbFront`，角色底座用 `StoneBlock` |
+| Verb 方块 | 平放用 `LyingVerb`，正对玩家用 `VerbFront`，战斗里的底座用 `StoneBlock`，战斗以外每个玩家的底座都用 `PlayerBlock` |
 | 窗口 | `VerbWindow`；列表后面的用 `SettingsWindow.MakeWindow`；简单的面板用 `Backdrop.MakePanel` |
 | 勾选框、滑块、滚动条、翻页器、下拉框 | 原版的，`PaperWidgets` 会自动处理 |
 | 线稿图案 | `LicensedArt`；里面没有的 verb 用 `VerbArt`，由 `sts2-modding/glyphs/draw_verbs.py` 按同样的笔触画成 |

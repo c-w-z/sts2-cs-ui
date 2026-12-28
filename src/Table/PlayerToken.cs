@@ -26,28 +26,24 @@ internal sealed class PlayerToken
     // The illustration of an event begins at the same place on the stage even on a narrow screen.
     public static Vector2 AtWidth(float width) => Top with { X = Mathf.Max(Top.X, (EventPage.Left - width / 2f) / 2f) };
 
+    /// <summary>How large the block of another player looks at a stage row, compared to the own one.</summary>
+    public static float ScaleAt(float row) => TableView.Towards(1f, Top.Y, row);
+
     // The same on the strip in front of a painting, from the left side of the screen, and how much smaller it is there.
     private static readonly Vector2 TopInStrip = new(106f, -471f);
     private const float ScaleInStrip = 0.78f;
     private const float LargestInStrip = 84f;
 
-    private const float PortraitPart = 1.322f;
     private const float AboveHead = 46f;
     // Where health comes from when the player pressed nothing.
     private const float Aside = 170f;
-    private static readonly Vector2 PlateSize = new(112f, 33f);
-    private const float PlateGap = -15f;
 
     private readonly NTopBar _bar;
     private readonly Font _font;
     private readonly Control _holder;
-    private readonly LyingVerb _verb;
-    private readonly Label _number;
     private readonly List<FlyingCard> _healing = new();
     private Player? _player;
-    private StandingFigure? _figure;
-    private Tween? _light;
-    private float _radius;
+    private PlayerBlock? _block;
     private Vector2 _view;
     private float _pan;
     private float _drop;
@@ -55,7 +51,6 @@ internal sealed class PlayerToken
     private Vector2 _top = Top;
     private float _scale = 1f;
     private int _health;
-    private Vector2 _shown = new(-1f, 0f);
 
     public PlayerToken(NGlobalUi ui)
     {
@@ -63,20 +58,6 @@ internal sealed class PlayerToken
         _font = _bar.GetNode<Label>("%HpLabel").GetThemeFont("font");
         _holder = new Control { Name = "CsUiPlayer", Visible = false };
         ui.RelicInventory.AddSibling(_holder);
-        _verb = new LyingVerb(_holder, "CsUiToken", MainColor.Neutral) { RingColor = HealthBarPatches.Coral };
-        _number = new Label
-        {
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _number.AddThemeFontOverride("font", _font);
-        Paper.PrintTitle(_number, Aspects.NumberColor);
-        _number.AddThemeFontSizeOverride("font_size", 22);
-        _number.AddThemeStyleboxOverride("normal", Skin.Plate);
-        _number.Size = PlateSize;
-        _holder.AddChild(_number);
-        _verb.Hang(_number, PlateGap);
         _holder.MouseEntered += () =>
         {
             HoverTip tip = new(
@@ -101,16 +82,16 @@ internal sealed class PlayerToken
                 // What happened in the meantime is not brought by small cards.
                 _health = _player?.Creature.CurrentHp ?? 0;
                 Clear();
-                _figure?.Play("Idle");
+                _block?.Play("Idle");
             }
         }
     }
 
     /// <summary>The middle of the plate with the health on the screen, while it is there.</summary>
-    public Vector2? Plate => _holder.IsVisibleInTree() ? _holder.Position + _number.Position + _number.Size / 2f : null;
+    public Vector2? Plate => _block != null && _holder.IsVisibleInTree() ? _holder.Position + _block.Plate : null;
 
     /// <summary>The row above the head of the character where there is no painting, in stage pixels.</summary>
-    public float Head => Top.Y - (_figure?.Height ?? 0f);
+    public float Head => Top.Y - (_block?.Height ?? 0f);
 
     private void Clear()
     {
@@ -119,23 +100,6 @@ internal sealed class PlayerToken
             card.Remove();
         }
         _healing.Clear();
-    }
-
-    private void MakeFigure(Player player)
-    {
-        _player = player;
-        _health = player.Creature.CurrentHp;
-        _figure = StandingFigure.On(_verb, _holder, player);
-        if (_figure != null)
-        {
-            _radius = _figure.Radius;
-            // The plate is in front of it.
-            _number.MoveToFront();
-            return;
-        }
-        _verb.Color = Skin.Flat(player.Character.NameColor);
-        _verb.Print(player.Character.IconTexture, PortraitPart);
-        _radius = CreatureBases.RadiusFor(0f);
     }
 
     public void Update(float delta)
@@ -147,7 +111,9 @@ internal sealed class PlayerToken
         Layers.Put(_holder, Layers.Lying);
         if (_player == null)
         {
-            MakeFigure(LocalContext.GetMe(RunManager.Instance.DebugOnlyGetState()!)!);
+            _player = LocalContext.GetMe(RunManager.Instance.DebugOnlyGetState()!)!;
+            _health = _player.Creature.CurrentHp;
+            PlayerBlock.Own = _block = new PlayerBlock(_holder, _player, _font);
         }
         Vector2 view = _holder.GetViewportRect().Size;
         if (view != _view || _pan != TableView.Pan || _drop != TableView.Drop)
@@ -167,10 +133,10 @@ internal sealed class PlayerToken
         }
         else if (health < _health && health > 0)
         {
-            _figure?.Play("Hit");
+            _block?.Play("Hit");
         }
         _health = health;
-        Show(health - Heal(delta));
+        _block!.ShowHealth(health - Heal(delta));
     }
 
     /// <summary>
@@ -190,26 +156,9 @@ internal sealed class PlayerToken
             }
             _healing[i].Remove();
             _healing.RemoveAt(i);
-            _light?.Kill();
-            Callable glow = Callable.From<float>(light => _verb.Light = light);
-            _light = _holder.CreateTween();
-            _light.TweenMethod(glow, _verb.Light, 1f, 0.08);
-            _light.TweenMethod(glow, 1f, 0f, 0.5);
+            _block!.Flash();
         }
         return coming;
-    }
-
-    private void Show(int health)
-    {
-        Vector2 shown = new(health, _player!.Creature.MaxHp);
-        if (shown == _shown)
-        {
-            return;
-        }
-        _shown = shown;
-        _verb.Ring = health / Mathf.Max(shown.Y, 1f);
-        _number.Text = $"{health}/{_player.Creature.MaxHp}";
-        _number.Size = LyingVerb.PlateFor(_number, PlateSize);
     }
 
     private void Place()
@@ -217,14 +166,13 @@ internal sealed class PlayerToken
         float up = LookingUp.Part;
         Vector2 place = AtWidth(_view.X);
         _top = place.Lerp(TopInStrip - new Vector2(_view.X / 2f, 0f), up);
-        float smaller = Mathf.Min(ScaleInStrip, LargestInStrip / _radius);
+        float smaller = Mathf.Min(ScaleInStrip, LargestInStrip / _block!.Radius);
         float room = _view.X / 2f + place.X - 12f;
-        _scale = Mathf.Lerp(Mathf.Min(1f, room / _radius), smaller, up);
+        _scale = Mathf.Lerp(Mathf.Min(1f, room / _block.Radius), smaller, up);
         Vector2 top = _top + new Vector2(TableView.PanAt(_top.Y), 0f);
         // The area is as large as the disc, so that the map can be dragged right above it.
-        Rect2 disc = _verb.Place(top, _radius * _scale);
+        Rect2 disc = _block.Place(top, _scale);
         _holder.Position = _view / 2f + disc.Position + new Vector2(0f, _drop);
         _holder.Size = disc.Size;
-        _figure?.Place(top - disc.Position, _scale);
     }
 }

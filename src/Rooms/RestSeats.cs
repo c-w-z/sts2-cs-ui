@@ -4,10 +4,13 @@ using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Platform;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -20,8 +23,10 @@ namespace CsUi;
 [HarmonyPatch(typeof(NRestSiteCharacter))]
 internal static class RestSeats
 {
-    private const float Row = -290f;
+    private const float Row = -260f;
     private const float Pitch = 250f;
+    // From the first to the last one, between the cards and the map. Mods let more than four players play.
+    private const float Widest = 760f;
 
     private static readonly ConditionalWeakTable<NRestSiteCharacter, RestSeat> Seats = new();
 
@@ -41,12 +46,13 @@ internal static class RestSeats
     {
         List<RestSeat> seats = new();
         int others = room.Characters.Count(character => !LocalContext.IsMe(character.Player));
+        float pitch = Mathf.Min(Pitch, Widest / Mathf.Max(others - 1, 1));
         int index = 0;
         foreach (NRestSiteCharacter character in room.Characters)
         {
             Vector2? place = LocalContext.IsMe(character.Player)
                 ? null
-                : new Vector2((index++ - (others - 1) / 2f) * Pitch, Row);
+                : new Vector2((index++ - (others - 1) / 2f) * pitch, Row);
             RestSeat seat = new(character, place);
             seats.Add(seat);
             Seats.Add(character, seat);
@@ -95,109 +101,110 @@ internal static class RestSeats
 }
 
 /// <summary>
-/// The block of one player, with the character on it. The option that the player points at is a small tile on its corner.
-/// Once it is chosen, the tile stays there and the ring is closed. The own player already has a block, so only the tile is
-/// added next to it.
+/// The <see cref="PlayerBlock"/> of one player at the rest site. The option that the player points at is a pale tile on its
+/// corner, and the chosen one a bright tile that stays there. The own player already has a block on the table.
 /// </summary>
 internal sealed class RestSeat
 {
-    // At the far side everyone is smaller than the own character, and below the edge of the table.
-    private const float Scale = 0.75f;
-    private const float Radius = 76f;
-    private const float LargestHeight = 215f;
-    private const float PicturePart = 1.346f;
+    // Nobody is taller than what is above the row.
+    private const float LargestHeight = 270f;
     private const float TileSize = 54f;
     // Of the picture on the tile, inside of its frame.
     private const float TilePart = 0.83f;
-    private static readonly Vector2 TileOffset = new(58f, 30f);
-    // Next to the ring, which would cover it.
-    private static readonly Vector2 OwnTileOffset = new(140f, 16f);
     // On the cloth, where everything looks lower than it is.
     private static readonly Vector2 NameSize = new(220f, 36f);
-    private const float NameGap = 4f;
+    private const float NameGap = 37f;
 
     // A pointer that crosses the gap between two options does not make the tile flicker.
     private const float Patience = 0.5f;
     private const float FadeTime = 0.2f;
+    private const float ThoughtAlpha = 0.6f;
 
     private const float InvitingLight = 0.4f;
-    private const float FlashTime = 0.08f;
-    private const float GlowTime = 0.6f;
     private const string HealingScene = "vfx_cross_heal";
 
+    private readonly Player _player;
     private readonly Control _container;
-    private readonly Control _things;
     private readonly Control _hitbox;
     private readonly Vector2? _place;
-    private readonly LyingVerb? _verb;
-    private readonly StandingFigure? _figure;
-    private readonly float _scale;
     private readonly Node2D _mark = new() { Name = "CsUiChoice", Modulate = Colors.Transparent };
     private readonly ColorRect _tile = Aspects.MakeTile(TileSize);
     private readonly TextureRect _picture = RestPrint.MakePicture();
+    private PlayerBlock? _block;
     private RestSiteOption? _shown;
     private bool _hasChosen;
     private bool _isLit;
     private bool _isInvited;
     private Tween? _fade;
-    private Tween? _flash;
 
-    /// <summary>Without a place, it is the own player, whose block is the <see cref="PlayerToken"/>.</summary>
+    /// <summary>Without a place, it is the own player.</summary>
     public RestSeat(NRestSiteCharacter character, Vector2? place)
     {
+        _player = character.Player;
         _container = character.GetParent<Control>();
         _place = place;
-        _things = character.GetNode<Control>("ControlRoot");
+        Control things = character.GetNode<Control>("ControlRoot");
         // RitsuLib puts the painting of a character next to its hitbox.
-        foreach (CanvasItem part in character.GetChildren().Concat(_things.GetChildren()).OfType<CanvasItem>())
+        foreach (CanvasItem part in character.GetChildren().Concat(things.GetChildren()).OfType<CanvasItem>())
         {
-            part.Visible = part == _things || part == character.Hitbox;
+            part.Visible = part == things || part == character.Hitbox;
         }
         character.Position = Vector2.Zero;
         // Effects keep their size, but what is on the table does not scale with the character.
-        _things.Position = Vector2.Zero;
-        _things.Scale = Vector2.One / character.GetGlobalTransform().Scale;
+        things.Position = Vector2.Zero;
+        things.Scale = Vector2.One / character.GetGlobalTransform().Scale;
         _hitbox = character.Hitbox;
         _hitbox.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
 
+        _tile.Position = -Vector2.One * TileSize / 2f;
+        _mark.AddChild(_tile);
+        _mark.AddChild(_picture);
+        character.TreeExiting += _mark.QueueFree;
+
         if (place != null)
         {
-            _verb = new LyingVerb(_things, "CsUiSeat", Skin.Flat(character.Player.Character.NameColor));
-            _figure = StandingFigure.On(_verb, _things, character.Player);
-            if (_figure == null)
-            {
-                _verb.Print(character.Player.Character.IconTexture, PicturePart);
-            }
-            else
-            {
-                _scale = Mathf.Min(Scale, Mathf.Min(Radius / _figure.Radius, LargestHeight / _figure.Height));
-            }
+            Font font = NRun.Instance!.GlobalUi.TopBar.GetNode<Label>("%HpLabel").GetThemeFont("font");
+            _block = new PlayerBlock(things, _player, font);
+            _block.Corner.AddChild(_mark);
             Label name = new()
             {
-                Text = PlatformUtil.GetPlayerName(RunManager.Instance.NetService.Platform, character.Player.NetId),
+                Text = PlatformUtil.GetPlayerName(RunManager.Instance.NetService.Platform, _player.NetId),
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Size = NameSize,
             };
             name.AddThemeFontOverride("font", ResourceLoader.Load<Font>(WareCard.FontPath));
             name.AddThemeFontSizeOverride("font_size", 24);
-            _verb.PrintOnCloth(name, NameGap);
+            _block.PrintBelow(name, NameGap);
             Paper.PrintTitle(name, Skin.LightText);
         }
 
         // Vanilla shows green crosses on whoever is healed by another player.
         character.ChildEnteredTree += child =>
         {
-            if (child is CanvasItem effect && child.SceneFilePath.Contains(HealingScene))
+            if (_place != null && child is CanvasItem effect && child.SceneFilePath.Contains(HealingScene))
             {
                 effect.Visible = false;
                 Flash();
             }
         };
-        _things.AddChild(_mark);
-        _tile.Position = -Vector2.One * TileSize / 2f;
-        _mark.AddChild(_tile);
-        _mark.AddChild(_picture);
+    }
+
+    /// <summary>Runs every frame.</summary>
+    public void Update()
+    {
+        if (_place != null)
+        {
+            _block!.ShowHealth(_player.Creature.CurrentHp);
+            return;
+        }
+        if (_block == null && PlayerBlock.Own is { } own)
+        {
+            _block = own;
+            own.Corner.AddChild(_mark);
+        }
+        // The own block also stands next to the map.
+        _mark.Visible = NMapScreen.Instance is not { IsOpen: true };
     }
 
     /// <summary>The middle of the screen is at this point of the parent of the characters.</summary>
@@ -206,25 +213,21 @@ internal sealed class RestSeat
         Vector2 stage = _place ?? PlayerToken.AtWidth(middle.X * 2f);
         stage.X += TableView.PanAt(stage.Y);
         _container.Position = stage + middle;
-        _mark.Transform = TableView.LyingAt(stage + (_verb == null ? OwnTileOffset : TileOffset)).Translated(-stage);
-        if (_verb == null)
+        if (_place == null)
         {
             _hitbox.Size = Vector2.Zero;
             return;
         }
-        Rect2 area = _verb.Place(stage, Radius, stage);
+        float scale = Mathf.Min(PlayerToken.ScaleAt(stage.Y), LargestHeight / Mathf.Max(_block!.Height, 1f));
+        Rect2 area = _block.Place(stage, scale, stage);
         area.Position -= stage;
-        if (_figure != null)
-        {
-            _figure.Place(Vector2.Zero, _scale);
-            area = area.Merge(_figure.Area);
-        }
+        area = area.Merge(_block.FigureArea ?? area);
         _hitbox.Position = area.Position;
         _hitbox.Size = area.Size;
     }
 
     /// <summary>The middle of the top of the block on the screen.</summary>
-    public Vector2 Middle => _verb?.Top.GlobalPosition ?? _container.GlobalPosition;
+    public Vector2 Middle => _block?.Middle ?? _container.GlobalPosition;
 
     public void SetLit(bool isLit)
     {
@@ -239,26 +242,13 @@ internal sealed class RestSeat
     }
 
     /// <summary>Lights up for a moment, when something falls into it.</summary>
-    public void Flash()
-    {
-        if (_verb == null)
-        {
-            return;
-        }
-        _flash?.Kill();
-        Callable glow = Callable.From<float>(light => _verb.Light = light);
-        _flash = _things.CreateTween();
-        _flash.TweenMethod(glow, _verb.Light, 1f, FlashTime);
-        _flash.TweenMethod(glow, 1f, 0f, GlowTime);
-        _flash.TweenCallback(Callable.From(Shine));
-    }
+    public void Flash() => _block?.Flash();
 
     private void Shine()
     {
-        if (_verb != null)
+        if (_place != null)
         {
-            _flash?.Kill();
-            _verb.Light = _isLit ? 1f : _isInvited ? InvitingLight : 0f;
+            _block!.Light = _isLit ? 1f : _isInvited ? InvitingLight : 0f;
         }
     }
 
@@ -266,18 +256,20 @@ internal sealed class RestSeat
     {
         if (!_hasChosen)
         {
-            Show(option);
+            Show(option, ThoughtAlpha);
         }
     }
 
     public void ShowChoice(RestSiteOption option)
     {
         _hasChosen = true;
-        Show(option);
-        _verb?.CloseRing(true);
+        // It may have been shown already, but pale.
+        _shown = null;
+        Show(option, 1f);
+        Flash();
     }
 
-    private void Show(RestSiteOption? option)
+    private void Show(RestSiteOption? option, float alpha)
     {
         if (_shown == option)
         {
@@ -295,6 +287,6 @@ internal sealed class RestSeat
         RestPrint print = RestPrint.Of(option);
         Aspects.Print(_tile, print.Color, print.Ground);
         print.On(_picture, TileSize * TilePart);
-        _mark.Modulate = Colors.White;
+        _mark.Modulate = new Color(1f, 1f, 1f, alpha);
     }
 }

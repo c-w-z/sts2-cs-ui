@@ -120,7 +120,7 @@ internal static class FarSide
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
         TableThings? things = null;
-        RelicCards.Pile = null;
+        (RelicCards.Pile, PlayerBlock.Own) = (null, null);
         Layers.RaiseTips();
         void Update()
         {
