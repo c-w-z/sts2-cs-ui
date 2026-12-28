@@ -16,9 +16,9 @@ using MegaCrit.Sts2.Core.Runs;
 namespace CsUi;
 
 /// <summary>
-/// The base of the player with the health around it, for the time between fights. The character stands on it, except in
-/// multiplayer, where the list of players needs the room. In front of a painting everything is smaller and further to the
-/// left, on the strip of the table that is left there. <see cref="PlayerEntrance"/> takes it to its place in a fight.
+/// The base of the player with the health around it, for the time between fights. The character stands on it. In front of
+/// a painting everything is smaller and further to the left, on the strip of the table that is left there.
+/// <see cref="PlayerEntrance"/> takes it to its place in a fight.
 /// </summary>
 internal sealed class PlayerToken
 {
@@ -129,7 +129,7 @@ internal sealed class PlayerToken
     {
         _player = player;
         _health = player.Creature.CurrentHp;
-        if (player.RunState.Players.Count == 1 && player.Creature.CreateVisuals() is { } figure)
+        if (player.Creature.CreateVisuals() is { } figure)
         {
             _figure = figure;
             _holder.AddChild(figure);

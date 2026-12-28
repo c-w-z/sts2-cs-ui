@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
-using MegaCrit.Sts2.Core.Runs;
 
 namespace CsUi;
 
@@ -41,7 +40,6 @@ internal static class PlayerEntrance
         // Some events are already a fight, where the player stands in place.
         if (__instance.Mode != CombatRoomMode.ActiveCombat || !TablePatch.HasFarSide(__instance)
             || (NRun.Instance?.EventRoom != null && !EventPage.IsBehind)
-            || RunManager.Instance.DebugOnlyGetState() is not { Players.Count: 1 }
             || __instance.CreatureNodes.FirstOrDefault(node => LocalContext.IsMe(node.Entity)) is not { } player)
         {
             return;
