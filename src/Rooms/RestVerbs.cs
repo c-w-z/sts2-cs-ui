@@ -64,6 +64,10 @@ internal sealed class RestVerb
     // On the cloth, where everything looks lower than it is.
     private const float NameGap = 6f;
     private const float NameHeight = 48f;
+
+    /// <summary>What the name needs on the cloth in front of the disc.</summary>
+    public const float NameRoom = NameGap + NameHeight;
+
     private const int LargestName = 34;
     private const int SmallestName = 18;
     private const float FaintLight = 0.3f;
@@ -121,7 +125,7 @@ internal sealed class RestVerb
         }
         Rect2 disc = _verb.Place(stage, radius);
         _button.Position = disc.Position - parent;
-        _button.Size = disc.Size + new Vector2(0f, (NameGap + NameHeight) * TableView.FlatnessAt(stage.Y));
+        _button.Size = disc.Size + new Vector2(0f, NameRoom * TableView.FlatnessAt(stage.Y));
 
         if (_tile != radius * StoneBlock.TilePart)
         {

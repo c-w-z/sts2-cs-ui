@@ -21,6 +21,9 @@ internal static class CreatureBases
     private const float WidthToRadius = 0.42f;
     private const float RadiusPadding = 26f;
 
+    /// <summary>Every player has the same block, whatever the character looks like.</summary>
+    public const float PlayerRadius = 130f;
+
     // Summons of mods are small and many. They take the room that others leave.
     private const float MinSummonRadius = 54f;
     private const float SmallestSummonRadius = 42f;
@@ -117,7 +120,12 @@ internal static class CreatureBases
     }
 
     /// <summary>The radius of the disc for a creature with enough room.</summary>
-    public static float RadiusFor(float width) => Mathf.Clamp(width * WidthToRadius + RadiusPadding, MinRadius, MaxRadius);
+    private static float RadiusFor(Base slab)
+    {
+        float radius = slab.Creature.Hitbox.Size.X * WidthToRadius + RadiusPadding;
+        return slab.Creature.Entity.IsPlayer ? PlayerRadius
+            : Mathf.Clamp(radius, slab.IsSummon ? MinSummonRadius : MinRadius, MaxRadius);
+    }
 
     /// <summary>The color of a creature's verb: the pool color for players and their pets, bone for enemies.</summary>
     public static Color ColorOf(NCreature creature)
@@ -164,10 +172,7 @@ internal static class CreatureBases
             Control body = standing[i].Creature.Hitbox;
             Transform2D toStage = ToStage(standing[i]);
             feet[i] = toStage * new Vector2(body.Position.X + body.Size.X / 2f, 0f);
-            float radius = standing[i].IsSummon
-                ? Mathf.Clamp(body.Size.X * WidthToRadius + RadiusPadding, MinSummonRadius, MaxRadius)
-                : RadiusFor(body.Size.X);
-            wanted[i] = radius * toStage.Scale.X;
+            wanted[i] = RadiusFor(standing[i]) * toStage.Scale.X;
         }
         float[] radii = new float[standing.Count];
         Fit(isSummon: false);

@@ -166,12 +166,12 @@ internal sealed class PlayerToken
         float up = LookingUp.Part;
         Vector2 place = AtWidth(_view.X);
         _top = place.Lerp(TopInStrip - new Vector2(_view.X / 2f, 0f), up);
-        float smaller = Mathf.Min(ScaleInStrip, LargestInStrip / _block!.Radius);
+        float smaller = Mathf.Min(ScaleInStrip, LargestInStrip / PlayerBlock.Radius);
         float room = _view.X / 2f + place.X - 12f;
-        _scale = Mathf.Lerp(Mathf.Min(1f, room / _block.Radius), smaller, up);
+        _scale = Mathf.Lerp(Mathf.Min(1f, room / PlayerBlock.Radius), smaller, up);
         Vector2 top = _top + new Vector2(TableView.PanAt(_top.Y), 0f);
         // The area is as large as the disc, so that the map can be dragged right above it.
-        Rect2 disc = _block.Place(top, _scale);
+        Rect2 disc = _block!.Place(top, _scale);
         _holder.Position = _view / 2f + disc.Position + new Vector2(0f, _drop);
         _holder.Size = disc.Size;
     }

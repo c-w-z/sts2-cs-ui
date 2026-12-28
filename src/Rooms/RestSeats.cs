@@ -24,6 +24,10 @@ namespace CsUi;
 internal static class RestSeats
 {
     private const float Row = -260f;
+
+    /// <summary>The stage row below the names of the other players.</summary>
+    public const float Bottom = -146f;
+
     private const float Pitch = 250f;
     // From the first to the last one, between the cards and the map. Mods let more than four players play.
     private const float Widest = 760f;
@@ -218,8 +222,7 @@ internal sealed class RestSeat
             _hitbox.Size = Vector2.Zero;
             return;
         }
-        float scale = Mathf.Min(PlayerToken.ScaleAt(stage.Y), LargestHeight / Mathf.Max(_block!.Height, 1f));
-        Rect2 area = _block.Place(stage, scale, stage);
+        Rect2 area = _block!.Place(stage, PlayerToken.ScaleAt(stage.Y), stage, LargestHeight);
         area.Position -= stage;
         area = area.Merge(_block.FigureArea ?? area);
         _hitbox.Position = area.Position;

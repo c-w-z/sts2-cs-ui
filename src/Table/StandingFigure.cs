@@ -39,9 +39,6 @@ internal sealed class StandingFigure
         return new StandingFigure(visuals, player);
     }
 
-    /// <summary>The radius of the disc below it.</summary>
-    public float Radius => CreatureBases.RadiusFor(_visuals.Bounds.Size.X) * CameraPatches.Zoom;
-
     /// <summary>How far its head is above the block.</summary>
     public float Height => -_visuals.Bounds.Position.Y * CameraPatches.Zoom;
 

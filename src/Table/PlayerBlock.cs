@@ -14,10 +14,11 @@ internal sealed class PlayerBlock
     private const float PlateGap = -15f;
     private static readonly Vector2 PlateSize = new(112f, 33f);
 
-    // On the table from the middle of the block, in parts of the radius of its disc, and the radius at which things in the
-    // corner have their full size. Blocks are as large as their characters, and look the same apart from that.
-    private static readonly Vector2 CornerPart = new(0.74f, 0.6f);
-    private const float CornerRadius = 108f;
+    /// <summary>The radius of the disc at its full size.</summary>
+    public const float Radius = CreatureBases.PlayerRadius * CameraPatches.Zoom;
+
+    // On the table, from the middle of the block.
+    private static readonly Vector2 CornerPlace = new Vector2(0.74f, 0.6f) * Radius;
 
     private const float FlashTime = 0.08f;
     private const float GlowTime = 0.5f;
@@ -41,7 +42,6 @@ internal sealed class PlayerBlock
         {
             _verb.Print(player.Character.IconTexture, PortraitPart);
         }
-        Radius = _figure?.Radius ?? CreatureBases.RadiusFor(0f);
         parent.AddChild(Corner);
         _number = new Label
         {
@@ -60,9 +60,6 @@ internal sealed class PlayerBlock
 
     /// <summary>The block of the own player during this run, once it is on the table.</summary>
     public static PlayerBlock? Own { get; set; }
-
-    /// <summary>The radius of the disc at its full size.</summary>
-    public float Radius { get; }
 
     /// <summary>How far the head of the character is above the block, at its full size.</summary>
     public float Height => _figure?.Height ?? 0f;
@@ -120,16 +117,14 @@ internal sealed class PlayerBlock
 
     /// <summary>
     /// Lays the middle of its top at a place on the stage. Returns the area of the disc on the stage. The origin works as
-    /// in <see cref="LyingVerb.Place"/>.
+    /// in <see cref="LyingVerb.Place"/>. Characters that are taller than there is room for are smaller, but not the block.
     /// </summary>
-    public Rect2 Place(Vector2 stage, float scale, Vector2? origin = null)
+    public Rect2 Place(Vector2 stage, float scale, Vector2? origin = null, float tallest = float.MaxValue)
     {
-        float radius = Radius * scale;
-        Rect2 disc = _verb.Place(stage, radius, origin);
+        Rect2 disc = _verb.Place(stage, Radius * scale, origin);
         Vector2 from = origin ?? disc.Position;
-        _figure?.Place(stage - from, scale);
-        Corner.Transform = _verb.Top.Transform
-            * new Transform2D(0f, Vector2.One * radius / CornerRadius, 0f, CornerPart * radius);
+        _figure?.Place(stage - from, Mathf.Min(scale, tallest / Mathf.Max(Height, 1f)));
+        Corner.Transform = _verb.Top.Transform * new Transform2D(0f, Vector2.One * scale, 0f, CornerPlace * scale);
         return disc;
     }
 }
