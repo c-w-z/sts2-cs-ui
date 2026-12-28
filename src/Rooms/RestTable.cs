@@ -10,8 +10,8 @@ using MegaCrit.Sts2.Core.Nodes.Rooms;
 namespace CsUi;
 
 /// <summary>
-/// The rest site on the table of the run: the options lie in the middle, the other players sit at the far side, and the
-/// description of an option is a sheet that is held up in front of the verbs.
+/// The rest site on the table of the run: the options lie in the middle, the other players stand at the far side, and the
+/// description of an option is a sheet that is held up in front of the verbs. The question is printed on the cloth.
 /// </summary>
 [HarmonyPatch(typeof(NRestSiteRoom))]
 internal static class RestTable
@@ -29,9 +29,8 @@ internal static class RestTable
     private const float RadiusToPitch = 0.42f;
     private const float NameGap = 12f;
 
-    // The question stands in the dark behind the far edge.
-    private const float HeaderTop = -474f;
-    private const float HeaderHeight = 64f;
+    // The middle of the question, from the lower edge of the screen.
+    private const float HeaderUp = 84f;
     private const float DescriptionTop = 244f;
 
     private static readonly Vector2 Padding = new(34f, 20f);
@@ -44,7 +43,8 @@ internal static class RestTable
     private sealed class Layout
     {
         public required Control Choices { get; init; }
-        public required Control Header { get; init; }
+        // Unlike a control, this keeps a shear.
+        public required Node2D Question { get; init; }
         public required Control Description { get; init; }
         public required List<RestSeat> Seats { get; init; }
         public float Pan { get; set; }
@@ -56,24 +56,19 @@ internal static class RestTable
     {
         Label header = __instance.GetNode<Label>("%Header");
         Paper.PrintTitle(header, Skin.LightTitle);
-        Move(header, HeaderTop, HeaderHeight);
 
         // The options are placed from the middle of the screen.
         __instance.GetNode<Control>("%ChoicesContainer").SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         RichTextLabel description = __instance.GetNode<RichTextLabel>("%Description");
-        Move(description, DescriptionTop, description.OffsetBottom - description.OffsetTop);
+        float height = description.OffsetBottom - description.OffsetTop;
+        description.OffsetTop = DescriptionTop;
+        description.OffsetBottom = DescriptionTop + height;
         Paper.PrintText(description);
         ColorRect sheet = Paper.Make();
         sheet.ShowBehindParent = true;
         description.AddChild(sheet);
         sheet.AddChild(Paper.MakeClip(new Vector2(8f, -14f)));
-    }
-
-    private static void Move(Control control, float top, float height)
-    {
-        control.OffsetTop = top;
-        control.OffsetBottom = top + height;
     }
 
     [HarmonyPostfix]
@@ -91,10 +86,17 @@ internal static class RestTable
         dark.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         RoomTable.Lay(room, 1);
 
+        Label header = room.GetNode<Label>("%Header");
+        Node2D question = new() { Name = "CsUiQuestion" };
+        header.AddSibling(question);
+        header.Reparent(question, keepGlobalTransform: false);
+        header.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
+        header.Position = -header.Size / 2f;
+
         Layout layout = new()
         {
             Choices = ____choicesContainer,
-            Header = room.GetNode<Control>("%Header"),
+            Question = question,
             Description = room.GetNode<Control>("%Description"),
             Seats = RestSeats.Take(room),
         };
@@ -117,8 +119,13 @@ internal static class RestTable
     {
         layout.Pan = TableView.Pan;
         Vector2 middle = layout.Choices.Size / 2f;
-        Slide(layout.Header, middle, TableView.FarEdge);
-        Slide(layout.Description, middle, DescriptionTop);
+        float questionRow = middle.Y - HeaderUp;
+        layout.Question.Transform = TableView.LyingAt(new Vector2(TableView.PanAt(questionRow), questionRow)).Translated(middle);
+        Control description = layout.Description;
+        description.Position = description.Position with
+        {
+            X = middle.X - description.Size.X / 2f + TableView.PanAt(DescriptionTop),
+        };
         foreach (RestSeat seat in layout.Seats)
         {
             seat.Place(middle);
@@ -143,9 +150,6 @@ internal static class RestTable
             RestVerbs.VerbOf(buttons[i])?.Place(stage, TableView.Towards(radius, first, row), pitch - NameGap, -middle);
         }
     }
-
-    private static void Slide(Control control, Vector2 middle, float row) =>
-        control.Position = control.Position with { X = middle.X - control.Size.X / 2f + TableView.PanAt(row) };
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NRestSiteRoom.SetText))]

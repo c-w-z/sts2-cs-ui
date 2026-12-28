@@ -14,13 +14,13 @@ using MegaCrit.Sts2.Core.Runs;
 namespace CsUi;
 
 /// <summary>
-/// The players at the rest site as blocks on the table. The vanilla characters stay as the places where effects appear
-/// and where other players can be targeted, but their paintings are not shown.
+/// The players at the rest site, who stand on blocks on the table. The vanilla characters stay as the places where effects
+/// appear and where other players can be targeted, but their paintings are not shown.
 /// </summary>
 [HarmonyPatch(typeof(NRestSiteCharacter))]
 internal static class RestSeats
 {
-    private const float Row = -300f;
+    private const float Row = -290f;
     private const float Pitch = 250f;
 
     private static readonly ConditionalWeakTable<NRestSiteCharacter, RestSeat> Seats = new();
@@ -95,17 +95,21 @@ internal static class RestSeats
 }
 
 /// <summary>
-/// The block of one player. The option that the player points at is a small tile on its corner. Once it is chosen, the
-/// tile stays there and the ring is closed. The own player already has a block, so only the tile is added next to it.
+/// The block of one player, with the character on it. The option that the player points at is a small tile on its corner.
+/// Once it is chosen, the tile stays there and the ring is closed. The own player already has a block, so only the tile is
+/// added next to it.
 /// </summary>
 internal sealed class RestSeat
 {
-    private const float Radius = 66f;
+    // At the far side everyone is smaller than the own character, and below the edge of the table.
+    private const float Scale = 0.75f;
+    private const float Radius = 76f;
+    private const float LargestHeight = 215f;
     private const float PicturePart = 1.346f;
     private const float TileSize = 54f;
     // Of the picture on the tile, inside of its frame.
     private const float TilePart = 0.83f;
-    private static readonly Vector2 TileOffset = new(44f, 28f);
+    private static readonly Vector2 TileOffset = new(58f, 30f);
     private static readonly Vector2 OwnTileOffset = new(122f, 16f);
     // On the cloth, where everything looks lower than it is.
     private static readonly Vector2 NameSize = new(220f, 36f);
@@ -125,6 +129,8 @@ internal sealed class RestSeat
     private readonly Control _hitbox;
     private readonly Vector2? _place;
     private readonly LyingVerb? _verb;
+    private readonly StandingFigure? _figure;
+    private readonly float _scale;
     private readonly Node2D _mark = new() { Name = "CsUiChoice", Modulate = Colors.Transparent };
     private readonly ColorRect _tile = Aspects.MakeTile(TileSize);
     private readonly TextureRect _picture = RestPrint.MakePicture();
@@ -156,7 +162,15 @@ internal sealed class RestSeat
         if (place != null)
         {
             _verb = new LyingVerb(_things, "CsUiSeat", Skin.Flat(character.Player.Character.NameColor));
-            _verb.Print(character.Player.Character.IconTexture, PicturePart);
+            _figure = StandingFigure.On(_verb, _things, character.Player);
+            if (_figure == null)
+            {
+                _verb.Print(character.Player.Character.IconTexture, PicturePart);
+            }
+            else
+            {
+                _scale = Mathf.Min(Scale, Mathf.Min(Radius / _figure.Radius, LargestHeight / _figure.Height));
+            }
             Label name = new()
             {
                 Text = PlatformUtil.GetPlayerName(RunManager.Instance.NetService.Platform, character.Player.NetId),
@@ -197,9 +211,15 @@ internal sealed class RestSeat
             _hitbox.Size = Vector2.Zero;
             return;
         }
-        Rect2 disc = _verb.Place(stage, Radius, stage);
-        _hitbox.Position = disc.Position - stage;
-        _hitbox.Size = disc.Size;
+        Rect2 area = _verb.Place(stage, Radius, stage);
+        area.Position -= stage;
+        if (_figure != null)
+        {
+            _figure.Place(Vector2.Zero, _scale);
+            area = area.Merge(_figure.Area);
+        }
+        _hitbox.Position = area.Position;
+        _hitbox.Size = area.Size;
     }
 
     /// <summary>The middle of the top of the block on the screen.</summary>

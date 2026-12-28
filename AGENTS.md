@@ -36,5 +36,6 @@ Write each fact once, and only how things are now. Update `README.md` when somet
 ## Finish a change
 
 1. If it changes what the mod does or draws, check it with the `test-in-game` skill.
-2. Commit, also in `../sts2-modding` if you changed something there.
-3. If the mod changed and `SlayTheSpire2.exe` does not run, install it with `dotnet build -c Release -t:Install`, so that the user can try it. If the game runs, tell the user instead.
+2. If the mod changed, raise the last number of `version` in `CsUi.json`, once for every fix or feature, in the same commit.
+3. Commit, also in `../sts2-modding` if you changed something there.
+4. If the mod changed and `SlayTheSpire2.exe` does not run, install it with `dotnet build -c Release -t:Install`, so that the user can try it. If the game runs, tell the user instead.

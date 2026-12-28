@@ -1,12 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
-using MegaCrit.Sts2.Core.Animation;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -47,9 +45,7 @@ internal sealed class PlayerToken
     private readonly Label _number;
     private readonly List<FlyingCard> _healing = new();
     private Player? _player;
-    private NCreatureVisuals? _figure;
-    // Vanilla plays the animations of creatures with this.
-    private CreatureAnimator? _animator;
+    private StandingFigure? _figure;
     private Tween? _light;
     private float _radius;
     private Vector2 _view;
@@ -105,7 +101,7 @@ internal sealed class PlayerToken
                 // What happened in the meantime is not brought by small cards.
                 _health = _player?.Creature.CurrentHp ?? 0;
                 Clear();
-                _animator?.SetTrigger("Idle");
+                _figure?.Play("Idle");
             }
         }
     }
@@ -114,7 +110,7 @@ internal sealed class PlayerToken
     public Vector2? Plate => _holder.IsVisibleInTree() ? _holder.Position + _number.Position + _number.Size / 2f : null;
 
     /// <summary>The row above the head of the character where there is no painting, in stage pixels.</summary>
-    public float Head => _figure == null ? Top.Y : Top.Y + _figure.Bounds.Position.Y * CameraPatches.Zoom;
+    public float Head => Top.Y - (_figure?.Height ?? 0f);
 
     private void Clear()
     {
@@ -129,20 +125,12 @@ internal sealed class PlayerToken
     {
         _player = player;
         _health = player.Creature.CurrentHp;
-        if (player.Creature.CreateVisuals() is { } figure)
+        _figure = StandingFigure.On(_verb, _holder, player);
+        if (_figure != null)
         {
-            _figure = figure;
-            _holder.AddChild(figure);
-            _holder.MoveChild(figure, _number.GetIndex());
-            figure.Bounds.Visible = false;
-            figure.Scale = Vector2.One * CameraPatches.Zoom;
-            if (figure.HasSpineAnimation)
-            {
-                _animator = player.Character.GenerateAnimator(figure.SpineBody!, player.Creature);
-            }
-            _verb.Color = Skin.Flat(player.Character.CardPool.DeckEntryCardColor);
-            _verb.IsOccupied = true;
-            _radius = CreatureBases.RadiusFor(figure.Bounds.Size.X) * CameraPatches.Zoom;
+            _radius = _figure.Radius;
+            // The plate is in front of it.
+            _number.MoveToFront();
             return;
         }
         _verb.Color = Skin.Flat(player.Character.NameColor);
@@ -179,7 +167,7 @@ internal sealed class PlayerToken
         }
         else if (health < _health && health > 0)
         {
-            _animator?.SetTrigger("Hit");
+            _figure?.Play("Hit");
         }
         _health = health;
         Show(health - Heal(delta));
@@ -237,12 +225,6 @@ internal sealed class PlayerToken
         Rect2 disc = _verb.Place(top, _radius * _scale);
         _holder.Position = _view / 2f + disc.Position + new Vector2(0f, _drop);
         _holder.Size = disc.Size;
-        if (_figure != null)
-        {
-            Rect2 body = _figure.Bounds.GetRect();
-            _figure.Scale = Vector2.One * CameraPatches.Zoom * _scale;
-            _figure.Position = top - disc.Position
-                + new Vector2(-body.GetCenter().X * _figure.Scale.X, CreatureBases.FeetForward * _scale);
-        }
+        _figure?.Place(top - disc.Position, _scale);
     }
 }
