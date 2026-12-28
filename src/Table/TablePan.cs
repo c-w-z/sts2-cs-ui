@@ -168,6 +168,19 @@ internal static class TablePan
     [HarmonyPatch(typeof(NMultiplayerPlayerStateContainer), "GetTargetPosition")]
     private static void AfterPlayersPlace(ref Vector2 __result) => __result.X += TableView.PanAt(PlayersRow);
 
+    /// <summary>The list slides back after some pages, to the place that it had when they closed. This gives it the new one.</summary>
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NMultiplayerPlayerStateContainer), "UpdatePosition")]
+    private static bool BeforePlayersMove(NMultiplayerPlayerStateContainer __instance, Tween? ____tween, bool ____hidden)
+    {
+        if (____hidden || ____tween == null || !____tween.IsRunning())
+        {
+            return true;
+        }
+        __instance.AnimShow();
+        return false;
+    }
+
     private static void MoveRoom(NCombatRoom? room)
     {
         if (room != _room)

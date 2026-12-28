@@ -78,6 +78,8 @@ internal sealed class TableThings
         _map = new TableThing(_bar.Map, TableThing.Kind.Map, new Vector2(110f, 31f), 48f);
         _token = new PlayerToken(ui);
         _bar.RightContainer.SortChildren += Place;
+        // Vanilla slides the bar away for some pages and back after them, but the table stays where it is.
+        _bar.ItemRectChanged += Place;
         _bar.LeftContainer.SortChildren += PlaceIcons;
         _modifiers.SortChildren += PlaceIcons;
         // They cover a part of the map, which can be opened there as well.
