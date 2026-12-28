@@ -78,6 +78,8 @@ internal static class RestTable
         NRestSiteRoom room = __instance;
         Control painting = room.GetNode<Control>("BgContainer");
         painting.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        // Vanilla has the characters in front of everything else. Here they stand on the table.
+        Layers.Return(painting);
         // Vanilla puts the painting of the act below the characters.
         painting.GetChild<CanvasItem>(0).Visible = false;
         ColorRect dark = new() { Name = "CsUiDark", Color = Night, MouseFilter = Control.MouseFilterEnum.Ignore };

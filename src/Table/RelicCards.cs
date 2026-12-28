@@ -107,7 +107,7 @@ internal static class RelicCards
                     place = pile + new Vector2(SmallCard.Size.X * SmallCard.LiftedScale * flashing++, 0f);
                 }
             }
-            relic.Card.Lie(place, 1f, delta);
+            relic.Card.Lie(place, delta);
             holder.Modulate = isVisible || relic.Card.IsHeld || !relic.Card.IsAtRest ? Colors.White : Colors.Transparent;
             holder.MouseFilter = isPiled && !Pile.IsOpen ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
         }

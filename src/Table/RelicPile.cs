@@ -133,7 +133,7 @@ internal sealed class RelicPile
             _relics = new List<RelicModel>(relics);
             Print();
         }
-        _card.Lie(place - new Vector2(0f, Thickness), 1f, delta);
+        _card.Lie(place - new Vector2(0f, Thickness), delta);
     }
 
     private void Print()

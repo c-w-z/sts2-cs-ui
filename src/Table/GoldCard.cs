@@ -103,7 +103,7 @@ internal sealed class GoldCard
             _shown = arrived;
             _card.Print($"{arrived}", Coin.Color, Ground.Planks);
         }
-        _card.Lie(FarSide.PlaceOfBelonging(0), 1f, delta);
+        _card.Lie(FarSide.PlaceOfBelonging(0), delta);
     }
 
     private static Vector2 Place => FarSide.PlaceOfBelonging(0) + new Vector2(0f, TableView.Drop);

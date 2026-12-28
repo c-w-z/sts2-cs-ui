@@ -1,4 +1,5 @@
 using Godot;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
@@ -39,6 +40,11 @@ internal static class RoomTable
     {
         LayIn(room, index);
         Layers.Put(room, Layers.Table);
+        // Events have their options instead.
+        if (room.GetNodeOrNull<NProceedButton>("%ProceedButton") is { } proceed)
+        {
+            Layers.Put(proceed, Layers.Buttons);
+        }
         _room = room;
     }
 

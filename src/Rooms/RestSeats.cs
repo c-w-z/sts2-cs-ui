@@ -110,7 +110,8 @@ internal sealed class RestSeat
     // Of the picture on the tile, inside of its frame.
     private const float TilePart = 0.83f;
     private static readonly Vector2 TileOffset = new(58f, 30f);
-    private static readonly Vector2 OwnTileOffset = new(122f, 16f);
+    // Next to the ring, which would cover it.
+    private static readonly Vector2 OwnTileOffset = new(140f, 16f);
     // On the cloth, where everything looks lower than it is.
     private static readonly Vector2 NameSize = new(220f, 36f);
     private const float NameGap = 4f;

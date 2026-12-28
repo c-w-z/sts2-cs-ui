@@ -84,6 +84,7 @@ internal static class FarSide
     private static int _creatures;
     private static float _settling;
     private static bool _isCovered;
+    private static bool _arePlayersCovered;
 
     /// <summary>Everything that the places depend on. The version changes when creatures were measured.</summary>
     private readonly record struct Crowd(
@@ -113,17 +114,23 @@ internal static class FarSide
     {
         IsOnTable = IsUp = false;
         (_shade, _backstop) = (0f, 1f);
-        (_crowd, _room, _isCovered, GivesWay) = (default, null, false, false);
+        (_crowd, _room, _isCovered, _arePlayersCovered, GivesWay) = (default, null, false, false, false);
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
         TableThings? things = null;
         RelicCards.Pile = null;
+        Layers.RaiseTips();
         void Update()
         {
             RelicCards.Pile ??= new RelicPile(ui, ui.TopBar.Gold.GetNode<Label>("%GoldLabel").GetThemeFont("font"));
             gold ??= new GoldCard(ui);
-            things ??= new TableThings(ui);
+            if (things == null)
+            {
+                things = new TableThings(ui);
+                // The pointer finds the players before the things on the table, but after the menus of potions.
+                ui.MoveChild(ui.MultiplayerPlayerContainer, ui.TimeoutOverlay.GetIndex() - 1);
+            }
             FarSide.Update(ui, gold, things, (float)tree.Root.GetProcessDeltaTime());
         }
         tree.ProcessFrame += Update;
@@ -151,6 +158,7 @@ internal static class FarSide
         {
             // It covers everything for a moment.
             SmallCard.AreCovered = true;
+            LayButtons(ui, true);
             UpdateCards(ui, gold, delta);
             return;
         }
@@ -195,11 +203,12 @@ internal static class FarSide
             IsUp = isUp;
             ui.TopBar.UpdateNavigation();
         }
-        LayOnTable(ui.TopBar, isOnTable);
-        LayOnTable(ui.MultiplayerPlayerContainer, isOnTable);
-        LayOnTable(ui.DebugInfo, isOnTable);
+        LayOnTable(ui.TopBar, isOnTable, Layers.Lying);
+        LayOnTable(ui.DebugInfo, isOnTable, Layers.Lying);
+        LayButtons(ui, isOnTable);
         Darken(ui, offer, delta);
-        Cover(ui, isEnding || isPile || (offer is NCardGridSelectionScreen && !IsPeeking));
+        Cover(
+            ui, isEnding || isPile || (offer is NCardGridSelectionScreen && !IsPeeking), RelicCards.Pile is { IsOpen: true });
         ui.CapstoneContainer.GetNode<CanvasItem>("CapstoneBackstop").SelfModulate =
             new Color(1f, 1f, 1f, isPile && IsOnTable ? Shade / BackstopAlpha : 1f);
         SmallCard.AreCovered = _isCovered;
@@ -215,11 +224,17 @@ internal static class FarSide
         }
     }
 
-    private static void LayOnTable(CanvasItem part, bool isOnTable)
+    private static void LayButtons(NGlobalUi ui, bool isOnTable)
+    {
+        LayOnTable(ui.TopBar.Pause, isOnTable, MapFront.Buttons);
+        LayOnTable(ui.MultiplayerPlayerContainer, isOnTable, MapFront.Buttons);
+    }
+
+    private static void LayOnTable(CanvasItem part, bool isOnTable, int layer)
     {
         if (isOnTable)
         {
-            Layers.Put(part, Layers.Lying);
+            Layers.Put(part, layer);
         }
         else
         {
@@ -236,15 +251,15 @@ internal static class FarSide
 
     /// <summary>
     /// Takes the pointer away from what lies behind a screen that covers most of the table. Godot looks for the pointer in
-    /// the order of the tree, where these come after the screens.
+    /// the order of the tree, where these come after the screens. The players also come after relics that are spread out.
     /// </summary>
-    private static void Cover(NGlobalUi ui, bool isCovered)
+    private static void Cover(NGlobalUi ui, bool isCovered, bool arePlayersCovered)
     {
-        if (isCovered == _isCovered)
+        if (isCovered == _isCovered && arePlayersCovered == _arePlayersCovered)
         {
             return;
         }
-        _isCovered = isCovered;
+        (_isCovered, _arePlayersCovered) = (isCovered, arePlayersCovered);
         UpdatePointer(ui);
     }
 
@@ -277,7 +292,8 @@ internal static class FarSide
         {
             if (part != null)
             {
-                part.MouseBehaviorRecursive = BehaviorFor(_isCovered || GivesWay);
+                part.MouseBehaviorRecursive = BehaviorFor(
+                    _isCovered || GivesWay || (_arePlayersCovered && part == ui.MultiplayerPlayerContainer));
             }
         }
     }

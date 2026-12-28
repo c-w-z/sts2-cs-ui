@@ -294,7 +294,7 @@ internal sealed class EnergyKind
         int amount = Math.Max(_amount() - Offered, 0);
         Ground spent = IsMain ? Ground.ReasonSpent : Ground.PassionSpent;
         _face.Print(_print(amount), Icon, Color, amount > 0 ? Ground : spent);
-        _face.Card.Lie(place, 1f, delta);
+        _face.Card.Lie(place, delta);
         Vector2 slide = new(TableView.PanAt(TableView.ToStage(_counter, place).Y), 0f);
         _counter.GlobalPosition = place + slide - _counterSize * _counter.GetGlobalTransform().Scale / 2f;
     }
@@ -314,7 +314,7 @@ internal sealed class PaidCard
         kind.Offered += isSpent ? 0 : amount;
         _face = kind.MakeFace();
         _face.Print($"{amount}", kind.Icon, kind.Color, kind.Ground);
-        _face.Card.Lie(kind.Place, 1f, 0f);
+        _face.Card.Lie(kind.Place, 0f);
         kind.Pop();
     }
 
@@ -346,7 +346,7 @@ internal sealed class PaidCard
         {
             return false;
         }
-        _face.Card.Lie(_kind.Place, 1f, delta);
+        _face.Card.Lie(_kind.Place, delta);
         Layers.Put(_face.Holder, Layers.Windows);
         return true;
     }

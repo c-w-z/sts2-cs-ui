@@ -40,5 +40,5 @@ internal static class AimLine
     /// <summary>Vanilla draws it in front of the card that it comes from.</summary>
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NTargetingArrow.StartDrawingFrom), typeof(Control), typeof(bool))]
-    private static void AfterStart(NTargetingArrow __instance) => Layers.Put(__instance, Layers.Effects);
+    private static void AfterStart(NTargetingArrow __instance) => Layers.Put(__instance, Layers.Buttons);
 }

@@ -1,6 +1,5 @@
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
@@ -16,6 +15,9 @@ internal static class MapFront
 {
     private static bool _isInFront;
 
+    /// <summary>Where the settings and the list of the players are now.</summary>
+    public static int Buttons => _isInFront ? Layers.Controls : Layers.Lying == Layers.Table ? Layers.Buttons : Layers.Screens;
+
     [HarmonyPostfix]
     private static void AfterReady(NMapScreen __instance)
     {
@@ -29,12 +31,12 @@ internal static class MapFront
         };
     }
 
-    /// <summary>Runs every frame of a run. Windows, the deck and fades to black still cover the buttons.</summary>
+    /// <summary>Runs every frame of a run. Windows, the deck and relics that are spread out still cover the buttons.</summary>
     public static void Update(NGlobalUi ui)
     {
         NMapScreen map = ui.MapScreen;
         bool isInFront = map.IsOpen && ActiveScreenContext.Instance.IsCurrent(map)
-            && !NGame.Instance!.Transition.InTransition && !ui.TimeoutOverlay.IsShown;
+            && !ui.TimeoutOverlay.IsShown && RelicCards.Pile is not { IsShading: true };
         if (isInFront == _isInFront)
         {
             return;
