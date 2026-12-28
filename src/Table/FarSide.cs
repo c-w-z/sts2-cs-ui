@@ -37,10 +37,17 @@ internal static class FarSide
     private const float RightAtMap = -444f;
     private const float RightAtEdge = 486f;
 
+    // On the map and in rooms, more relics lie on the right side, between the roll of the map and the legend. The wares of
+    // a merchant are left of it.
+    private const float LeftOfMore = 540f;
+    private const float FirstRowOfMore = -338f;
+    private const float LimitOfMore = -104f;
+
     // Only the first row goes along the whole edge during fights.
     private const float RightOfNearRows = 60f;
 
-    // The last cards end above the player's character. The list of the players needs room between them.
+    // The last cards end above the player's character. The list of the players needs room between them. Next to the page of
+    // an event there is no other place for them, so they always have a few rows there.
     private const float Limit = -10f;
     private const float HighestLimit = -160f;
     private const float HeadGap = 12f;
@@ -340,6 +347,10 @@ internal static class FarSide
         float bottom = crowd.View.Y / 2f + Top;
         foreach (Vector2 place in crowd.IsCrab ? [] : Places)
         {
+            if (place.X > RightAtEdge)
+            {
+                continue;
+            }
             bottom = Mathf.Max(bottom, crowd.View.Y / 2f + place.Y + CardRows.HeightAt(place.Y) / 2f);
         }
         bottom = crowd.IsUp ? PlayersOverStrip : bottom;
@@ -355,15 +366,19 @@ internal static class FarSide
         float row = Top;
         row = LayBelongings(row + CardRows.HeightAt(row) / 2f);
         // Relics go on in the row of the gold and the potions, except in rooms and on the map.
-        CardRows.Region region = crowd.IsFight || crowd.IsEvent || crowd.IsUp
+        bool isCrowded = crowd.IsFight || crowd.IsEvent || crowd.IsUp;
+        CardRows.Region? more = isCrowded ? null : new(
+            FirstRowOfMore, LimitOfMore, at => PlaceAt(LeftOfMore, at),
+            _ => crowd.View.X / 2f - ScreenMargin - SmallCard.Size.X / 2f);
+        CardRows.Region region = isCrowded
             ? new(
                 row, crowd.IsUp ? row + CardRows.HeightAt(row) : crowd.IsFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
                 Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch))
             : new(CardRows.Next(row), LimitFor(crowd), LeftAt, RightAt);
-        IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
+        IsPiled = !CardRows.Lay(Places, crowd.Relics, region, more);
         if (IsPiled)
         {
-            CardRows.Lay(Places, 1 + crowd.Counters, region, minPitch: 4f);
+            CardRows.Lay(Places, 1 + crowd.Counters, region, more, minPitch: 4f);
         }
     }
 
@@ -384,7 +399,8 @@ internal static class FarSide
     }
 
     private static float LimitFor(Crowd crowd) => Mathf.Max(
-        HighestLimit, Mathf.Min(Limit, crowd.Head - HeadGap - ListPitch * crowd.Players));
+        crowd.IsEvent ? HighestLimit : TableView.FarEdge,
+        Mathf.Min(Limit, crowd.Head - HeadGap - ListPitch * crowd.Players));
 
     /// <summary>
     /// Lays the gold and the potions. Potions only cover each other when they do not fit into all of their rows. Returns

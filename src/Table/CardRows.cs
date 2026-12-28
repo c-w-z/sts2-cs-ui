@@ -38,16 +38,19 @@ internal static class CardRows
     /// <summary>How far apart cards are in a row, from their distance at the far edge.</summary>
     public static float PitchAt(float row, float pitch) => TableView.Towards(pitch, TableView.FarEdge, row);
 
-    /// <summary>Adds places for some cards. Returns false and adds nothing if there is no room for them.</summary>
-    public static bool Lay(List<Vector2> places, int count, Region region, float minPitch = MinPitch)
+    /// <summary>
+    /// Adds places for some cards, first in one region and then in another one. Returns false and adds nothing if there is
+    /// no room for them.
+    /// </summary>
+    public static bool Lay(List<Vector2> places, int count, Region region, Region? more = null, float minPitch = MinPitch)
     {
-        if (TryLay(places, count, region, Pitch, coversNames: false))
+        if (TryLay(places, count, region, more, Pitch, coversNames: false))
         {
             return true;
         }
         for (float pitch = Pitch; pitch >= minPitch; pitch -= PitchStep)
         {
-            if (TryLay(places, count, region, pitch, coversNames: true))
+            if (TryLay(places, count, region, more, pitch, coversNames: true))
             {
                 return true;
             }
@@ -55,9 +58,27 @@ internal static class CardRows
         return false;
     }
 
-    private static bool TryLay(List<Vector2> places, int count, Region region, float pitch, bool coversNames)
+    private static bool TryLay(
+        List<Vector2> places, int count, Region region, Region? more, float pitch, bool coversNames)
     {
         int first = places.Count;
+        int end = first + count;
+        Fill(places, end, region, pitch, coversNames);
+        if (places.Count < end && more is { } next)
+        {
+            Fill(places, end, next, pitch, coversNames);
+        }
+        if (places.Count == end)
+        {
+            return true;
+        }
+        places.RemoveRange(first, places.Count - first);
+        return false;
+    }
+
+    /// <summary>Adds places until there are enough of them or the region is full.</summary>
+    private static void Fill(List<Vector2> places, int enough, Region region, float pitch, bool coversNames)
+    {
         float row = region.FirstRow;
         float? left = region.FirstLeft;
         while (row + HeightAt(row) / 2f <= region.Limit)
@@ -66,20 +87,14 @@ internal static class CardRows
             float step = PitchAt(row, pitch);
             for (float x = left ?? region.Left(row); x <= end; x += step)
             {
-                if (places.Count - first == count)
+                if (places.Count == enough)
                 {
-                    return true;
+                    return;
                 }
                 places.Add(new Vector2(x, row));
             }
             row = coversNames && left == null ? row + PrintHeight * TableView.FlatnessAt(row) : Next(row);
             left = null;
         }
-        if (places.Count - first == count)
-        {
-            return true;
-        }
-        places.RemoveRange(first, places.Count - first);
-        return false;
     }
 }
