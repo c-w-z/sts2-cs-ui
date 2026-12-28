@@ -12,7 +12,7 @@ namespace CsUi;
 /// </summary>
 internal sealed class SmallCard
 {
-    // Match small_card.gdshader.
+    // Match small_card.gdshader. On the table, it is as large as this at the far edge.
     public static readonly Vector2 Size = new(92f, 134f);
     public static readonly Vector2 PrintMiddle = new(46f, 43f);
     private const float Margin = 16f;
@@ -266,7 +266,7 @@ internal sealed class SmallCard
     /// Lays the card at a place on the table where it rests, or holds it up there. The place is the one on the screen while
     /// the table is not moved.
     /// </summary>
-    public void Lie(Vector2 at, float scale, float delta)
+    public void Lie(Vector2 at, float delta)
     {
         Place = at;
         _slide = new Vector2(TableView.PanAt(TableView.ToStage(_holder, at).Y), TableView.Drop);
@@ -290,7 +290,8 @@ internal sealed class SmallCard
         // At once, or it would still be in front of a screen while it falls, and then jump behind it.
         Layers.Put(_holder, Layers.Lying);
         Vector2 stage = TableView.ToStage(_holder, at + new Vector2(_slide.X, 0f));
-        MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
+        float scale = Mathf.Lerp(TableView.ScaleAt(stage.Y), LiftedScale, _lift);
+        MoveTo(at, TableView.Lying(scale, stage.Y), TableView.ShearAt(stage), delta);
     }
 
     /// <summary>Moves a card that is picked up.</summary>
@@ -355,7 +356,8 @@ internal sealed class SmallCard
 
     private void Show(Vector2 scale, float shear)
     {
-        Vector2 body = KeepsItsPlace ? TableView.Lying(1f, TableView.ToStage(_holder, Place).Y) : scale;
+        float row = TableView.ToStage(_holder, Place).Y;
+        Vector2 body = KeepsItsPlace ? TableView.Lying(TableView.ScaleAt(row), row) : scale;
         bool isRedrawn = _holder.Size != Size || _holder.Scale != body;
         _holder.Size = Size;
         _holder.PivotOffset = Size / 2f;

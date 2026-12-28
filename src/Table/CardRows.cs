@@ -5,10 +5,10 @@ using Godot;
 namespace CsUi;
 
 /// <summary>
-/// Places for small cards in rows on the table, in stage pixels. Cards always keep their size, but the columns run away
-/// from the player like all lines on the table, so they are a little wider in near rows. When there is not enough room,
-/// every row first covers the names of the row behind it, and then the cards of a row cover each other, so that their
-/// pictures stay visible.
+/// Places for small cards in rows on the table, in stage pixels. The columns run away from the player like all lines on
+/// the table, so near rows are a little wider, and their cards larger. When there is not enough room, every row first
+/// covers the names of the row behind it, and then the cards of a row cover each other, so that their pictures stay
+/// visible.
 /// </summary>
 internal static class CardRows
 {
@@ -31,12 +31,17 @@ internal static class CardRows
     public readonly record struct Region(
         float FirstRow, float Limit, Func<float, float> Left, Func<float, float> Right, float? FirstLeft = null);
 
-    public static float HeightAt(float row) => SmallCard.Size.Y * TableView.FlatnessAt(row);
+    public static float HeightAt(float row) => HeightAt(row, SmallCard.Size.Y);
+
+    private static float HeightAt(float row, float height) => height * TableView.ScaleAt(row) * TableView.FlatnessAt(row);
+
+    /// <summary>From the middle of a card to its side.</summary>
+    public static float HalfWidthAt(float row) => SmallCard.Size.X / 2f * TableView.ScaleAt(row);
 
     public static float Next(float row) => row + HeightAt(row) + Gap;
 
     /// <summary>How far apart cards are in a row, from their distance at the far edge.</summary>
-    public static float PitchAt(float row, float pitch) => TableView.Towards(pitch, TableView.FarEdge, row);
+    public static float PitchAt(float row, float pitch) => pitch * TableView.ScaleAt(row);
 
     /// <summary>
     /// Adds places for some cards, first in one region and then in another one. Returns false and adds nothing if there is
@@ -93,7 +98,7 @@ internal static class CardRows
                 }
                 places.Add(new Vector2(x, row));
             }
-            row = coversNames && left == null ? row + PrintHeight * TableView.FlatnessAt(row) : Next(row);
+            row = coversNames && left == null ? row + HeightAt(row, PrintHeight) : Next(row);
             left = null;
         }
     }

@@ -85,6 +85,9 @@ internal static class TableView
     /// <summary>Follows a line on the table that runs away from the player, from one stage row to another.</summary>
     public static float Towards(float x, float fromRow, float toRow) => x * (toRow - Horizon) / (fromRow - Horizon);
 
+    /// <summary>How large something on the table looks at a stage row, compared to the far edge.</summary>
+    public static float ScaleAt(float row) => Towards(1f, FarEdge, row);
+
     /// <summary>A position in the viewport of a node, in stage pixels.</summary>
     public static Vector2 ToStage(CanvasItem node, Vector2 position) => position - node.GetViewportRect().Size / 2f;
 

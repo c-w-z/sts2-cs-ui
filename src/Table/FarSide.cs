@@ -54,6 +54,7 @@ internal static class FarSide
     private const float LimitInFight = -195f;
     private const float NearMargin = 6f;
     private const float ListPitch = 70f;
+    private const float ListTop = 20f;
 
     private const int MostPotionsInRow = 9;
     private const int MaxPotionRows = 3;
@@ -385,7 +386,7 @@ internal static class FarSide
         bool isCrowded = crowd.IsFight || crowd.IsEvent || crowd.IsUp;
         CardRows.Region? more = isCrowded ? null : new(
             FirstRowOfMore, LimitOfMore, at => PlaceAt(LeftOfMore, at),
-            _ => crowd.View.X / 2f - ScreenMargin - SmallCard.Size.X / 2f);
+            at => crowd.View.X / 2f - ScreenMargin - CardRows.HalfWidthAt(at));
         CardRows.Region region = isCrowded
             ? new(
                 row, crowd.IsUp ? row + CardRows.HeightAt(row) : crowd.IsFight ? LimitInFight : LimitFor(crowd), LeftAt, RightAt,
@@ -403,8 +404,8 @@ internal static class FarSide
         Vector2 first = EnergyCards.PlaceAt(crowd.Energies, crowd.View);
         float row = first.Y;
         CardRows.Region region = new(
-            row, row + SmallCard.Size.Y / 2f, _ => first.X,
-            _ => crowd.View.X / 2f - RightAtCrab - crowd.Marks - SmallCard.Size.X / 2f);
+            row, row + CardRows.HeightAt(row) / 2f, _ => first.X,
+            at => crowd.View.X / 2f - RightAtCrab - crowd.Marks - CardRows.HalfWidthAt(at));
         CardRows.Lay(Places, crowd.Belongings, region);
         region = region with { FirstLeft = Places[^1].X + CardRows.PitchAt(row, CardRows.Pitch) };
         IsPiled = !CardRows.Lay(Places, crowd.Relics, region);
@@ -416,7 +417,7 @@ internal static class FarSide
 
     private static float LimitFor(Crowd crowd) => Mathf.Max(
         crowd.IsEvent ? HighestLimit : TableView.FarEdge,
-        Mathf.Min(Limit, crowd.Head - HeadGap - ListPitch * crowd.Players));
+        Mathf.Min(Limit, crowd.Head - HeadGap - (crowd.Players > 0 ? ListTop + ListPitch * crowd.Players : 0f)));
 
     /// <summary>
     /// Lays the gold and the potions. Potions only cover each other when they do not fit into all of their rows. Returns
@@ -432,7 +433,7 @@ internal static class FarSide
         int most = (int)(width / pitch) + 1;
         // Near rows are short next to the page of an event.
         most = _crowd.IsEvent ? most : Mathf.Min(most, MostPotionsInRow);
-        int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, _crowd.IsUp ? 1 : MaxPotionRows);
+        int rows = Mathf.Clamp(Mathf.CeilToInt((float)potions / most), 1, MostPotionRows(row));
         most = Mathf.Max(most, Mathf.CeilToInt((float)potions / rows));
         float part = Mathf.Min(1f, width / (Mathf.Max(most - 1, 1) * pitch));
         for (int i = 0; i < potions; i++)
@@ -444,6 +445,26 @@ internal static class FarSide
             Places.Add(new Vector2(LeftAt(row) + i % most * CardRows.PitchAt(row, CardRows.Pitch * part), row));
         }
         return row;
+    }
+
+    /// <summary>How many rows of potions there is room for, above the list of the players in rooms and on the map.</summary>
+    private static int MostPotionRows(float row)
+    {
+        if (_crowd.IsUp)
+        {
+            return 1;
+        }
+        if (_crowd.IsFight || _crowd.IsEvent)
+        {
+            return MaxPotionRows;
+        }
+        float limit = LimitFor(_crowd);
+        int rows = 1;
+        for (float next = CardRows.Next(row); rows < MaxPotionRows && next + CardRows.HeightAt(next) / 2f <= limit; next = CardRows.Next(next))
+        {
+            rows++;
+        }
+        return rows;
     }
 
     private static float Towards(float x, float row) => TableView.Towards(x, Top, row);
@@ -461,7 +482,7 @@ internal static class FarSide
         // There are only a few columns next to the page of an event, so relics also lie below the gold while the screen
         // is wide enough: the columns run away from the player.
         bool isBelowGold = _crowd.IsEvent && !IsFirst(row)
-            && gold - SmallCard.Size.X / 2f > NearMargin - _crowd.View.X / 2f;
+            && gold - CardRows.HalfWidthAt(row) > NearMargin - _crowd.View.X / 2f;
         return isBelowGold ? gold : gold + CardRows.PitchAt(row, CardRows.Pitch);
     }
 
@@ -477,7 +498,7 @@ internal static class FarSide
             : (_crowd.IsFight ? EventPage.LeftOverFight : EventPage.Left) - CardRows.Gap;
         if (!_crowd.IsFight)
         {
-            return right - SmallCard.Size.X / 2f;
+            return right - CardRows.HalfWidthAt(row);
         }
         foreach (Rect2 creature in Creatures)
         {
@@ -486,7 +507,7 @@ internal static class FarSide
                 right = Mathf.Min(right, creature.Position.X - CreatureGap);
             }
         }
-        return right - SmallCard.Size.X / 2f;
+        return right - CardRows.HalfWidthAt(row);
     }
 
     /// <summary>Looks where creatures stand whenever some come or go. They also move while they fight.</summary>
