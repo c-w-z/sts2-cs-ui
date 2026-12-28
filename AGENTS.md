@@ -29,9 +29,10 @@ This file has only what always applies.
 - How several parts look or fit together: `docs/STYLE.md`, in Simplified Chinese.
 - What is open, not tested, or a known problem: `docs/PLAN.md`, in Simplified Chinese.
 - A procedure for certain tasks: a skill in `.agents/skills/`, in English.
+- What is new for players in each public version: `changelog/`, in English and Simplified Chinese. Only an upload changes it (`publish-workshop` skill).
 - What applies to every task: this file.
 
-Write each fact once, and only how things are now. Update `README.md` when something that it says is no longer true, or when players get a new option or limit.
+Write each fact once, and only how things are now. Only `changelog/` keeps history. Update `README.md` when something that it says is no longer true, or when players get a new option or limit.
 
 ## Finish a change
 

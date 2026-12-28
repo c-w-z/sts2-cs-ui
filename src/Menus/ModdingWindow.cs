@@ -1,8 +1,12 @@
+using System;
+using System.IO;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
+using MegaCrit.Sts2.addons.mega_text;
 
 namespace CsUi;
 
@@ -105,11 +109,12 @@ internal static class ModdingWindow
     // PCK of a mod, and this mod has none.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NModInfoContainer), nameof(NModInfoContainer.Fill))]
-    private static void AfterFill(Mod mod, TextureRect ____image, Control ____description)
+    private static void AfterFill(Mod mod, TextureRect ____image, MegaRichTextLabel ____description)
     {
         if (mod.manifest?.id == "CsUi")
         {
             ____image.Texture = cover ??= LicensedArt.Load("cover");
+            ____description.Text += "\n" + LoadChangelog();
         }
 
         ____image.Visible = ____image.Texture != null;
@@ -119,6 +124,16 @@ internal static class ModdingWindow
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NModInfoContainer), nameof(NModInfoContainer.Clear))]
     private static void AfterClear(TextureRect ____image) => ____image.Visible = false;
+
+    private static string LoadChangelog()
+    {
+        bool isChinese = LocManager.Instance.Language.StartsWith("zh", StringComparison.Ordinal);
+        string name = isChinese ? "changelog/zh" : "changelog/en";
+        using Stream stream = typeof(ModdingWindow).Assembly.GetManifestResourceStream(name)
+            ?? throw new FileNotFoundException($"Embedded text '{name}' is missing.");
+        using StreamReader reader = new(stream);
+        return reader.ReadToEnd().ReplaceLineEndings("\n");
+    }
 
     private static void PrintScrollbar(VScrollBar scrollbar)
     {

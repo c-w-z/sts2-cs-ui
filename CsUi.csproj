@@ -26,6 +26,7 @@
     <EmbeddedResource Include="art\*.png;art\*.jpg" LogicalName="art/%(Filename)" />
     <EmbeddedResource Include="art\verbs\*.png" LogicalName="art/verbs/%(Filename)" />
     <EmbeddedResource Include="fonts\*.ttf" LogicalName="fonts/%(Filename)" />
+    <EmbeddedResource Include="changelog\*.txt" LogicalName="changelog/%(Filename)" WithCulture="false" />
   </ItemGroup>
 
   <!-- dotnet build -t:Install -->
