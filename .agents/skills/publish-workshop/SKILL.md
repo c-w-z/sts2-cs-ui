@@ -5,16 +5,31 @@ description: Use when the user asks to upload this mod to the Steam Workshop, to
 
 # Publish on the Workshop
 
+## Version
+
+`version` in `CsUi.json` changes only for an upload. Between uploads it ends in `-dev`. Compare with the last public version and use the highest level that applies. Raise it once per public upload, and set the lower numbers to 0.
+
+- Major: `1.0.0` means that the planned content is complete and stable. The user decides when. After that, only a new direction for the whole design raises it.
+- Minor: a new page or option, a clearly different look, or a higher `min_game_version`.
+- Patch: only fixes, compatibility and small corrections of the look.
+
+A test version for friends is the next public version with `-beta.1`, `-beta.2` and so on. The game sorts `0.9.0-beta.1` < `0.9.0-dev` < `0.9.0`.
+
+Never upload a version twice, or one that is lower than an earlier upload. If a player has a local copy and the Workshop copy, the game loads the higher version, and the local copy if they are equal.
+
+## Steps
+
 The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the user only asked for a part of it, do only that step.
 
-1. Commit everything. Then run `uv run regress.py --compat` in `kit/`. Its exit code must be 0 (`test-in-game` skill).
+1. Set `version` by the rules above and commit everything. Then run `uv run regress.py --compat` in `kit/`. Its exit code must be 0 (`test-in-game` skill).
 2. Fill `content/` with `dotnet build -c Release -t:Install -p:ModOutput=<path of content>`. It must have the DLL, `CsUi.json` and the licence of the font, and nothing else.
 3. Compare `previews/` and `image.png` with the current look. Shoot what is out of date again with the run `Covers`, and put the pictures together with `kit/previews.py`. It writes them into `draft/`. Git does not keep the pictures, so replace the old ones only after the user agreed. Every picture must be smaller than 1 MB, and the cover must show the Sixth History logo. The mods page of the game shows the same cover: `previews.py` also makes `draft/cover.jpg`, which goes to `art/`.
 4. Check `description.txt` against `README.md`, in both languages:
    - It says that the mod is unofficial.
    - It credits everything in `art/` and `fonts/`, and tells how it was adapted.
    - What it says about cards, other mods and known limits is still true.
-5. Write the `changeNote` in `workshop.json`.
+5. Write the `changeNote` in `workshop.json`. Start it with the version.
 6. Show the user the pictures, the description, the change note and the `visibility`, and tell whether this makes a new item or updates one. Wait for a clear yes.
 7. Upload with the [uploader of Mega Crit](https://github.com/megacrit/sts2-mod-uploader). It updates the item in `mod_id.txt`, and makes a new one if that file is missing. Commit that file.
-8. Mega Crit reviews uploads before players can get them. Tell the user the state that the uploader shows.
+8. Tag the commit that `content/` was built from with `v<version>`. Then set `version` to the next `-dev` and commit it: `0.9.1-dev` after `0.9.0`, `0.9.0-dev` after `0.9.0-beta.1`. Ask before you push the tag.
+9. Mega Crit reviews uploads before players can get them. Tell the user the state that the uploader shows.
