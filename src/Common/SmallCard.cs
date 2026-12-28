@@ -287,7 +287,8 @@ internal sealed class SmallCard
         SetBorder(false);
         _lift = Mathf.Lerp(_lift, 0f, Mathf.Min(1f, delta * FallSpeed));
         _lift = _lift < LandedLimit || AreCovered ? 0f : _lift;
-        Layers.Put(_holder, _lift > 0f ? Layers.Falling : Layers.Lying);
+        // At once, or it would still be in front of a screen while it falls, and then jump behind it.
+        Layers.Put(_holder, Layers.Lying);
         Vector2 stage = TableView.ToStage(_holder, at + new Vector2(_slide.X, 0f));
         MoveTo(at, TableView.Lying(Mathf.Lerp(scale, LiftedScale, _lift), stage.Y), TableView.ShearAt(stage), delta);
     }

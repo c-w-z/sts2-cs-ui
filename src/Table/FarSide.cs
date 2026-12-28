@@ -107,7 +107,7 @@ internal static class FarSide
     {
         IsOnTable = IsUp = false;
         (_shade, _backstop) = (0f, 1f);
-        (_crowd, _room, _isCovered) = (default, null, false);
+        (_crowd, _room, _isCovered, GivesWay) = (default, null, false, false);
         NGlobalUi ui = __instance.GetParent<NGlobalUi>();
         SceneTree tree = __instance.GetTree();
         GoldCard? gold = null;
@@ -238,6 +238,29 @@ internal static class FarSide
             return;
         }
         _isCovered = isCovered;
+        UpdatePointer(ui);
+    }
+
+    /// <summary>Whether the pointer is on a button in front of the things on the table, so that they do not take it.</summary>
+    public static bool GivesWay { get; private set; }
+
+    /// <summary>Set by <see cref="PointerOrder"/>.</summary>
+    public static void GiveWay(NGlobalUi ui, bool givesWay)
+    {
+        if (givesWay == GivesWay)
+        {
+            return;
+        }
+        GivesWay = givesWay;
+        ui.TopBar.MouseBehaviorRecursive = BehaviorFor(givesWay);
+        UpdatePointer(ui);
+    }
+
+    private static Control.MouseBehaviorRecursiveEnum BehaviorFor(bool isIgnored) =>
+        isIgnored ? Control.MouseBehaviorRecursiveEnum.Disabled : Control.MouseBehaviorRecursiveEnum.Inherited;
+
+    private static void UpdatePointer(NGlobalUi ui)
+    {
         Control?[] parts =
         [
             ui.RelicInventory, ui.TopBar.LeftContainer, ui.TopBar.Deck, ui.TopBar.Map, ui.MultiplayerPlayerContainer,
@@ -247,9 +270,7 @@ internal static class FarSide
         {
             if (part != null)
             {
-                part.MouseBehaviorRecursive = isCovered
-                    ? Control.MouseBehaviorRecursiveEnum.Disabled
-                    : Control.MouseBehaviorRecursiveEnum.Inherited;
+                part.MouseBehaviorRecursive = BehaviorFor(_isCovered || GivesWay);
             }
         }
     }

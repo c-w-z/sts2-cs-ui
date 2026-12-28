@@ -25,7 +25,7 @@ internal static class Layers
     /// <summary>The hand, the map, and all screens and windows of the game.</summary>
     public const int Screens = 0;
 
-    /// <summary>Cards on their way back to the table, or into a pile.</summary>
+    /// <summary>Cards on their way into a pile.</summary>
     public const int Falling = 1;
 
     /// <summary>What the player holds up.</summary>

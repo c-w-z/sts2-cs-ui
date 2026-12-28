@@ -24,6 +24,7 @@ internal static class PaperButton
         image.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         image.StretchMode = TextureRect.StretchModeEnum.Scale;
         image.Material = MakeMaterial(pill, isGlow: false);
+        PointerOrder.Add(image);
     }
 
     /// <summary>Changes the place of a pill or a glow.</summary>
