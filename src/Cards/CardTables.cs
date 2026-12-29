@@ -229,7 +229,12 @@ internal static class PreviewWindow
     {
         (Texture2D icon, Color color) = screen switch
         {
+#if GAME_111
+            // This version of the game has no picture for upgrades.
+            NDeckUpgradeSelectScreen => (Load("reward_icon_card.png"), new Color("7fcf5a")),
+#else
             NDeckUpgradeSelectScreen => (Load("reward_icon_card_upgrade.png"), new Color("7fcf5a")),
+#endif
             NDeckEnchantSelectScreen when screen.GetNode<TextureRect>("%EnchantmentIcon").Texture is { } enchantment =>
                 (enchantment, MainColor.Of(enchantment)),
             _ => (Load("reward_icon_card.png"), new Color("a452f2")),
