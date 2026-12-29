@@ -107,9 +107,11 @@ internal static class PopupSheets
         Place(title, Control.LayoutPreset.TopWide, new Rect2(Left, TitleTop, -Right - Left, TitleHeight));
         // The text always has the room of the longest one, so that its size does not depend on the size of the sheet.
         RichTextLabel text = popup.GetNode<RichTextLabel>("Description");
-        Place(text, Control.LayoutPreset.TopWide, new Rect2(Left, TextTop, -Right - Left, TextLimit));
+        // A title with two lines makes its label taller.
+        float textTop = TextTop + title.Size.Y - TitleHeight;
+        Place(text, Control.LayoutPreset.TopWide, new Rect2(Left, textTop, -Right - Left, TextLimit));
 
-        float height = Mathf.Max(MinHeight, TextTop + Mathf.Min(text.GetContentHeight(), TextLimit) + TextBottom + Strip);
+        float height = Mathf.Max(MinHeight, textTop + Mathf.Min(text.GetContentHeight(), TextLimit) + TextBottom + Strip);
         float change = Mathf.Round((height - popup.Size.Y) / 2f);
         popup.OffsetTop -= change;
         popup.OffsetBottom += change;

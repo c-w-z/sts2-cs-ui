@@ -58,6 +58,7 @@ internal static class RunJournal
     private static readonly Color Upgraded = new("2f7d4e");
     private static readonly Color Enchanted = new("7d3aa8");
     private static readonly Color Asleep = new(0.62f, 0.62f, 0.62f, 0.55f);
+    private const int SmallestCardName = 17;
     private static readonly char[] ListEnd = [' ', ',', '，', '、', '،'];
     private static readonly Regex CountSpace = new(@"(?<=\d) (?=\S)");
     private static readonly Shader LedgerCard = Skin.LoadShader("ledger_card");
@@ -329,6 +330,8 @@ internal static class RunJournal
         };
         ____cardImage.AddChild(card);
         ____cardImage.MoveChild(card, 0);
+        // In vanilla the longest names end in dots.
+        ____titleLabel.MinFontSize = SmallestCardName;
         Paper.PrintTitle(
             ____titleLabel, model.Enchantment != null ? Enchanted : model.CurrentUpgradeLevel > 0 ? Upgraded : Skin.Ink);
     }
