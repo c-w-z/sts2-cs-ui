@@ -36,7 +36,8 @@ Use that workspace for every step, including the build and the status check. Nev
 4. Compare `previews/` and `image.png` with the current look. Shoot what is out of date again with the run `Covers`, and put the pictures together with `kit/previews.py`. It writes them into `draft/`. Git does not keep the pictures, so replace the old ones only after the user agreed. Every picture must be smaller than 1 MB, and the cover must show the Sixth History logo. The mods page of the game shows the same cover: `previews.py` also makes `draft/cover.jpg`, which goes to `art/`.
 5. Check `description.txt` against `README.md`, in both languages:
    - It says that the mod is unofficial.
-   - `CultistSimulatorUI/discussions.txt` has the pinned threads of both items. Its credits name everything in `art/` and `fonts/`, and tell how it was adapted. The description points to them.
+   - It names and links the Sixth History Community Licence. It does not list the pictures and the font: `README.md` does.
+   - `CultistSimulatorUI/discussions.txt` has the pinned thread for bugs of both items. The description points to it.
    - What it says about cards, other mods and known limits is still true.
 6. Write the `changeNote` in `workshop.json`: the version, then the newest part of both files in `changelog/`, without the BBCode.
 7. Show the user the pictures, the description, the change note and the `visibility`, and tell whether this makes a new item or updates one. Wait for a clear yes. If the user wants another change note, change `changelog/` too, and go on from step 2.
