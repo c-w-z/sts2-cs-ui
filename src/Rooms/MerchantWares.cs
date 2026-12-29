@@ -159,7 +159,9 @@ internal static class MerchantWares
         plate.Size = slip.Size = new Vector2(width, PlateHeight);
     }
 
+    // All of these run before other mods, so that the colors that they give to prices stay.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.High)]
     [HarmonyPatch(typeof(NMerchantCard), "UpdateVisual")]
     private static void AfterUpdateCard(NMerchantCard __instance, MegaLabel ____costLabel, MerchantCardEntry? ____cardEntry)
     {
@@ -170,6 +172,7 @@ internal static class MerchantWares
     }
 
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.High)]
     [HarmonyPatch(typeof(NMerchantRelic), "UpdateVisual")]
     private static void AfterUpdateRelic(
         NMerchantRelic __instance,
@@ -195,6 +198,7 @@ internal static class MerchantWares
     }
 
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.High)]
     [HarmonyPatch(typeof(NMerchantPotion), "UpdateVisual")]
     private static void AfterUpdatePotion(
         NMerchantPotion __instance,
@@ -259,6 +263,7 @@ internal static class MerchantWares
         slot.GetGlobalTransform() * ((SmallCard.PrintMiddle - SmallCard.Size / 2f) * SmallScale) - iconSize / 2f;
 
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.High)]
     [HarmonyPatch(typeof(NMerchantCardRemoval), "UpdateVisual")]
     private static void AfterUpdateRemoval(
         NMerchantCardRemoval __instance,

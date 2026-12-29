@@ -49,7 +49,9 @@ internal static class HealthBarPatches
         __instance.GetNode<Control>("%BlockContainer").Position += new Vector2(0f, (BarHeight - 16f) / 2f + BlockMargin / 2f);
     }
 
+    // Before other mods, so that the colors that they choose stay.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.High)]
     [HarmonyPatch(nameof(NHealthBar.RefreshValues))]
     private static void AfterRefreshValues(Control ____hpForeground, MegaLabel ____hpLabel)
     {

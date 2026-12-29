@@ -201,7 +201,9 @@ internal static class PowerAspects
         }
     }
 
+    // Other mods replace the text of the amount, and the width has to fit the final one.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
     [HarmonyPatch(typeof(NPower), "RefreshAmount")]
     private static void AfterRefreshAmount(NPower __instance, PowerModel? ____model, MegaLabel ____amountLabel)
     {
