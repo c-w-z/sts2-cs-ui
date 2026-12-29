@@ -29,7 +29,8 @@
 GMV 在同一个晚上发到所有平台，不等周末。前提是审核已通过，并且不是好友的账号能订阅和启动。发布后作者要在，方便马上处理 bug。
 
 - [ ] 作者：检查 GMV：前几秒看得出不是原版界面，结尾有 mod 名字，放了 Sixth History logo 和非官方声明，音乐可以用。先以不公开的方式传到 YouTube，看有没有版权限制
-- [ ] 准备各平台的标题、简介和置顶评论，选项名用现在的“单色滤镜”，填上公开版链接
+- [ ] 在各平台的草稿（`draft/promo.txt`）里填上公开版链接和音乐
+- [ ] 作者：自己写 Reddit 的标题和正文。r/slaythespire 会删掉 AI 写的帖子，草稿里只有要点。视频里有后期 Boss 或结局的话，帖子要标 spoiler
 - [ ] 作者：提前看 STS Discord、r/slaythespire 和 r/weatherfactory 的规则，把 GMV 传到 B 站和 YouTube 存好，先不公开
 - [ ] 作者：21:30 到 22:30 之间依次公开 B 站和 YouTube 的 GMV，再发 STS Discord（直接传短视频）和 r/slaythespire。r/weatherfactory 的内容侧重设计，不和前一篇重复
 - [ ] GMV 发布后，把链接放进 Workshop 页面
