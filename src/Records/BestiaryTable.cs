@@ -6,7 +6,6 @@ using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
@@ -159,7 +158,7 @@ internal static class BestiaryTable
     {
         RichTextLabel name = screen.GetNode<RichTextLabel>("%MonsterName");
         SettingsWindow.PrintLight(name, Skin.LightTitle);
-        name.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        name.SetBold("normal_font");
         name.AddThemeColorOverride("font_outline_color", Skin.Ink);
         name.AddThemeConstantOverride("outline_size", 10);
         ColorRect strip = new()
@@ -218,7 +217,7 @@ internal static class BestiaryTable
         ____nameLabel.Modulate = Colors.White;
         ____nameLabel.OffsetBottom = -12f;
         ____nameLabel.AddThemeFontSizeOverride("normal_font_size", 28);
-        ____nameLabel.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        ____nameLabel.SetBold("normal_font");
         SettingsWindow.PrintLight(____nameLabel, Skin.LightTitle);
         Control heading = ____nameLabel.GetParent<Control>();
         heading.AddChild(new ColorRect

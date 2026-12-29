@@ -3,7 +3,6 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -49,7 +48,7 @@ internal static class CardTables
             margins.AddThemeConstantOverride("margin_bottom", 17);
             text.AddThemeColorOverride("default_color", TextColor);
             text.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-            text.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+            text.SetBold("normal_font");
         }
         if (screen.GetNodeOrNull<Label>("%ViewUpgradesLabel") is { } label)
         {

@@ -4,7 +4,6 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.UI;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.addons.mega_text;
@@ -138,8 +137,7 @@ internal static class CardPatches
 
         // Ink on paper needs a heavier title than the outlined vanilla one.
         Label title = __instance.GetNode<Label>("%TitleLabel");
-        title.AddThemeFontOverride("font", __instance.GetNode<Label>("%EnergyLabel").GetThemeFont("font"));
-        title.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        title.SetBold("font", __instance.GetNode<Label>("%EnergyLabel").GetThemeFont("font"));
 
         _vanillaPlate ??= __instance.GetNode<NinePatchRect>("%TypePlaque").Texture;
         TextureRect shadow = __instance.GetNode<TextureRect>("CardContainer/Shadow");

@@ -3,7 +3,6 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Screens.CustomRun;
@@ -198,7 +197,7 @@ internal static class CustomRunTable
         label.AddThemeColorOverride("default_color", Skin.Ink);
         label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.AddThemeConstantOverride("outline_size", 0);
-        label.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        label.SetBold("normal_font");
         label.MaxFontSize = 22;
     }
 }

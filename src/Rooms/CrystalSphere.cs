@@ -1,6 +1,5 @@
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Events;
 using MegaCrit.Sts2.Core.Nodes.Events.Custom.CrystalSphere;
 using MegaCrit.Sts2.addons.mega_text;
@@ -55,7 +54,7 @@ internal static class CrystalSphere
         instructions.MoveChild(sheet, 0);
         sheet.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         RichTextLabel title = instructions.GetNode<RichTextLabel>("%InstructionsTitle");
-        title.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        title.SetBold("normal_font");
         title.Material = EventOptions.Text;
         // Becomes ink through the material.
         title.AddThemeColorOverride("default_color", new Color("505050"));

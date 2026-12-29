@@ -1,7 +1,6 @@
 using System;
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Potions;
@@ -170,7 +169,7 @@ internal static class StatusBar
 
     private static void PrintLight(Label label, Color color)
     {
-        label.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        label.SetBold("font");
         label.AddThemeColorOverride("font_color", color);
         label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         label.AddThemeConstantOverride("outline_size", 0);

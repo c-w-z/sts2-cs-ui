@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Ancients;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Events;
@@ -116,7 +115,7 @@ internal static class AncientPage
     private static void BeforeBannerReady(NAncientNameBanner __instance)
     {
         RichTextLabel name = __instance.GetNode<RichTextLabel>("%Title");
-        name.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        name.SetBold("normal_font");
         name.AddThemeColorOverride("default_color", NameColor);
         // Fallback fonts for other scripts are taller and would touch the epithet.
         name.OffsetTop = NameOffset;

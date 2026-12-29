@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
 using MegaCrit.Sts2.Core.Nodes.Screens.ProfileScreen;
 using MegaCrit.Sts2.addons.mega_text;
@@ -42,8 +41,7 @@ internal static class ProfileVerb
         Verbs.Add(__instance, verb);
 
         Paper.PrintTitle(____title, Skin.LightTitle);
-        Paper.PrintTitle(____description, Skin.LightText);
-        ____description.ApplyLocaleFontSubstitution(FontType.Regular, "font");
+        Paper.PrintPlain(____description, Skin.LightText);
 
         Print(____title, TextGap, TitleHeight, TitleSize);
         Print(____description, TextGap + TitleHeight, DescriptionHeight, DescriptionSize);

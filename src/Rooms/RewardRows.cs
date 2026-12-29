@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.Potions;
 using MegaCrit.Sts2.Core.Nodes.Rewards;
@@ -97,7 +96,7 @@ internal static class RewardRows
         text.OffsetRight = -14f;
         RichTextLabel label = text.GetNode<RichTextLabel>("%Label");
         Paper.PrintText(label, Skin.InkText);
-        label.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        label.SetBold("normal_font");
         label.AddThemeFontSizeOverride("normal_font_size", 27);
 
         // The bright border shows the focus.

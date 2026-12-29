@@ -1,5 +1,4 @@
 using Godot;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 
 namespace CsUi;
 
@@ -60,11 +59,17 @@ internal static class Paper
     /// <summary>A bold title in one color. Also removes the outline and the shadow that vanilla text has.</summary>
     public static void PrintTitle(Label title, Color color)
     {
-        title.ApplyLocaleFontSubstitution(FontType.Bold, "font");
-        title.AddThemeColorOverride("font_color", color);
-        title.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-        title.AddThemeConstantOverride("outline_size", 0);
-        title.AddThemeConstantOverride("shadow_outline_size", 0);
+        title.SetBold("font");
+        PrintPlain(title, color);
+    }
+
+    /// <summary>Text in one color, in the font that it has.</summary>
+    public static void PrintPlain(Label label, Color color)
+    {
+        label.AddThemeColorOverride("font_color", color);
+        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
+        label.AddThemeConstantOverride("outline_size", 0);
+        label.AddThemeConstantOverride("shadow_outline_size", 0);
     }
 
     /// <summary>

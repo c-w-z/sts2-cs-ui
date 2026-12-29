@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Screens.StatsScreen;
 using MegaCrit.Sts2.Core.Saves;
@@ -139,7 +138,7 @@ internal static class StatsLedger
         foreach (MegaRichTextLabel label in new[] { ____topLabel, ____bottomLabel })
         {
             Paper.PrintText(label);
-            label.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+            label.SetBold("normal_font");
             label.AddThemeFontSizeOverride("normal_font_size", 25);
         }
         ____icon.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;

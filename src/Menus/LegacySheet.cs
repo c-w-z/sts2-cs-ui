@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 
 namespace CsUi;
@@ -128,7 +127,7 @@ internal static class LegacySheet
         relicText.MinFontSize = 16;
         MegaRichTextLabel relicTitle = relic.GetNode<MegaRichTextLabel>("Name/RichTextLabel");
         Paper.PrintText(relicTitle);
-        relicTitle.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        relicTitle.SetBold("normal_font");
         relicTitle.AddThemeColorOverride("default_color", TextColor);
         relic.GetNode<Control>("Name").Position = new Vector2(0f, 20f);
         relic.GetNode<Control>("Name").Size = new Vector2(TextWidth, 36f);

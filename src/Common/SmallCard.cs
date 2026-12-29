@@ -1,6 +1,5 @@
 using System.Linq;
 using Godot;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.addons.mega_text;
 
@@ -115,7 +114,7 @@ internal sealed class SmallCard
         _face.Visible = false;
         holder.AddChild(_face);
         holder.MoveChild(_face, 0);
-        _name.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        _name.SetBold("font");
     }
 
     private static (ColorRect Face, MegaLabel Name) MakeFace(Font font)
@@ -160,7 +159,7 @@ internal sealed class SmallCard
         image.Name = "CsUiIcon";
         card.AddChild(image);
         parent.AddChild(card);
-        label.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        label.SetBold("font");
         ShaderMaterial material = (ShaderMaterial)face.Material;
         material.SetShaderParameter("flat_color", color);
         material.SetShaderParameter("ground", (int)ground);

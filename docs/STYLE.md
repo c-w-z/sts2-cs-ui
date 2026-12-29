@@ -75,8 +75,8 @@
 ## 文字
 
 - 深色底上：标题 `Skin.LightTitle`，正文 `Skin.LightText`，数字 `Aspects.NumberColor`，描边 `Skin.Ink`
-- 任何语言里，拉丁字母、俄文和数字都是 Philosopher，其他文字用原版给那种语言的字体，行高和原版一样。这些都在 `Lettering` 里定，不要在各个页面里换字体。波兰文例外：Philosopher 缺字母，整段用原版的字体
-- 粗体用 `ApplyLocaleFontSubstitution(FontType.Bold, …)`，中文会变成思源宋体
+- 任何语言里，拉丁字母、俄文和数字都是 Philosopher，其他文字用原版给那种语言的字体，行高和原版一样。波兰文例外：Philosopher 缺字母，整段用原版的字体
+- 字体是玩家的选项，选“游戏原版”时 mod 完全不改字体，粗体也不改。所以字体只在 `Lettering` 里定，不要在各个页面里换：标题用 `Paper.PrintTitle`，其他粗体用 `SetBold`，所有语言都会变粗，中文是思源宋体
 - 文字不得溢出、重叠或小到看不清
 - 说明框的位置由原版和其他 mod 决定，再由 `TipStack` 统一整理，不要在各个页面里另外处理。贴着屏幕下沿的东西用 `TipPlace.Above`
 

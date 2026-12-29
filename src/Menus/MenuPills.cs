@@ -211,7 +211,7 @@ internal static class MenuPills
 
     private static void PrintEntry(Label label)
     {
-        label.AddThemeFontOverride("font", GD.Load<Font>(WareCard.FontPath));
+        label.SetBold("font", GD.Load<Font>(WareCard.FontPath));
         // Abandoning a run destroys it.
         Paper.PrintTitle(label, label.GetParent().Name == "AbandonRunButton" ? Paper.Warning : Skin.Ink);
         float width = label.GetThemeFont("font").GetStringSize(label.Text, fontSize: FontSize).X;

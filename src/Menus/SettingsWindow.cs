@@ -241,10 +241,10 @@ internal static class SettingsWindow
     [HarmonyPatch(typeof(NInputSettingsEntry), nameof(NInputSettingsEntry._Ready))]
     private static void BeforeEntry(NInputSettingsEntry __instance)
     {
-        PrintPlain(__instance.GetNode<Label>("%InputLabel"), Skin.LightTitle);
-        PrintPlain(__instance.GetNode<Label>("%MKbBindingInputLabel"), Aspects.NumberColor);
-        PrintPlain(__instance.GetNode<Label>("%KbModeBindingInputLabel"), Aspects.NumberColor);
-        PrintPlain(__instance.GetNode<Label>("%MissingControllerBindingLabel"), Aspects.NumberColor);
+        Paper.PrintPlain(__instance.GetNode<Label>("%InputLabel"), Skin.LightTitle);
+        Paper.PrintPlain(__instance.GetNode<Label>("%MKbBindingInputLabel"), Aspects.NumberColor);
+        Paper.PrintPlain(__instance.GetNode<Label>("%KbModeBindingInputLabel"), Aspects.NumberColor);
+        Paper.PrintPlain(__instance.GetNode<Label>("%MissingControllerBindingLabel"), Aspects.NumberColor);
     }
 
     // Keys stand in brackets, like the ones on the pills of the clock. Vanilla paints the ones of the input that is not in
@@ -278,13 +278,6 @@ internal static class SettingsWindow
         {
             item.Modulate = OtherInput;
         }
-    }
-
-    private static void PrintPlain(Label label, Color color)
-    {
-        label.AddThemeColorOverride("font_color", color);
-        label.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
-        label.AddThemeConstantOverride("outline_size", 0);
     }
 
     [HarmonyPrefix]

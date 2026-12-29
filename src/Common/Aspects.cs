@@ -4,7 +4,6 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.addons.mega_text;
@@ -180,7 +179,7 @@ internal static class PowerAspects
         number.Position = new Vector2(TileSize + NumberGap, 0f);
         number.Size = new Vector2(0f, TileSize);
         number.HorizontalAlignment = HorizontalAlignment.Left;
-        number.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        number.SetBold("font");
         number.AddThemeFontSizeOverride("font_size", NumberSize);
         number.AddThemeColorOverride("font_outline_color", Skin.Ink);
         number.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
@@ -306,7 +305,7 @@ internal static class IntentAspects
         ____valueLabel.Position = new Vector2(TileSize + NumberGap, 0f);
         ____valueLabel.Size = new Vector2(120f, Height);
         ____valueLabel.VerticalAlignment = VerticalAlignment.Center;
-        ____valueLabel.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        ____valueLabel.SetBold("normal_font");
         ____valueLabel.AddThemeFontSizeOverride("normal_font_size", NumberSize);
         ____valueLabel.AddThemeColorOverride("default_color", Aspects.NumberColor);
         ____valueLabel.AddThemeColorOverride("font_outline_color", Skin.Ink);

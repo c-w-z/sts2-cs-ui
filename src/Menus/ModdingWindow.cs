@@ -3,7 +3,6 @@ using System.IO;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Modding;
 using MegaCrit.Sts2.Core.Nodes.Screens.ModdingScreen;
 using MegaCrit.Sts2.addons.mega_text;
@@ -85,7 +84,7 @@ internal static class ModdingWindow
         RichTextLabel name = info.GetNode<RichTextLabel>("ModTitle");
         name.OffsetLeft = SheetMargin;
         name.OffsetRight = SheetWidth - SheetMargin;
-        name.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        name.SetBold("normal_font");
         name.AddThemeColorOverride("default_color", Skin.Ink);
         name.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         name.AddThemeConstantOverride("outline_size", 0);

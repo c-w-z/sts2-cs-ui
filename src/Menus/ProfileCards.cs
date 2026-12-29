@@ -1,7 +1,6 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Screens.ProfileScreen;
 using MegaCrit.Sts2.addons.mega_text;
 
@@ -39,7 +38,7 @@ internal static class ProfileCards
 
         float top = MenuCards.Rim + Layout.Picture + 14f;
         RichTextLabel title = __instance.GetNode<RichTextLabel>("%Title");
-        title.ApplyLocaleFontSubstitution(FontType.Bold, "normal_font");
+        title.SetBold("normal_font");
         title.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         title.AddThemeConstantOverride("outline_size", 0);
         MenuCards.Place(title, Layout, new Rect2(20f, top, Layout.Card.X - 40f, 52f));
