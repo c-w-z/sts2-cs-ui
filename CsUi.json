@@ -3,7 +3,7 @@
   "name": "Cultist Simulator UI",
   "author": "Icya",
   "description": "Makes the game look like Cultist Simulator. Unofficial fan work.\n\n把游戏界面换成密教模拟器的样子。非官方同人作品。",
-  "version": "0.9.0-beta.1",
+  "version": "0.9.0-dev",
   "min_game_version": "0.115.0",
   "has_pck": false,
   "has_dll": true,
