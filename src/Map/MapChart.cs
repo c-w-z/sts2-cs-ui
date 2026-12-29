@@ -179,12 +179,25 @@ internal static class MapPaths
 
     public static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
 
+#if GAME_111
+    /// <summary>Vanilla uses other points here and moves the footprints to make up for it.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), "GetLineEndpoint")]
+    private static void AfterGetEndpoint(NMapPoint point, ref Vector2 __result) => __result = point.Position + point.PivotOffset;
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), "CreatePath")]
+    private static void AfterCreatePath(Vector2 start, Vector2 end, IReadOnlyList<TextureRect> __result)
+    {
+        const bool isOnSheet = true;
+#else
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
     private static void AfterCreatePath(Vector2 start, Vector2 end, Control owner, IReadOnlyList<TextureRect> __result)
     {
         // The shortest game mode has a small map of its own, which is not a sheet on the table.
         bool isOnSheet = NMapScreen.Instance?.IsAncestorOf(owner) == true;
+#endif
         Vector2 direction = (end - start).Normalized();
         for (int i = 0; i < __result.Count; i++)
         {

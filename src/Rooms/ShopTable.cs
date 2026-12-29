@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -388,16 +390,43 @@ internal static class ShopTable
     }
 
     /// <summary>Vanilla places the tips of a ware next to this.</summary>
+    private static Rect2 HeldArea(Ware ware)
+    {
+        Vector2 half = ware.Half * ware.HeldScale;
+        return new Rect2(ware.Slot.GlobalPosition - half, half * 2f);
+    }
+
+#if GAME_111
+    [HarmonyPatch]
+    private static class WareTips
+    {
+        private static IEnumerable<MethodBase> TargetMethods() =>
+        [
+            AccessTools.DeclaredMethod(typeof(NMerchantCard), "CreateHoverTip"),
+            AccessTools.DeclaredMethod(typeof(NMerchantRelic), "CreateHoverTip"),
+            AccessTools.DeclaredMethod(typeof(NMerchantPotion), "CreateHoverTip"),
+            AccessTools.DeclaredMethod(typeof(NMerchantCardRemoval), "CreateHoverTip"),
+        ];
+
+        private static void Postfix(NMerchantSlot __instance)
+        {
+            if (Wares.TryGetValue(__instance, out Ware? ware))
+            {
+                TipPlace.Of(__instance)?.SetAlignment(HeldArea(ware), HoverTip.GetHoverTipAlignment(__instance));
+            }
+        }
+    }
+#else
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMerchantSlot), "GetHoveredHitboxGlobalRect")]
     private static void AfterHitbox(NMerchantSlot __instance, ref Rect2 __result)
     {
         if (Wares.TryGetValue(__instance, out Ware? ware))
         {
-            Vector2 half = ware.Half * ware.HeldScale;
-            __result = new Rect2(__instance.GlobalPosition - half, half * 2f);
+            __result = HeldArea(ware);
         }
     }
+#endif
 
     // The rug would slide in and out.
     [HarmonyPrefix]
@@ -413,7 +442,7 @@ internal static class ShopTable
     }
 
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory.Close))]
+    [HarmonyPatch(typeof(NMerchantInventory), "Close")]
     private static void AfterClose(NMerchantInventory __instance, Tween? ____inventoryTween)
     {
         if (IsOnTable(__instance))

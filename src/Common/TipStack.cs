@@ -348,6 +348,7 @@ internal sealed class TipStack
 [HarmonyPatch(typeof(NHoverTipSet))]
 internal static class TipStackPatches
 {
+#if !GAME_111
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NHoverTipSet.SetAlignment), typeof(Rect2), typeof(HoverTipAlignment))]
     private static void BeforeAlign(NHoverTipSet __instance, Rect2 globalRect)
@@ -357,6 +358,7 @@ internal static class TipStackPatches
             stack.Target = globalRect;
         }
     }
+#endif
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NHoverTipSet.SetAlignment), typeof(Control), typeof(HoverTipAlignment))]

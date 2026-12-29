@@ -1,15 +1,18 @@
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
+#if !GAME_111
 using MegaCrit.Sts2.Core.Nodes.Screens.Blitz;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.Dread;
+#endif
 
 namespace CsUi;
 
 [HarmonyPatch]
 internal static class BlitzSheet
 {
+#if !GAME_111
     [HarmonyPrefix, HarmonyPatch(typeof(NBlitzScreen), nameof(NBlitzScreen._Ready))]
     private static void Print(NBlitzScreen __instance) => LegacySheet.Layout(__instance);
 
@@ -17,6 +20,7 @@ internal static class BlitzSheet
     private static void AfterSelect(
         NBlitzScreen __instance, NCharacterSelectButton charSelectButton, MegaRichTextLabel ____relicTitle) =>
         LegacySheet.ShowRelic(__instance, charSelectButton, ____relicTitle.Text);
+#endif
 
     internal static void CharacterInfo(Control panel)
     {
@@ -42,8 +46,10 @@ internal static class BlitzSheet
         FloorSign.PutOnTile(floor, LegacySheet.AspectSize);
     }
 
+#if !GAME_111
     [HarmonyPostfix, HarmonyPatch(typeof(NBlitzInfoDisclaimer), nameof(NBlitzInfoDisclaimer._Ready))]
     private static void PrintDisclaimer(NBlitzInfoDisclaimer __instance) => Notice(__instance);
+#endif
 
     internal static void Notice(Control screen)
     {
@@ -54,6 +60,7 @@ internal static class BlitzSheet
         Paper.PrintText(screen.GetNode<RichTextLabel>("%Description"));
     }
 
+#if !GAME_111
     [HarmonyPostfix, HarmonyPatch(typeof(NDreadDisclaimerConfirmButton), nameof(NDreadDisclaimerConfirmButton._Ready))]
     private static void Confirm(NDreadDisclaimerConfirmButton __instance)
     {
@@ -63,4 +70,5 @@ internal static class BlitzSheet
         __instance.Material = pill;
         Paper.PrintTitle(__instance.GetNode<Label>("%Label"), Skin.Ink);
     }
+#endif
 }

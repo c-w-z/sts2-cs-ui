@@ -188,7 +188,9 @@ internal static class UnlockTips
     private static IEnumerable<MethodBase> TargetMethods()
     {
         yield return AccessTools.Method(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForRelic));
+#if !GAME_111
         yield return AccessTools.Method(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentBelow));
+#endif
         yield return AccessTools.Method(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForCardHolder));
     }
 
@@ -213,4 +215,20 @@ internal static class UnlockTips
         }
         __instance.SetAlignment(bounds, left ? HoverTipAlignment.Left : HoverTipAlignment.Right);
     }
+
+#if GAME_111
+    /// <summary>Vanilla places the tips of potions without a method of the tips.</summary>
+    [HarmonyPatch(typeof(NPotionHolder), "OnFocus")]
+    private static class PotionTips
+    {
+        [HarmonyPostfix]
+        private static void AfterFocus(NPotionHolder __instance)
+        {
+            if (TipPlace.Of(__instance) is { } tips)
+            {
+                Postfix(tips, __instance);
+            }
+        }
+    }
+#endif
 }

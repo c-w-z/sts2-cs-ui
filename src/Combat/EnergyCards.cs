@@ -169,10 +169,12 @@ internal static class EnergyCards
     [HarmonyPatch(typeof(NStarCounter), "OnHovered")]
     private static void AfterStarsHovered(NStarCounter __instance) => TipPlace.Above(__instance);
 
+#if !GAME_111
     // The symbols of the Fool are above the energy.
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NFoolCombatUi), nameof(NFoolCombatUi._Ready))]
     private static void BeforeFool(NFoolCombatUi __instance) => __instance.Position += new Vector2(-14f, -190f);
+#endif
 }
 
 /// <summary>A small card with a kind of energy on it.</summary>

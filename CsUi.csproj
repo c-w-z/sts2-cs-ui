@@ -14,6 +14,14 @@
     <ModOutput>$(Sts2Path)\mods\CsUi</ModOutput>
   </PropertyGroup>
 
+  <!-- The mod is built for the game in Sts2Path. GAME_111 is the public version, which lacks some classes of the beta. -->
+  <PropertyGroup Condition="$([System.IO.File]::ReadAllText('$(Sts2Path)\release_info.json').Contains('v0.111.'))">
+    <DefineConstants>$(DefineConstants);GAME_111</DefineConstants>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\0.111\</OutputPath>
+    <IntermediateOutputPath>obj\0.111\</IntermediateOutputPath>
+  </PropertyGroup>
+
   <ItemGroup>
     <Reference Include="sts2" HintPath="$(Sts2Data)\sts2.dll" Private="false" />
     <Reference Include="GodotSharp" HintPath="$(Sts2Data)\GodotSharp.dll" Private="false" />
@@ -32,6 +40,8 @@
   <!-- dotnet build -t:Install -->
   <Target Name="Install" DependsOnTargets="Build">
     <Copy SourceFiles="$(TargetPath);CsUi.json;fonts\Philosopher-OFL.txt" DestinationFolder="$(ModOutput)" />
+    <WriteLinesToFile Condition="$(DefineConstants.Contains('GAME_111'))" File="$(ModOutput)\CsUi.json" Overwrite="true"
+      Lines="$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\CsUi.json').Replace('&quot;0.115.0&quot;', '&quot;0.111.0&quot;'))))" />
   </Target>
 
 </Project>

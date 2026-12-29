@@ -97,7 +97,7 @@ internal sealed class RelicPile
         IsOpen = true;
         _screen = ActiveScreenContext.Instance.GetCurrentScreen();
         NHotkeyManager.Instance!.PushHotkeyPressedBinding(MegaInput.cancel, _holder, Close, 0L);
-        NHotkeyManager.Instance.PushHotkeyPressedBinding(MegaInput.pauseAndBack, _holder, Close, 0L);
+        NHotkeyManager.Instance!.PushHotkeyPressedBinding(MegaInput.pauseAndBack, _holder, Close, 0L);
     }
 
     public void Close()
@@ -106,7 +106,7 @@ internal sealed class RelicPile
         {
             IsOpen = false;
             NHotkeyManager.Instance!.RemoveHotkeyPressedBinding(MegaInput.cancel, _holder, Close);
-            NHotkeyManager.Instance.RemoveHotkeyPressedBinding(MegaInput.pauseAndBack, _holder, Close);
+            NHotkeyManager.Instance!.RemoveHotkeyPressedBinding(MegaInput.pauseAndBack, _holder, Close);
         }
     }
 

@@ -74,13 +74,19 @@ internal static class CustomRunTable
         title.HorizontalAlignment = HorizontalAlignment.Left;
         title.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
 
+#if GAME_111
+        HBoxContainer settings = left.GetNode<HBoxContainer>("SeedContainer");
+#else
         HBoxContainer settings = left.GetNode<HBoxContainer>("HBoxContainer");
+#endif
         settings.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         settings.Position = new Vector2(LeftMiddle - 340f, SettingsTop);
         settings.Size = new Vector2(680f, SettingsHeight);
+#if !GAME_111
         Control dropdown = left.GetNode<Control>("%GameModeDropdown");
         dropdown.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         dropdown.Position = settings.Position;
+#endif
         Label seed = left.GetNode<Label>("%SeedLabel");
         Paper.PrintTitle(seed, Skin.LightTitle);
         PrintInput(left.GetNode<LineEdit>("%SeedInput"));

@@ -76,8 +76,19 @@ internal static class FriendLedger
         name.MaxFontSize = 30;
         name.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         name.IsVerticallyBound = true;
+#if GAME_111
+        // A container around the text gives it its place.
+        Control holder = name.GetParent<Control>();
+        holder.OffsetTop = 18;
+        holder.OffsetBottom = -18;
+        holder.AddThemeConstantOverride("margin_top", 0);
+        holder.AddThemeConstantOverride("margin_left", 33);
+        holder.AddThemeConstantOverride("margin_right", 33);
+        name.VerticalAlignment = VerticalAlignment.Center;
+#else
         name.OffsetTop = 18;
         name.OffsetBottom = -18;
+#endif
         name.AddThemeColorOverride("default_color", Skin.Ink);
         name.AddThemeColorOverride("font_shadow_color", Colors.Transparent);
         name.AddThemeConstantOverride("outline_size", 0);

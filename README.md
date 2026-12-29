@@ -2,6 +2,8 @@
 
 《Slay the Spire 2》的密教模拟器风格界面。纯外观 mod，不影响联机。
 
+支持正式版（0.111）和 beta（0.115），两个版本的样子相同。下面提到的 Blitz、Dread 和愚者只有 beta 才有。
+
 目前替换的部分：
 
 - 战斗场景：镜头拉远，青绿色桌子铺满整个画面，桌面是磨旧的绒面，角色和敌人站在桌子中间
@@ -67,7 +69,9 @@ Kaiser Crab 首领战里，首领趴在桌子远端，盖住桌沿，钳子搭�
 
 ## 构建
 
-需要 .NET SDK 9 或以上。游戏不在 `D:\SteamLibrary` 时，加上 `-p:Sts2Path="<游戏目录>"`。
+需要 .NET SDK 10 或以上。游戏不在 `D:\SteamLibrary` 时，加上 `-p:Sts2Path="<游戏目录>"`。
+
+编译出来的 DLL 只能用在同一个版本的游戏上：项目会读取游戏目录里的 `release_info.json`，决定为正式版还是 beta 编译。在 Steam 切换 beta 之后要重新安装。
 
 ```sh
 dotnet build -c Release              # 只编译

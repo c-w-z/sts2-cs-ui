@@ -222,9 +222,11 @@ internal static class DailyLedger
     [HarmonyPatch(typeof(NLeaderboardPageArrow), nameof(NLeaderboardPageArrow._Ready))]
     private static void BeforePageArrow(NLeaderboardPageArrow __instance) => PrintArrow(__instance);
 
+#if !GAME_111
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NLeaderboardDayArrow), nameof(NLeaderboardDayArrow._Ready))]
     private static void BeforeDayArrow(NLeaderboardDayArrow __instance) => PrintArrow(__instance);
+#endif
 
     private static void PrintArrow(Control arrow)
     {

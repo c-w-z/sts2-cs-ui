@@ -52,7 +52,7 @@ internal static class StatusBar
         {
             part.MouseFilter = Control.MouseFilterEnum.Ignore;
         }
-        TextureRect background = __instance.GetNode<TextureRect>("%BgImage");
+        TextureRect background = __instance.GetNode<TextureRect>("BgImage");
         background.Texture = Skin.BlankSlab;
         background.StretchMode = TextureRect.StretchModeEnum.Scale;
         background.Material = new ShaderMaterial { Shader = Skin.LoadShader("status_bar") };
@@ -342,6 +342,7 @@ internal static class StatusBar
         ((ShaderMaterial)pill.Material).SetShaderParameter("v", isOpen ? 1.4f : isPointedAt ? 1.25f : 1f);
     }
 
+#if !GAME_111
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBlitzTopBarMapPoint), nameof(NBlitzTopBarMapPoint._Ready))]
     private static void AfterBlitzPoint(NBlitzTopBarMapPoint __instance, TextureRect ____icon, TextureRect ____outline)
@@ -349,4 +350,5 @@ internal static class StatusBar
         ____outline.Visible = false;
         MapEmblems.PrintOnBar(____icon, __instance.Point.PointType);
     }
+#endif
 }

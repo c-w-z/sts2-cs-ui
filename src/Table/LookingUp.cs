@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Potions;
@@ -105,7 +108,12 @@ internal static class LookingUp
 
     /// <summary>There is no room for tips below things on the strip.</summary>
     [HarmonyPostfix]
+#if GAME_111
+    [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.CreateAndShow),
+        typeof(Control), typeof(IEnumerable<IHoverTip>), typeof(HoverTipAlignment))]
+#else
     [HarmonyPatch(typeof(NHoverTipSet), "CreateAndRegister")]
+#endif
     private static void AfterTip(Control owner)
     {
         if (IsStrip)
@@ -129,7 +137,7 @@ internal static class LookingUp
 
     /// <summary>The way back from the potions to the screen is up, not down over the relics.</summary>
     [HarmonyPostfix]
-    [HarmonyPatch(typeof(NTopBar), nameof(NTopBar.UpdateNavigation))]
+    [HarmonyPatch(typeof(NTopBar), "UpdateNavigation")]
     private static void AfterNavigation(NTopBar __instance)
     {
         if (FarSide.IsUp)
@@ -140,4 +148,17 @@ internal static class LookingUp
             }
         }
     }
+
+#if GAME_111
+    /// <summary>The potions link themselves, later than the bar.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NPotionContainer), "UpdateNavigation")]
+    private static void AfterPotionNavigation()
+    {
+        if (NRun.Instance?.GlobalUi.TopBar is { } bar)
+        {
+            AfterNavigation(bar);
+        }
+    }
+#endif
 }

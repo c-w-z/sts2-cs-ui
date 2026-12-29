@@ -41,6 +41,14 @@ internal static class BestiaryTable
     private const float EmblemWidth = 50f;
     private const float EmblemIcon = 64f;
 
+#if GAME_111
+    private const string NoticePath = "UnderConstruction";
+    private const string NoticeLabel = "%ConstructionLabel";
+#else
+    private const string NoticePath = "%UnderConstruction";
+    private const string NoticeLabel = "%Label";
+#endif
+
     private const float NoteWidth = 292f;
     private const float MoveTile = 40f;
     private const float SecondTile = 28f;
@@ -80,7 +88,7 @@ internal static class BestiaryTable
         __instance.GetNode<Control>("%MoveList").AddThemeConstantOverride("separation", 2);
         PrintName(__instance);
         PrintQuote(__instance);
-        PrintNotice(__instance.GetNode<Control>("%UnderConstruction"));
+        PrintNotice(__instance.GetNode<Control>(NoticePath));
 
         void Fit() => material.SetShaderParameter("size", stage.Size);
     }
@@ -192,7 +200,7 @@ internal static class BestiaryTable
     private static void PrintNotice(Control sign)
     {
         sign.Material = SmallCard.IconPrint(new Color("e2cb1c"));
-        RichTextLabel label = sign.GetNode<RichTextLabel>("%Label");
+        RichTextLabel label = sign.GetNode<RichTextLabel>(NoticeLabel);
         ColorRect slip = Paper.Make();
         slip.ShowBehindParent = true;
         sign.AddChild(slip);

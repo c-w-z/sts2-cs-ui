@@ -32,6 +32,12 @@ internal static class MenuCards
     // Vanilla lights the card from here to 1.0.
     private const float RestingValue = 0.8f;
 
+#if GAME_111
+    private const string PortraitPath = "Icon";
+#else
+    private const string PortraitPath = "%SubmenuPortrait";
+#endif
+
     private static readonly StringName FlatColor = "flat_color";
     private static readonly StringName DefaultColor = "default_color";
     private static readonly Shader Card = Skin.LoadShader("menu_card");
@@ -52,14 +58,16 @@ internal static class MenuCards
         panel.CustomMinimumSize = Vector2.Zero;
         Place(panel, layout, new Rect2(Vector2.Zero, layout.Card));
 
-        TextureRect portrait = button.GetNode<TextureRect>("%SubmenuPortrait");
+        TextureRect portrait = button.GetNode<TextureRect>(PortraitPath);
         ShaderMaterial print = new() { Shader = Skin.CardPortrait };
         print.SetShaderParameter(FlatColor, color);
         portrait.Material = print;
         portrait.Scale = Vector2.One;
         portrait.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
         Place(portrait, layout, new Rect2(Rim, Rim, layout.Card.X - 2f * Rim, layout.Picture));
+#if !GAME_111
         portrait.GetNode<CanvasItem>("Frame").Visible = false;
+#endif
 
         float top = Rim + layout.Picture + 8f;
         Label title = button.GetNode<Label>("%Title");
@@ -112,13 +120,14 @@ internal static class MenuCards
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSubmenuButton), "OnEnable")]
-    private static void AfterTallTurned(MegaLabel ____title, MegaRichTextLabel ____description) =>
-        PrintText(____title, ____description, isFaceUp: true);
+    private static void AfterTallTurned(NSubmenuButton __instance, MegaLabel ____title, MegaRichTextLabel ____description) =>
+        TurnUp(__instance, ____title, ____description);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NShortSubmenuButton), "OnEnable")]
-    private static void AfterShortTurned(MegaLabel ____title, MegaRichTextLabel ____description) =>
-        PrintText(____title, ____description, isFaceUp: true);
+    private static void AfterShortTurned(
+        NShortSubmenuButton __instance, MegaLabel ____title, MegaRichTextLabel ____description) =>
+        TurnUp(__instance, ____title, ____description);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSubmenuButton), "OnDisable")]
@@ -131,8 +140,21 @@ internal static class MenuCards
         NShortSubmenuButton __instance, MegaLabel ____title, MegaRichTextLabel ____description) =>
         TurnDown(__instance, ____title, ____description);
 
+    private static void TurnUp(CanvasItem button, MegaLabel title, MegaRichTextLabel text)
+    {
+#if GAME_111
+        button.GetNode<CanvasItem>(PortraitPath).SelfModulate = Colors.White;
+#endif
+        PrintText(title, text, isFaceUp: true);
+    }
+
     private static void TurnDown(CanvasItem button, MegaLabel title, MegaRichTextLabel text)
     {
+#if GAME_111
+        // The back of the card has a lock of its own.
+        button.GetNode<CanvasItem>("%Lock").Visible = false;
+        button.GetNode<CanvasItem>(PortraitPath).SelfModulate = Colors.Transparent;
+#endif
         // The back of the card is dark enough.
         button.Modulate = Colors.White;
         PrintText(title, text, isFaceUp: false);
@@ -151,6 +173,7 @@ internal static class MenuCards
         }
     }
 
+#if !GAME_111
     /// <summary>The back of the card has a lock of its own.</summary>
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSubmenuPortrait), nameof(NSubmenuPortrait.SetLocked))]
@@ -159,4 +182,5 @@ internal static class MenuCards
         ____lock.Visible = false;
         __instance.SelfModulate = Colors.Transparent;
     }
+#endif
 }

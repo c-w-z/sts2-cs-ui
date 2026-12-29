@@ -8,7 +8,9 @@ using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.ControllerInput;
 using MegaCrit.Sts2.Core.Entities.Players;
+#if !GAME_111
 using MegaCrit.Sts2.Core.Entities.Save;
+#endif
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
@@ -352,9 +354,15 @@ internal sealed class EndingBelongings
     {
         [HarmonyPostfix]
         [HarmonyPatch(typeof(NGameOverScreen), nameof(NGameOverScreen._Ready))]
+#if GAME_111
+        private static void AfterReady(NGameOverScreen __instance, SerializableRun ____serializableRun)
+        {
+            if (LocalContext.GetMe(____serializableRun) is { } player)
+#else
         private static void AfterReady(NGameOverScreen __instance, PostRunProgressUpdateResult ____result)
         {
             if (LocalContext.GetMe(____result.run) is { } player)
+#endif
             {
                 _current = new EndingBelongings(__instance, player);
             }

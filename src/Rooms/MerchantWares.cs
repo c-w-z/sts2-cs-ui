@@ -225,10 +225,12 @@ internal static class MerchantWares
         }
     }
 
+#if !GAME_111
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBlitzMerchantSlot), nameof(NBlitzMerchantSlot.FillSlot))]
     private static void AfterFillBlitz(TextureRect ____icon) =>
         ____icon.Material = SmallCard.IconPrint(MainColor.Of(____icon.Texture));
+#endif
 
     private static void LayWare(Control ware, Texture2D icon, string title, Ground ground)
     {

@@ -310,12 +310,14 @@ internal static class EventPage
         }
     }
 
+#if !GAME_111
     /// <summary>The health that is already there does not appear again when the fight starts.</summary>
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCreature), nameof(NCreature.AnimateInStateDisplayForCombatStart))]
     private static bool BeforeAnimateIn(NCreature __instance) =>
         NEventRoom.Instance?.EmbeddedCombatRoom is not { } room || !TablePatch.HasFarSide(room)
         || !LocalContext.IsMe(__instance.Entity);
+#endif
 
     /// <summary>The Architect only talks, so there is no story to print. Runs whenever the story changes.</summary>
     [HarmonyPostfix]

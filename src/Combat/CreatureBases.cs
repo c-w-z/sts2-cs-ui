@@ -81,7 +81,11 @@ internal static class CreatureBases
     {
         Creature entity = creature.Entity;
         if (Find(creature) != null || TablePatch.TableOf(room) is not { } table
+#if GAME_111
+            || entity.Monster is { IsHealthBarVisible: false })
+#else
             || entity.Monster is Wuppy or { IsInteractable: false })
+#endif
         {
             return;
         }

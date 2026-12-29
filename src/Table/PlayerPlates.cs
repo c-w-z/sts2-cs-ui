@@ -27,7 +27,9 @@ internal static class PlayerPlates
         __instance.MoveChild(plate, 0);
 
         PrintPortrait(__instance.GetNode<TextureRect>("%CharacterIcon"), __instance.Player.Character);
+#if !GAME_111
         __instance.GetNode<TextureRect>("%CharacterOutline").SelfModulate = Colors.Transparent;
+#endif
 
         HBoxContainer line = __instance.GetNode<HBoxContainer>("TopInfoContainer");
         line.Size = new Vector2(248f, 32f);

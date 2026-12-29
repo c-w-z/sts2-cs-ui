@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.TreasureRoomRelic;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace CsUi;
 
@@ -140,8 +141,14 @@ internal sealed class TreasureRelic
             ?? new Vector2(holder.OffsetLeft + holder.OffsetRight, holder.OffsetTop + holder.OffsetBottom) / 2f;
         _holder = holder;
         _home = holder.GetParent();
+#if GAME_111
+        // The holder for a single relic lies in front of those for several, in the same container.
+        int count = RunManager.Instance.TreasureRoomRelicSynchronizer.CurrentRelics!.Count;
+        int index = count == 1 ? 0 : holder.GetIndex() - 1;
+#else
         int count = _home.GetChildCount();
         int index = holder.GetIndex();
+#endif
         int columns = count <= LongestRow ? count : (count + 1) / 2;
         bool isFar = index < columns;
         int inRow = isFar ? columns : count - columns;

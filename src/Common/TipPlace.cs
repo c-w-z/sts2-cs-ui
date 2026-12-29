@@ -15,13 +15,15 @@ internal static class TipPlace
         AccessTools.StaticFieldRefAccess<Dictionary<Control, NHoverTipSet>>(
             AccessTools.Field(typeof(NHoverTipSet), "_activeHoverTips"));
 
+    public static NHoverTipSet? Of(Control owner) => ActiveTips().GetValueOrDefault(owner);
+
     /// <summary>
     /// Moves the tips of a control above it, or above a row of the screen, as far as the screen allows. Pictures of cards
     /// are next to the text.
     /// </summary>
     public static void Above(Control owner, float? row = null)
     {
-        if (!ActiveTips().TryGetValue(owner, out NHoverTipSet? tips))
+        if (Of(owner) is not { } tips)
         {
             return;
         }

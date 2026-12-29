@@ -1,3 +1,4 @@
+#if !GAME_111
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
@@ -73,3 +74,4 @@ internal static class DreadLedger
         tickbox.GetNode<RichTextLabel>("Container/RotatingExplanation").AddThemeColorOverride("default_color", Aspects.NumberColor);
     }
 }
+#endif

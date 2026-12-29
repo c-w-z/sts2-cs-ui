@@ -217,13 +217,26 @@ internal static class MapTable
     private static void AfterReceivingCursor(NMapScreen __instance, ref Vector2 __result) =>
         __result = ToScreen(__result, __instance.GetViewportRect().Size);
 
+#if GAME_111
+    /// <summary>Vanilla opens the map at the row of the player without a limit.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
+    private static void AfterOpen(Control ____mapContainer, ref Vector2 ____targetDragPos)
+    {
+        ____targetDragPos.Y = Mathf.Min(____targetDragPos.Y, Limit);
+        ____mapContainer.Position = ____mapContainer.Position with { Y = Mathf.Min(____mapContainer.Position.Y, Limit) };
+    }
+#endif
+
     /// <summary>Vanilla code that reads the position of a place needs the one on the flat map.</summary>
     [HarmonyPatch]
     private static class FlatPlaces
     {
         private static IEnumerable<MethodBase> TargetMethods() =>
         [
+#if !GAME_111
             AccessTools.Method(typeof(NMapScreen), "GetRowScrollPos"),
+#endif
             AccessTools.Method(typeof(NMapMarker), nameof(NMapMarker.SetMapPoint)),
         ];
 
@@ -253,7 +266,9 @@ internal static class MapTable
         private static IEnumerable<MethodBase> TargetMethods() =>
         [
             AccessTools.Method(typeof(NMapScreen), "UpdateScrollPosition"),
+#if !GAME_111
             AccessTools.Method(typeof(NMapScreen), "GetRowScrollPos"),
+#endif
             AccessTools.AsyncMoveNext(AccessTools.Method(typeof(NMapScreen), "StartOfActAnim")),
         ];
 

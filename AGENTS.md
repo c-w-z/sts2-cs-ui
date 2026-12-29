@@ -14,6 +14,7 @@ This file has only what always applies.
 ## Code
 
 - `Common/` has the shared parts. `Table/` has where things lie on the table of a run, and how they move and overlap. The other folders are pages of the game. `Records/` has everything outside a run that is not a menu, and also the tutorials and the special modes.
+- The mod is built for two versions of the game: the beta (0.115) and the public one (0.111). Write the code for the beta. What the public version lacks is added under the same name in `Common/Game111.cs`, and `#if GAME_111` is only for what cannot be done there. Both have to compile.
 - Name a file after its main class. Everything is in the namespace `CsUi`: the test kit finds classes by these names.
 - Do not add classes that derive from Godot nodes. The project has no Godot source generators, so Godot would not call their overrides.
 - Avoid allocations and repeated shader parameters in code that runs every frame.
@@ -36,7 +37,7 @@ Write each fact once, and only how things are now. Only `changelog/` keeps histo
 
 ## Finish a change
 
-1. If it changes what the mod does or draws, check it with the `test-in-game` skill.
+1. If it changes what the mod does or draws, check it with the `test-in-game` skill, in both versions of the game.
 2. Leave `version` in `CsUi.json` as it is. Only an upload changes it (`publish-workshop` skill).
 3. Commit, also in `../sts2-modding` if you changed something there.
 4. If the mod changed and `SlayTheSpire2.exe` does not run, install it with `dotnet build -c Release -t:Install`, so that the user can try it. If the game runs, tell the user instead.

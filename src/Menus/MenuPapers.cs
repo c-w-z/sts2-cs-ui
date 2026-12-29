@@ -105,7 +105,7 @@ internal static class MenuPapers
         error.AddThemeColorOverride("default_color", Paper.Warning);
         TextureRect heart = __instance.GetNode<TextureRect>("%HealthLabel/../HeartIcon");
         LicensedArt.Health.Cover(heart, heart.CustomMinimumSize.X);
-        TextureRect gold = __instance.GetNode<TextureRect>("%GoldIcon");
+        TextureRect gold = __instance.GetNode<TextureRect>("%GoldLabel/../GoldIcon");
         Coin.PutOnTile(gold, gold.CustomMinimumSize.X);
     }
 

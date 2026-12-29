@@ -143,8 +143,10 @@ internal static class TablePan
         MoveRoom(NCombatRoom.Instance);
         MoveMap(ui.MapScreen);
         MovePlayers(ui.MultiplayerPlayerContainer);
+#if !GAME_111
         // The small map of the shortest game mode lies on the far edge.
         SetX(ui.TopBar.BlitzMap, TableView.PanAt(TableView.FarEdge));
+#endif
         // The back button of the map is only there when there is something to go back to.
         NBackButton back = ui.MapScreen.GetNode<NBackButton>("Back");
         bool hasBack = back.IsEnabled;

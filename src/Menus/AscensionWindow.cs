@@ -2,6 +2,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -29,6 +30,14 @@ internal static class AscensionWindow
     private const float SlotHeight = 54f;
     private const float GlyphSize = 38f;
     private const int TextSize = 24;
+
+#if GAME_111
+    private const string LevelPath = "AscensionIconContainer";
+    private const string NumberPath = "AscensionIcon/AscensionLevel";
+#else
+    private const string LevelPath = "AscensionContainer";
+    private const string NumberPath = "AscensionLevel";
+#endif
 
     private static readonly Vector2 TilePosition = new(-14f, -12f);
     private static readonly Color Alone = new("f2743a");
@@ -70,7 +79,7 @@ internal static class AscensionWindow
         row.GetNode<Control>("LeftArrowContainer").CustomMinimumSize = new Vector2(ArrowWidth, 0f);
         row.GetNode<Control>("RightArrowContainer").CustomMinimumSize = new Vector2(ArrowWidth, 0f);
 
-        Control level = row.GetNode<Control>("AscensionContainer");
+        Control level = row.GetNode<Control>(LevelPath);
         level.CustomMinimumSize = new Vector2(SlotWidth, 0f);
         Panel slot = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
         slot.AddThemeStyleboxOverride("panel", PaperWidgets.Slot);
@@ -79,7 +88,7 @@ internal static class AscensionWindow
         slot.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.HcenterWide);
         slot.OffsetTop = -SlotHeight / 2f;
         slot.OffsetBottom = SlotHeight / 2f;
-        MegaLabel number = level.GetNode<MegaLabel>("AscensionLevel");
+        MegaLabel number = level.GetNode<MegaLabel>(NumberPath);
         PaperWidgets.PrintValue(number);
         number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
@@ -126,14 +135,30 @@ internal static class AscensionWindow
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NAscensionPanel._Ready))]
+#if GAME_111
+    private static void AfterReady(NAscensionPanel __instance)
+    {
+        // Only now, because vanilla looks for the level on the flame.
+        Control level = __instance.GetNode<Control>("HBoxContainer/" + LevelPath);
+        Control number = level.GetNode<Control>(NumberPath);
+        TextureRect flame = level.GetNode<TextureRect>("AscensionIcon");
+        number.Reparent(level, keepGlobalTransform: false);
+        number.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        flame.Scale = Vector2.One;
+#else
     private static void AfterReady(NAscensionPanel __instance, TextureRect ____standardIcon, TextureRect ____blitzIcon)
     {
+#endif
         ColorRect tile = Aspects.MakeTile(TileSize);
         tile.Position = TilePosition;
         __instance.GetNode("CsUiAscension").AddChild(tile);
         ShaderMaterial print = SmallCard.IconPrint(Alone);
+#if GAME_111
+        Hang(flame);
+#else
         Hang(____standardIcon);
         Hang(____blitzIcon);
+#endif
 
         void Hang(TextureRect icon)
         {
@@ -142,6 +167,18 @@ internal static class AscensionWindow
         }
     }
 
+#if GAME_111
+    [HarmonyPostfix]
+    [HarmonyPatch("SetFireRed")]
+    private static void AfterFireRed(NAscensionPanel __instance) => Print(FlameOf(__instance), Alone);
+
+    [HarmonyPostfix]
+    [HarmonyPatch("SetFireBlue")]
+    private static void AfterFireBlue(NAscensionPanel __instance) => Print(FlameOf(__instance), Together);
+
+    private static TextureRect FlameOf(NAscensionPanel panel) =>
+        Aspects.TileOf(panel.GetNode("CsUiAscension"))!.GetNode<TextureRect>("AscensionIcon");
+#else
     [HarmonyPostfix]
     [HarmonyPatch("SetFireRed")]
     private static void AfterFireRed(TextureRect ____standardIcon) => Print(____standardIcon, Alone);
@@ -149,17 +186,28 @@ internal static class AscensionWindow
     [HarmonyPostfix]
     [HarmonyPatch("SetFireBlue")]
     private static void AfterFireBlue(TextureRect ____standardIcon) => Print(____standardIcon, Together);
+#endif
 
     private static void Print(TextureRect icon, Color color) =>
         Aspects.Print(icon.GetParent<ColorRect>(), icon, color, Ground.Rays);
 
     [HarmonyPostfix]
     [HarmonyPatch("RefreshAscensionText")]
-    private static void AfterRefreshText(NAscensionPanel __instance, MegaRichTextLabel ____info, GameMode ____gameMode)
+#if GAME_111
+    private static void AfterRefreshText(NAscensionPanel __instance, MegaRichTextLabel ____info) => PrintLevel(
+        __instance, ____info, AscensionHelper.GetTitle(__instance.Ascension), AscensionHelper.GetDescription(__instance.Ascension));
+#else
+    private static void AfterRefreshText(NAscensionPanel __instance, MegaRichTextLabel ____info, GameMode ____gameMode) => PrintLevel(
+        __instance,
+        ____info,
+        AscensionHelper.GetTitle(__instance.Ascension, ____gameMode),
+        AscensionHelper.GetDescription(__instance.Ascension, ____gameMode));
+#endif
+
+    private static void PrintLevel(NAscensionPanel panel, MegaRichTextLabel info, LocString title, LocString description)
     {
-        __instance.GetNode<MegaLabel>("CsUiAscension/CsUiTitle")
-            .SetTextAutoSize(AscensionHelper.GetTitle(__instance.Ascension, ____gameMode).GetFormattedText());
-        ____info.SetTextAutoSize(AscensionHelper.GetDescription(__instance.Ascension, ____gameMode).GetFormattedText());
+        panel.GetNode<MegaLabel>("CsUiAscension/CsUiTitle").SetTextAutoSize(title.GetFormattedText());
+        info.SetTextAutoSize(description.GetFormattedText());
     }
 }
 

@@ -204,6 +204,11 @@ internal static class CardPatches
         CanvasGroup group = card.GetNode<CanvasGroup>("%PortraitCanvasGroup");
         TextureRect picture = card.GetNode<TextureRect>("%AncientPortrait");
         Rid item = group.GetCanvasItem();
+#if GAME_111
+        // The glass on the edge is not a part of the group yet, and reads the screen, which it cannot do on the table.
+        TextureRect glass = card.GetNode<TextureRect>("%AncientBorderGlassOverlay");
+        RenderingServer.CanvasItemSetVisible(glass.GetCanvasItem(), glass.Visible && !SmallCards.Contains(card));
+#endif
         if (!SmallCards.Contains(card))
         {
             RenderingServer.CanvasItemSetCanvasGroupMode(
@@ -217,7 +222,11 @@ internal static class CardPatches
         if (picture.Material == null && group.Material is ShaderMaterial mask
             && mask.GetShaderParameter("mask_texture").VariantType != Variant.Type.Nil)
         {
-            RenderingServer.CanvasItemSetMaterial(picture.GetCanvasItem(), CutFor(mask).GetRid());
+            ShaderMaterial cut = CutFor(mask);
+#if GAME_111
+            cut.SetShaderParameter("glass_mask", ((ShaderMaterial)glass.Material).GetShaderParameter("mask"));
+#endif
+            RenderingServer.CanvasItemSetMaterial(picture.GetCanvasItem(), cut.GetRid());
         }
     }
 

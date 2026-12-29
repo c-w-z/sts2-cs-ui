@@ -82,9 +82,11 @@ internal static class CharacterCards
         padlock.Position = middle - padlock.Size / 2f;
         Padlock.Print(padlock);
         padlock.Modulate = Colors.White;
+#if !GAME_111
         Control rotating = __instance.GetNode<Control>("%Rotating");
         rotating.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         rotating.Position = middle - rotating.Size / 2f;
+#endif
 
         Control players = __instance.GetNode<Control>("%PlayerIconContainer");
         players.Position = new Vector2(0f, PlayersTop);
@@ -123,6 +125,7 @@ internal static class CharacterCards
     [HarmonyPatch(nameof(NCharacterSelectButton.Init))]
     private static void AfterInit(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
 
+#if !GAME_111
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectButton.InitAsRandom))]
     private static void AfterInitAsRandom(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
@@ -130,6 +133,7 @@ internal static class CharacterCards
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectButton.InitAsRotating))]
     private static void AfterInitAsRotating(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
+#endif
 
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCharacterSelectButton.DebugUnlock))]

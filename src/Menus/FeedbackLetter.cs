@@ -27,7 +27,11 @@ internal static class FeedbackLetter
         TextureRect arrow = dropdown.GetNode<TextureRect>("Arrow");
         PaperWidgets.Blank(arrow);
         arrow.Material = PaperWidgets.MakeArrow(false);
+#if GAME_111
+        TextEdit input = main.GetNode<TextEdit>("DescriptionInput");
+#else
         TextEdit input = main.GetNode<TextEdit>("DescriptionInput/TextEdit");
+#endif
         StyleBoxFlat well = (StyleBoxFlat)PaperWidgets.Slot.Duplicate();
         well.SetContentMarginAll(12);
         input.AddThemeStyleboxOverride("normal", well);

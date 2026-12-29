@@ -371,8 +371,10 @@ internal static class DropdownHoverPatch
     [
         AccessTools.DeclaredMethod(typeof(NSettingsDropdown), "OnFocus"),
         AccessTools.DeclaredMethod(typeof(NSettingsDropdown), "OnUnfocus"),
+#if !GAME_111
         AccessTools.DeclaredMethod(typeof(NCustomGameModeDropdown), "OnFocus"),
         AccessTools.DeclaredMethod(typeof(NCustomGameModeDropdown), "OnUnfocus"),
+#endif
     ];
 
     [HarmonyPostfix]

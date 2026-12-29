@@ -113,7 +113,7 @@ internal sealed class TableThings
     public void SetOnTable(bool isOnTable)
     {
         _isOnTable = isOnTable;
-        _bar.GetNode<CanvasItem>("%BgImage").Visible = !isOnTable;
+        _bar.GetNode<CanvasItem>("BgImage").Visible = !isOnTable;
         if (isOnTable)
         {
             Hide(_bar.LeftContainer.GetNodeOrNull<CanvasItem>("CsUiWho"));

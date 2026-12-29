@@ -348,6 +348,17 @@ internal static class PotionPatches
         }
     }
 
+#if GAME_111
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NPotionHolder), "OnFocus")]
+    private static void AfterFocus(NPotionHolder __instance)
+    {
+        if (PotionCards.IsOnTable(__instance))
+        {
+            TipPlace.Of(__instance)?.SetGlobalPosition(PotionCards.CardOf(__instance).BelowHeld);
+        }
+    }
+#else
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPotionHolder), "HoverTipPosition", MethodType.Getter)]
     private static void AfterGetTipPosition(NPotionHolder __instance, ref Vector2 __result)
@@ -357,6 +368,7 @@ internal static class PotionPatches
             __result = PotionCards.CardOf(__instance).BelowHeld;
         }
     }
+#endif
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPotionPopup), nameof(NPotionPopup._Ready))]
