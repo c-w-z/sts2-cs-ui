@@ -103,9 +103,7 @@ internal static class LegacySheet
         column.Alignment = BoxContainer.AlignmentMode.Begin;
         column.AddThemeConstantOverride("separation", 0);
 
-        ColorRect paper = Paper.Make();
-        panel.AddChild(paper);
-        panel.MoveChild(paper, 0);
+        ColorRect paper = Paper.MakeBehind(column);
         ColorRect foot = new() { Color = FootColor, MouseFilter = Control.MouseFilterEnum.Ignore };
         paper.AddChild(foot);
 
@@ -153,7 +151,7 @@ internal static class LegacySheet
             float height = column.GetCombinedMinimumSize().Y;
             column.Position = new Vector2(TextLeft, SheetBottom - height);
             column.Size = new Vector2(TextWidth, height);
-            paper.Position = new Vector2(SheetLeft, SheetBottom - height - PaddingTop);
+            paper.Position = new Vector2(SheetLeft - TextLeft, -PaddingTop);
             paper.Size = new Vector2(SheetRight - SheetLeft, height + PaddingTop);
             foot.Position = new Vector2(FootInset, paper.Size.Y - FootHeight);
             foot.Size = new Vector2(paper.Size.X - 2f * FootInset, FootHeight - WornEdge);

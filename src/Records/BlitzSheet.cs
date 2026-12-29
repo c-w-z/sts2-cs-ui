@@ -25,13 +25,11 @@ internal static class BlitzSheet
     internal static void CharacterInfo(Control panel)
     {
         panel.GetNode<Control>("NinePatchRect").Hide();
-        Control column = panel.GetNode<Control>("VBoxContainer");
-        ColorRect paper = LooseLeaf.Cover(panel);
-        void Fit()
-        {
-            paper.Size = column.Size + new Vector2(84, 50);
-            paper.Position = column.Position - new Vector2(52, 25);
-        }
+        Container column = panel.GetNode<Container>("VBoxContainer");
+        ColorRect paper = Paper.MakeBehind(column);
+        paper.Position = new Vector2(-52, -25);
+        paper.AddChild(LooseLeaf.MakeClip());
+        void Fit() => paper.Size = column.Size + new Vector2(84, 50);
         column.Resized += Fit;
         Fit();
         foreach (Label label in column.FindChildren("*", "Label"))

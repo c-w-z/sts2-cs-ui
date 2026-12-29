@@ -33,7 +33,7 @@
 | 要做的东西 | 组件 |
 | --- | --- |
 | 桌子 | `Backdrop.LayTable`，没有战斗的房间用 `RoomTable.Lay` |
-| 纸，纸上的标题和正文，夹子 | `Paper` |
+| 纸，纸上的标题和正文，夹子 | `Paper`；垫在一栏文字后面、其他 mod 又可能往中间加东西的，用 `Paper.MakeBehind` |
 | 按钮；印在原版文字按钮上的药丸；只有图标的按钮 | `PaperButton`；`HangingPill`；`PaperGlyph` |
 | 原版弹窗里换成纸的底 | `LooseLeaf` |
 | 图标加数字的小方块（性相） | `Aspects`。其他 mod 的图标大小和形状都不固定，所以不要自己把图标放上方块 |

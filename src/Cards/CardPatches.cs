@@ -91,6 +91,10 @@ internal static class CardPatches
         "mask_texture", "mask_region", "mask_offset",
         "glass_mask", "glass_rect", "glass_add", "glass_corner_color", "glass_corner_weight",
     ];
+    private static readonly System.Action<NCard> UpdateTitle = AccessTools.MethodDelegate<System.Action<NCard>>(
+        AccessTools.Method(typeof(NCard), "UpdateTitleLabel"));
+    // As dark as the ink shader makes colors.
+    private static readonly Color CopyInk = new(0.55f, 0.55f, 0.55f);
     // By the material of the group.
     private static readonly ConditionalWeakTable<ShaderMaterial, ShaderMaterial> Cuts = new();
 
@@ -148,18 +152,56 @@ internal static class CardPatches
         TextureRect highlight = __instance.GetNode<TextureRect>("%Highlight");
         highlight.PivotOffset = highlight.Size / 2f;
 
-        // A label that is not in the tree keeps the minimum size of its last text and font, and cannot get smaller than that.
-        title.TreeEntered += () => Callable.From(() => FitTitle(__instance)).CallDeferred();
+        WatchPicture(__instance);
+    }
 
-        // Full-art mods hide the portrait, some of them long after Reload(). Deferred, because Reload() itself toggles
-        // the portrait before it settles.
-        portrait.VisibilityChanged += () =>
+    /// <summary>The pool of the game cuts all signals of a card and its parts when the card goes back to it.</summary>
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NCard.OnReturnedFromPool))]
+    private static void AfterReturnedFromPool(NCard __instance)
+    {
+        if (__instance.IsNodeReady())
         {
-            if (IsPaper(__instance) != WantsPaper(__instance))
+            WatchPicture(__instance);
+        }
+    }
+
+    /// <summary>
+    /// Full-art mods hide the picture or the group around it, some of them long after Reload(). Deferred, because Reload()
+    /// itself toggles the picture before it settles.
+    /// </summary>
+    private static void WatchPicture(NCard card)
+    {
+        card.GetNode<CanvasItem>("%Portrait").VisibilityChanged += OnChanged;
+        card.GetNode<CanvasItem>("%PortraitCanvasGroup").VisibilityChanged += OnChanged;
+
+        void OnChanged()
+        {
+            if (IsPaper(card) != WantsPaper(card))
             {
-                Callable.From(() => SyncLayout(__instance)).CallDeferred();
+                Callable.From(() => SyncLayout(card)).CallDeferred();
             }
-        };
+        }
+    }
+
+    // A label that is not in the tree keeps the minimum size of its last text and font, and cannot get smaller than that.
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NCard._EnterTree))]
+    private static void AfterEnterTree(NCard __instance) => Callable.From(() => FitTitle(__instance)).CallDeferred();
+
+    /// <summary>Other mods lay a copy of the title over it, with a material of its own that is not ink.</summary>
+    [HarmonyPostfix]
+    [HarmonyPriority(AfterOthers)]
+    [HarmonyPatch("UpdateTitleLabel")]
+    private static void AfterUpdateTitle(MegaLabel ____titleLabel)
+    {
+        for (int i = 0; i < ____titleLabel.GetChildCount(); i++)
+        {
+            if (____titleLabel.GetChild(i) is Label copy)
+            {
+                copy.SelfModulate = ____titleLabel.Material == null ? Colors.White : CopyInk;
+            }
+        }
     }
 
     // Runs after other mods, so that a face replaced during Reload() is already in place.
@@ -277,7 +319,8 @@ internal static class CardPatches
 
     private static bool WantsPaper(NCard card) =>
         CardStyles.Current != CardStyle.Vanilla
-        && card.Model is { Rarity: not CardRarity.Ancient } && card.GetNode<TextureRect>("%Portrait").Visible;
+        && card.Model is { Rarity: not CardRarity.Ancient }
+        && card.GetNode<CanvasItem>("%Portrait").Visible && card.GetNode<CanvasItem>("%PortraitCanvasGroup").Visible;
 
     private static Layout LayoutOf(NCard card) =>
         !WantsPaper(card) ? Vanilla : SmallCards.Contains(card) ? Small : Paper;
@@ -309,9 +352,17 @@ internal static class CardPatches
 
     private static void FitTitle(NCard card)
     {
-        if (GodotObject.IsInstanceValid(card) && card.IsNodeReady() && card.Model != null)
+        if (!GodotObject.IsInstanceValid(card) || !card.IsNodeReady() || card.Model == null)
         {
-            Place(card.GetNode<Control>("%TitleLabel"), LayoutOf(card).Title);
+            return;
+        }
+        MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
+        Layout layout = LayoutOf(card);
+        // The font may need a fraction of a pixel more than the layout has.
+        if (title.Position != layout.Title.Position || title.Size.DistanceTo(layout.Title.Size) > 0.5f)
+        {
+            PlaceTitle(title, layout);
+            UpdateTitle(card);
         }
     }
 
@@ -336,15 +387,17 @@ internal static class CardPatches
         Place(portrait, layout.Portrait);
         MegaLabel title = card.GetNode<MegaLabel>("%TitleLabel");
         MegaRichTextLabel description = card.GetNode<MegaRichTextLabel>("%DescriptionLabel");
-        if (title.MaxFontSize != layout.TitleSize)
-        {
-            PlaceTitle(title, layout);
-            PlaceDescription(description, layout);
-        }
         // Vanilla text is light, which is right for the black paper of curses.
         bool isDark = paper && IsDark(model.Rarity);
         title.Material = isDark ? null : layout.TextMaterial;
         SetOutline(title, layout.TitleOutline, layout.TextShadow);
+        if (title.MaxFontSize != layout.TitleSize)
+        {
+            PlaceTitle(title, layout);
+            PlaceDescription(description, layout);
+            // Other mods fit what they add to the title whenever vanilla writes it.
+            UpdateTitle(card);
+        }
 
         description.Visible = layout.HasText;
         description.Material = isDark ? null : layout.TextMaterial;

@@ -26,6 +26,19 @@ internal static class Paper
         return new ColorRect { Name = NodeName, Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
     }
 
+    /// <summary>
+    /// A sheet that stays right behind the things in a container, also when other mods put something between the container
+    /// and its background. Its place is measured from the container, which does not arrange it.
+    /// </summary>
+    public static ColorRect MakeBehind(Container things)
+    {
+        Node2D ground = new() { ShowBehindParent = true };
+        things.AddChild(ground, false, Node.InternalMode.Front);
+        ColorRect paper = Make();
+        ground.AddChild(paper);
+        return paper;
+    }
+
     /// <summary>A steel clip that holds something to the edge of a sheet.</summary>
     public static ColorRect MakeClip(Vector2 position) => new()
     {

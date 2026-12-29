@@ -11,9 +11,11 @@ internal static class LooseLeaf
         parent.AddChild(paper);
         parent.MoveChild(paper, 0);
         paper.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect, margin: -margin);
-        paper.AddChild(Paper.MakeClip(new Vector2(34, -10)));
+        paper.AddChild(MakeClip());
         return paper;
     }
+
+    public static ColorRect MakeClip() => Paper.MakeClip(new Vector2(34, -10));
 
     public static void Print(TextureRect popup)
     {
