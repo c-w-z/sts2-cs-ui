@@ -194,7 +194,7 @@ internal static class ModTab
         {
             "zhs" => ("密教 UI",
             [
-                StyleRow("卡牌样式", "原画颜色", "单色插画", "原版卡面"),
+                StyleRow("卡牌样式", "原画颜色", "单色滤镜", "原版卡面"),
                 new Row("出牌窗口：大小", sizes, WindowStyle.Size),
                 new Row("出牌窗口：文字说明", ["显示", "隐藏"], WindowStyle.Text),
                 new Row("出牌窗口：遮住角色", ["不遮挡", "20%", "35%", "50%", "65%"], WindowStyle.Cover),
@@ -202,7 +202,7 @@ internal static class ModTab
             ]),
             "zht" => ("密教 UI",
             [
-                StyleRow("卡牌樣式", "原畫顏色", "單色插畫", "原版卡面"),
+                StyleRow("卡牌樣式", "原畫顏色", "單色濾鏡", "原版卡面"),
                 new Row("出牌視窗：大小", sizes, WindowStyle.Size),
                 new Row("出牌視窗：文字說明", ["顯示", "隱藏"], WindowStyle.Text),
                 new Row("出牌視窗：遮住角色", ["不遮擋", "20%", "35%", "50%", "65%"], WindowStyle.Cover),
