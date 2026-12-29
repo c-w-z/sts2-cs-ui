@@ -187,39 +187,102 @@ internal static class ModTab
         Value(pages).SetTextAutoSize(row.Options[index]);
     }
 
-    private static (string Tab, Row[] Rows) Texts()
+    // Every language that players can choose in the game.
+    private static (string Tab, Row[] Rows) Texts() => LocManager.Instance.Language switch
     {
-        string[] sizes = ["60%", "70%", "80%", "90%", "100%", "110%", "120%"];
-        return LocManager.Instance.Language switch
-        {
-            "zhs" => ("密教 UI",
-            [
-                StyleRow("卡牌样式", "只换卡框", "单色滤镜", "原版卡面"),
-                new Row("出牌窗口：大小", sizes, WindowStyle.Size),
-                new Row("出牌窗口：文字说明", ["显示", "隐藏"], WindowStyle.Text),
-                new Row("出牌窗口：遮住角色", ["不遮挡", "20%", "35%", "50%", "65%"], WindowStyle.Cover),
-                new Row("出牌窗口：倾斜", ["正对玩家", "微倾", "较倾", "贴着桌面"], WindowStyle.Lean),
-            ]),
-            "zht" => ("密教 UI",
-            [
-                StyleRow("卡牌樣式", "只換卡框", "單色濾鏡", "原版卡面"),
-                new Row("出牌視窗：大小", sizes, WindowStyle.Size),
-                new Row("出牌視窗：文字說明", ["顯示", "隱藏"], WindowStyle.Text),
-                new Row("出牌視窗：遮住角色", ["不遮擋", "20%", "35%", "50%", "65%"], WindowStyle.Cover),
-                new Row("出牌視窗：傾斜", ["正對玩家", "微傾", "較傾", "貼著桌面"], WindowStyle.Lean),
-            ]),
-            _ => ("Cultist UI",
-            [
-                StyleRow("Card Style", "Frame Only", "Single Color", "Vanilla"),
-                new Row("Card Window: Size", sizes, WindowStyle.Size),
-                new Row("Card Window: Text", ["Shown", "Hidden"], WindowStyle.Text),
-                new Row("Card Window: Covers Creature", ["Nothing", "20%", "35%", "50%", "65%"], WindowStyle.Cover),
-                new Row("Card Window: Tilt", ["Upright", "Slight", "Strong", "On the Table"], WindowStyle.Lean),
-            ]),
-        };
-    }
+        "zhs" => ("密教 UI", MakeRows(
+            "卡牌样式", ["只换卡框", "单色滤镜", "原版卡面"],
+            "出牌窗口：大小", "出牌窗口：文字说明", ["显示", "隐藏"],
+            "出牌窗口：遮住角色", "不遮挡",
+            "出牌窗口：倾斜", ["正对玩家", "微倾", "较倾", "贴着桌面"])),
+        "zht" => ("密教 UI", MakeRows(
+            "卡牌樣式", ["只換卡框", "單色濾鏡", "原版卡面"],
+            "出牌視窗：大小", "出牌視窗：文字說明", ["顯示", "隱藏"],
+            "出牌視窗：遮住角色", "不遮擋",
+            "出牌視窗：傾斜", ["正對玩家", "微傾", "較傾", "貼著桌面"])),
+        "jpn" => ("Cultist UI", MakeRows(
+            "カードスタイル", ["枠のみ変更", "単色", "オリジナル"],
+            "カードウィンドウ：サイズ", "カードウィンドウ：テキスト", ["表示", "非表示"],
+            "カードウィンドウ：キャラへの重なり", "なし",
+            "カードウィンドウ：傾き", ["正面", "弱", "強", "平置き"])),
+        "kor" => ("Cultist UI", MakeRows(
+            "카드 스타일", ["테두리만", "단색 필터", "원본"],
+            "카드 창: 크기", "카드 창: 텍스트", ["표시", "숨김"],
+            "카드 창: 캐릭터 가림", "가리지 않음",
+            "카드 창: 기울기", ["정면", "약하게", "강하게", "눕힘"])),
+        "deu" => ("Cultist UI", MakeRows(
+            "Kartenstil", ["Nur Rahmen", "Einfarbig", "Original"],
+            "Kartenfenster: Größe", "Kartenfenster: Text", ["Anzeigen", "Verbergen"],
+            "Kartenfenster: Verdeckt Figur", "Gar nicht",
+            "Kartenfenster: Neigung", ["Aufrecht", "Leicht", "Stark", "Liegend"])),
+        "fra" => ("Cultist UI", MakeRows(
+            "Style des cartes", ["Cadre seul", "Monochrome", "Original"],
+            "Fenêtre de carte : taille", "Fenêtre de carte : texte", ["Affiché", "Masqué"],
+            "Fenêtre de carte : couvre le personnage", "Jamais",
+            "Fenêtre de carte : inclinaison", ["De face", "Légère", "Forte", "À plat"])),
+        "ita" => ("Cultist UI", MakeRows(
+            "Stile delle carte", ["Solo cornice", "Monocolore", "Originale"],
+            "Finestra della carta: dimensione", "Finestra della carta: testo", ["Mostrato", "Nascosto"],
+            "Finestra della carta: copre il personaggio", "Mai",
+            "Finestra della carta: inclinazione", ["Frontale", "Leggera", "Forte", "Sul tavolo"])),
+        "spa" => ("Cultist UI", MakeRows(
+            "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
+            "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
+            "Ventana de carta: tapa al personaje", "Nada",
+            "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"])),
+        "esp" => ("Cultist UI", MakeRows(
+            "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
+            "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
+            "Ventana de carta: tapa al personaje", "Nada",
+            "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"])),
+        "ptb" => ("Cultist UI", MakeRows(
+            "Estilo das Cartas", ["Só Moldura", "Uma Cor", "Original"],
+            "Janela da Carta: Tamanho", "Janela da Carta: Texto", ["Exibir", "Ocultar"],
+            "Janela da Carta: Cobre o Personagem", "Nada",
+            "Janela da Carta: Inclinação", ["De Frente", "Leve", "Forte", "Na Mesa"])),
+        "pol" => ("Cultist UI", MakeRows(
+            "Styl kart", ["Tylko ramka", "Jednobarwny", "Oryginalny"],
+            "Okno karty: rozmiar", "Okno karty: tekst", ["Widoczny", "Ukryty"],
+            "Okno karty: zasłanianie postaci", "Brak",
+            "Okno karty: nachylenie", ["Na wprost", "Lekkie", "Mocne", "Na stole"])),
+        "rus" => ("Cultist UI", MakeRows(
+            "Стиль карт", ["Рамка", "Один цвет", "Оригинал"],
+            "Окно карты: размер", "Окно карты: текст", ["Показан", "Скрыт"],
+            "Окно карты: закрывает персонажа", "Нет",
+            "Окно карты: наклон", ["Прямо", "Слабый", "Сильный", "На столе"])),
+        "tur" => ("Cultist UI", MakeRows(
+            "Kart Stili", ["Çerçeve", "Tek Renk", "Orijinal"],
+            "Kart Penceresi: Boyut", "Kart Penceresi: Metin", ["Göster", "Gizle"],
+            "Kart Penceresi: Karakteri Kapatma", "Yok",
+            "Kart Penceresi: Eğim", ["Dik", "Hafif", "Fazla", "Masada"])),
+        "tha" => ("Cultist UI", MakeRows(
+            "รูปแบบการ์ด", ["เฉพาะกรอบ", "สีเดียว", "ต้นฉบับ"],
+            "หน้าต่างการ์ด: ขนาด", "หน้าต่างการ์ด: ข้อความ", ["แสดง", "ซ่อน"],
+            "หน้าต่างการ์ด: การบังตัวละคร", "ไม่บัง",
+            "หน้าต่างการ์ด: ความเอียง", ["ตั้งตรง", "เล็กน้อย", "มาก", "ราบกับโต๊ะ"])),
+        "ind" => ("Cultist UI", MakeRows(
+            "Gaya Kartu", ["Bingkai", "Satu Warna", "Asli"],
+            "Jendela Kartu: Ukuran", "Jendela Kartu: Teks", ["Tampilkan", "Sembunyi"],
+            "Jendela Kartu: Menutupi Karakter", "Tidak",
+            "Jendela Kartu: Kemiringan", ["Tegak", "Sedikit", "Banyak", "Di Meja"])),
+        _ => ("Cultist UI", MakeRows(
+            "Card Style", ["Frame Only", "Single Color", "Vanilla"],
+            "Card Window: Size", "Card Window: Text", ["Shown", "Hidden"],
+            "Card Window: Covers Creature", "Nothing",
+            "Card Window: Tilt", ["Upright", "Slight", "Strong", "On the Table"])),
+    };
 
-    // In the order of CardStyle.
-    private static Row StyleRow(string title, params string[] options) =>
-        new(title, options, () => (int)CardStyles.Current, index => CardStyles.Set((CardStyle)index));
+    /// <summary>The options are in the order of the values that they set.</summary>
+    private static Row[] MakeRows(
+        string style, string[] styles,
+        string size, string text, string[] texts,
+        string cover, string nothing,
+        string tilt, string[] tilts) =>
+    [
+        new Row(style, styles, () => (int)CardStyles.Current, index => CardStyles.Set((CardStyle)index)),
+        new Row(size, ["60%", "70%", "80%", "90%", "100%", "110%", "120%"], WindowStyle.Size),
+        new Row(text, texts, WindowStyle.Text),
+        new Row(cover, [nothing, "20%", "35%", "50%", "65%"], WindowStyle.Cover),
+        new Row(tilt, tilts, WindowStyle.Lean),
+    ];
 }
