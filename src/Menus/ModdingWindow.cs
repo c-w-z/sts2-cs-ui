@@ -32,6 +32,13 @@ internal static class ModdingWindow
     private static readonly StyleBoxFlat Row = MakeRow();
     private static Texture2D? cover;
 
+    // Both builds have the same version, so this line is the only way for a player to see which one is loaded.
+#if GAME_111
+    private const string Game = "0.111 (public)";
+#else
+    private const string Game = "0.115 (public-beta)";
+#endif
+
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NModdingScreen), nameof(NModdingScreen._Ready))]
     private static void BeforeScreen(NModdingScreen __instance)
@@ -114,7 +121,9 @@ internal static class ModdingWindow
         if (mod.manifest?.id == "CsUi")
         {
             ____image.Texture = cover ??= LicensedArt.Load("cover");
-            ____description.Text += "\n" + LoadChangelog();
+            string version = $"[gold]Version[/gold]: {mod.manifest.version}";
+            ____description.Text = ____description.Text.Replace(version, $"{version}\n[gold]Game[/gold]: {Game}")
+                + "\n" + LoadChangelog();
         }
 
         ____image.Visible = ____image.Texture != null;
