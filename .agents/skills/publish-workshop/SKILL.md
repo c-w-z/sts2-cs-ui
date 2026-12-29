@@ -19,7 +19,12 @@ Never upload a version twice, or one that is lower than an earlier upload. If a 
 
 ## Steps
 
-The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the user only asked for a part of it, do only that step.
+Choose one workspace under `D:/GitHub/sts2-modding/workshop/`:
+
+- `CultistSimulatorUI/` for the public item (`public`).
+- `CultistSimulatorUI-Friends/` for tests (`friends_only`).
+
+Use that workspace for every step, including the build and the status check. Never copy `mod_id.txt` or `uploaded_content.txt` between workspaces. If an existing item's ID is missing, stop. Only a confirmed first upload may create an item. If the user only asked for a part of the process, do only that part.
 
 1. Set `version` by the rules above. Write what is new in `changelog/en.txt` and `changelog/zh.txt`, which the mods page of the game shows:
    - The newest public version comes first. A test version writes into the part of the public version that it leads to.
@@ -34,6 +39,7 @@ The material is in `D:/GitHub/sts2-modding/workshop/CultistSimulatorUI/`. If the
    - What it says about cards, other mods and known limits is still true.
 6. Write the `changeNote` in `workshop.json`: the version, then the newest part of both files in `changelog/`, without the BBCode.
 7. Show the user the pictures, the description, the change note and the `visibility`, and tell whether this makes a new item or updates one. Wait for a clear yes. If the user wants another change note, change `changelog/` too, and go on from step 2.
-8. Upload with the [uploader of Mega Crit](https://github.com/megacrit/sts2-mod-uploader). It updates the item in `mod_id.txt`, and makes a new one if that file is missing. Commit that file.
+8. Upload with the [uploader of Mega Crit](https://github.com/megacrit/sts2-mod-uploader). It updates the item in `mod_id.txt`, and makes a new one if that file is missing. Commit `mod_id.txt` and `uploaded_content.txt` in the selected workspace.
+   - The uploader writes one title and description. For the public item, keep the default bilingual. For the Steam web editor's Simplified Chinese translation, put the Chinese half of the title first. Leave the language hint at the top, change it to `[b]中文 | English below[/b]`, and swap the two blocks separated by `[hr][/hr]` below it. Keep both languages and both credits. Show both variants in step 7 and get approval before editing Steam. Check both language views after each text update.
 9. Tag the commit that `content/` was built from with `v<version>`. Then set `version` to the next `-dev` and commit it: `0.9.1-dev` after `0.9.0`, `0.9.0-dev` after `0.9.0-beta.1`. Ask before you push the tag.
 10. Mega Crit reviews uploads before players can get them. Tell the user the state that the uploader shows.
