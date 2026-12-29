@@ -116,12 +116,10 @@ internal static class ModdingWindow
     // PCK of a mod, and this mod has none.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NModInfoContainer), nameof(NModInfoContainer.Fill))]
-    private static void AfterFill(
-        Mod mod, MegaRichTextLabel ____title, TextureRect ____image, MegaRichTextLabel ____description)
+    private static void AfterFill(Mod mod, TextureRect ____image, MegaRichTextLabel ____description)
     {
         if (mod.manifest?.id == "CsUi")
         {
-            ____title.Text = LocalName(mod.manifest);
             ____image.Texture = cover ??= LicensedArt.Load("cover");
             string version = $"[gold]Version[/gold]: {mod.manifest.version}";
             ____description.Text = ____description.Text.Replace(version, $"{version}\n[gold]Game[/gold]: {Game}")
@@ -135,14 +133,6 @@ internal static class ModdingWindow
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NModInfoContainer), nameof(NModInfoContainer.Clear))]
     private static void AfterClear(TextureRect ____image) => ____image.Visible = false;
-
-    // The manifest has room for only one name, and other code reads it from there, so only the labels change.
-    private static string LocalName(ModManifest manifest) => LocManager.Instance.Language switch
-    {
-        "zhs" => "密教模拟器 UI",
-        "zht" => "密教模擬器 UI",
-        _ => manifest.name!,
-    };
 
     private static string LoadChangelog()
     {
@@ -187,16 +177,6 @@ internal static class ModdingWindow
         RichTextLabel title = __instance.GetNode<RichTextLabel>("Title");
         SettingsWindow.PrintLight(title, RowText);
         title.OffsetLeft += 16f;
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NModMenuRow), nameof(NModMenuRow._Ready))]
-    private static void AfterRow(NModMenuRow __instance)
-    {
-        if (__instance.Mod?.manifest is { id: "CsUi" } manifest)
-        {
-            __instance.GetNode<MegaRichTextLabel>("Title").Text = LocalName(manifest);
-        }
     }
 
     private static StyleBoxFlat MakeRow()
