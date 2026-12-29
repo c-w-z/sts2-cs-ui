@@ -2,7 +2,7 @@
   "id": "CsUi",
   "name": "Cultist Simulator UI",
   "author": "icya",
-  "description": "Cultist Simulator-inspired UI for the whole game: a run takes place on one table, and menus and records are paper, cards and windows. Unofficial fan work, not affiliated with Weather Factory Ltd.\n\n密教模拟器风格的全游戏界面：一局游戏始终在同一张桌子上，菜单和记录是纸张、卡牌和窗口。非官方同人作品，与 Weather Factory Ltd 无关。",
+  "description": "Makes the game look like Cultist Simulator. Unofficial fan work.\n\n把游戏界面换成密教模拟器的样子。非官方同人作品。",
   "version": "0.9.0-dev",
   "min_game_version": "0.115.0",
   "has_pck": false,
