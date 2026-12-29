@@ -68,4 +68,4 @@
 | `Res_All` | The main pages at `view=1680x1260,1728x1080,2580x1080`: `menu=1`, `room=Unassigned part=rooms`, `enc=NibbitsNormal part=fight`, `part=rewards`, `enc=KaiserCrabBoss part=crab`. With `view=1920x1080 clicks=1` the pointer has to find every button where it is seen, on every page and state that the run opens |
 | `Whole_Run` | A whole run with many mods: `bash check.sh <character>` in its folder, with the list of mods in that file. It enters rooms by debug commands and wins fights at once |
 | `perf` | Frame time, CPU, GPU and draw calls: `enc=NibbitsNormal part=fight`, `room=Shop part=shop`, `room=Unassigned part=map`, `part=deck`. `nomod` measures vanilla |
-| `Covers` | Pictures without debug text: `room=Unassigned part=cover view=1728x1260 lang=eng scroll=1800 names=<class of relic,…>` is the base of the cover |
+| `Covers` | Pictures without debug text: `room=Unassigned part=cover act=2 view=1728x1260 lang=eng scroll=1800 names=<class of relic,…>` is the base of the cover. `act=2` is Glory with the Aeonglass, without it the first act |
