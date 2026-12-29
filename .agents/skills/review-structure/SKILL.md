@@ -1,41 +1,45 @@
 ---
 name: review-structure
-description: Use when the user asks whether the structure of the code, folders, rules or docs of this repo makes sense, asks what to refactor or to unify, or says that things of one kind look or behave differently on different pages. Also before you add a shared part, a folder or a layer.
+description: Use when the user calls it, usually because something looks wrong in one place while similar places are right.
+disable-model-invocation: true
 ---
 
 # Review the structure
 
-The goal is that one decision is in one place, and that nothing is there without a use.
+The user saw something wrong in one place, while similar places are right. Often the reason is that each place makes it in its own way. Find out whether that is so. If it is, make one shared part, so that it cannot happen again.
 
-If the user already named what to change, do it by "Tests" and "Change it". If the user asked for an opinion, also do "Look" and "Report", and change nothing before the answer.
+## Find the reason
 
-## Tests
+1. Find the code of the wrong place and of the similar places that are right. Take pictures of both (`test-in-game` skill).
+2. Compare how they are made:
+   - **Each has its own code or numbers for the same thing**: unify them, as below.
+   - **They use the same shared part**: this is a normal bug. Fix it in the part or in the call, and add no structure.
+   - **They differ for a real reason**, such as another height or size: keep the difference, but as a value that the place gives to the shared part.
+3. Search for every other place that does the same thing in its own way: shaders, constants, colors, workarounds, and pages that change the nodes inside a shared part. Include places that look right today, because they are the next ones to differ.
 
-- **Delete it in your mind.** If nothing gets worse, delete it. If the same work comes back in several callers, keep it. This is for classes, shaders, folders, options, and also for each line of a rule or a doc: what would an agent do wrong without it?
-- **A shared part takes little and does much.** A page tells what is its own, such as an outline and a height. The part decides the rest, such as the light, the falloff and the perspective. If callers have to know its insides, or need a special case, its shape is wrong.
-- **Two real uses before you share.** They must have to change together. Code that only looks alike stays apart.
-- **Tidy is not a reason.** Name the bug, the inconsistency or the repeated edit that the change prevents.
+## Unify
 
-## Look
+- Look for an existing part in `Common/`, `Table/` and `shaders/table_view.gdshaderinc` first, and extend it if it fits.
+- A shared part takes little and does much. A page tells what is its own, such as an outline and a height. The part decides the rest, such as the light, the falloff and the perspective. If callers have to know its insides, or need a special case, its shape is wrong.
+- Share only what has to change together. Code that only looks alike stays apart.
+- Move every place in the same change, and delete the old way.
 
-1. Start at what the user named. If nothing was named, start at the files that change most: `git log -60 --name-only --format= -- src shaders | sort | uniq -c | sort -rn | head -15`.
-2. Search for all places that do the same thing in their own way: constants, shader code, colors, workarounds, and pages that change the nodes inside a shared part.
-3. For a review of the whole repo or of its rules, let a subagent of another model do it. Give it the paths and this skill, but not your opinion. Check its most important claims yourself before you repeat them.
+## Check
 
-## Report
-
-Give three candidates or fewer, the best one first. For each: the files, what goes wrong today, the change in one sentence, what it costs or risks, and how sure you are. Leave out what will not be touched again soon. If the best answer is to change nothing, say so.
-
-## Change it
-
-- Move every caller in the same change, and delete the old way.
-- Compare pictures from before and after. Everything that was not meant to change must look the same (`test-in-game` skill).
+- Compare pictures from before and after of every place that you moved, not only of the one that the user named.
 - If it touches a shader, or code that runs every frame, also measure before and after with the run `perf`. A shared part that is right for one large thing can be too expensive for many small ones.
-- If you find something worth doing later, write it in `docs/PLAN.md`.
+- Tell the user the reason, which places now share the part, and which of them look different from before.
 
-## Decided
+## If the user asks for a review and names no problem
 
-Propose these again only if the reason is no longer true.
+Change nothing before the user chose.
+
+- Start at the files that change most: `git log -60 --name-only --format= -- src shaders | sort | uniq -c | sort -rn | head -15`.
+- Imagine that a class, a folder, or a line of a rule is deleted. If nothing gets worse, propose to delete it. If the same work comes back in several places, keep it.
+- Give three candidates or fewer, the best one first: what goes wrong today, the change, and its cost or risk. Tidiness alone is not a reason. If it is best to change nothing, say so.
+- For the whole repo, let a subagent of another model do the review. Give it the paths and this skill, but not your opinion. Check its most important claims yourself.
+
+Propose these again only if the reason is no longer true:
 
 - One namespace: `Skin` would clash with `Godot.Skin`, and the test kit finds classes by their names.
 - No folders in `shaders/`: each shader is loaded in one place, and a search for its name finds it.

@@ -14,7 +14,6 @@ This file has only what always applies.
 ## Code
 
 - `Common/` has the shared parts. `Table/` has where things lie on the table of a run, and how they move and overlap. The other folders are pages of the game. `Records/` has everything outside a run that is not a menu, and also the tutorials and the special modes.
-- Before you write a look, a formula or a workaround, search for it in `Common/`, `Table/` and `shaders/`. If a second place needs the same decision, move it into a shared part and let both use it. The `review-structure` skill has the tests for larger changes.
 - The mod is built for two versions of the game: the beta (0.115) and the public one (0.111). Write the code for the beta. What the public version lacks is added under the same name in `Common/Game111.cs`, and `#if GAME_111` is only for what cannot be done there. Both have to compile.
 - Name a file after its main class. Everything is in the namespace `CsUi`: the test kit finds classes by these names.
 - Do not add classes that derive from Godot nodes. The project has no Godot source generators, so Godot would not call their overrides.
