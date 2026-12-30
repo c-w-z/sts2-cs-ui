@@ -54,6 +54,7 @@ internal static class LegacySheet
     private static readonly Color UnknownRelic = new("7d8a86");
 
     private const string RelicPath = "InfoPanel/VBoxContainer/Relic";
+    private const string CardHolder = "CsUiCardHolder";
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NCharacterSelectScreen._Ready))]
@@ -233,18 +234,21 @@ internal static class LegacySheet
     private static void ClipRelic(Control relic, Texture2D icon, string name, bool isLocked)
     {
         relic.GetNode<CanvasItem>("Icon").Visible = false;
-        if (WareCard.In(relic) is { } old)
+        Control? holder = relic.GetNodeOrNull<Control>(CardHolder);
+        if (holder == null)
         {
-            relic.RemoveChild(old);
-            old.QueueFree();
-        }
-        else
-        {
+            // Internal, because other mods keep references to the children of the row, and cards come and go. It is also
+            // drawn first, below the clip.
+            holder = new Control { Name = CardHolder, MouseFilter = Control.MouseFilterEnum.Ignore };
+            relic.AddChild(holder, false, Node.InternalMode.Front);
             relic.AddChild(Paper.MakeClip(ClipPosition));
         }
-        Control card = WareCard.Make(relic, icon, name, Ground.Planks);
-        // Below the clip.
-        relic.MoveChild(card, 0);
+        if (WareCard.In(holder) is { } old)
+        {
+            holder.RemoveChild(old);
+            old.QueueFree();
+        }
+        Control card = WareCard.Make(holder, icon, name, Ground.Planks);
         card.Position = RelicCardMiddle - SmallCard.Size / 2f;
         card.Scale = Vector2.One * RelicCardScale;
         card.RotationDegrees = RelicCardTilt;
