@@ -25,7 +25,7 @@
 | `pad` | Only a controller: fight, rewards, shop, rest site, map and deck |
 | `MainMenu` | With `menu=1`: `part=many` more buttons, with `ritsu=1` in the real scrolling code of RitsuLib, `part=profile` the verb of the profile. Without it: `room=Unassigned part=run` continue a run |
 | `CharacterSelect` | With `menu=1`: `strips=both` the real strips of BaseLib and RitsuLib, `only=select locked=2` locked characters, `only=unlock` the unlock animation |
-| `Fonts` | With `menu=1`: which font draws Latin text, Chinese and punctuation in every language, that lines stay as high as in vanilla, and that everything is as in vanilla when the font is turned off. `enc=… part=run` changes the font during a fight |
+| `Fonts` | With `menu=1`: which font draws Latin text, Chinese and punctuation in every language, that lines and figures stay as high as in vanilla, and that everything is as in vanilla when the font is turned off. `part=cards` shows cards in eight languages with both fonts. `enc=… part=run` changes the font during a fight |
 | `Settings` | With `menu=1`: `only=things mods=3747602295,3747607944` rows of other mods, `only=style` the tab of this mod |
 | `CompendiumRecords`, `CompendiumCards` | With `menu=1`: statistics, run history and bestiary. Cards, relics and potions, `do=locked` locked cards |
 | `Endings`, `EndingPages` | `enc=…` or `room=Event event=Neow`, with `part=lost` or `part=won`. `EndingPages` is the second page: `relics=60 cards=80`, `daily=1`, `rules=7` modifiers. `Endings` with `menu=1`: `part=timeline`, `part=unlock` |

@@ -239,8 +239,30 @@ internal static class Lettering
         }
     }
 
-    private static Font[] WithChinese(FontType type, params Font[] fonts) =>
-        _chinese == null ? fonts : [.. fonts, _chinese[type]];
+    /// <summary>
+    /// Adds the font for Chinese, once it is loaded. <paramref name="offset"/> is how far the language moves its text
+    /// from the baseline, in pixels at <see cref="DrawnSize"/>. The Chinese has to move with it.
+    /// </summary>
+    private static Font[] WithChinese(ref FontVariation? names, FontType type, float offset, params Font[] fonts)
+    {
+        if (_chinese == null)
+        {
+            return fonts;
+        }
+        if (names == null)
+        {
+            FontVariation chinese = _chinese[type];
+            names = new FontVariation
+            {
+                BaseFont = chinese.BaseFont,
+                VariationTransform = chinese.VariationTransform,
+                // Godot multiplies it by the height.
+                BaselineOffset = offset / (ChineseAscent + ChineseDescent),
+            };
+            FitLine(names, ChineseAscent, ChineseDescent);
+        }
+        return [.. fonts, names];
+    }
 
     // The game draws text from distance fields, which break on points that nearly coincide. The files were cleaned of them.
     private static byte[] LoadFace(string name)
@@ -270,7 +292,7 @@ internal static class Lettering
     {
         Dictionary<FontType, (FontVariation Vanilla, FontVariation Font)> fonts =
             await Task.Run(() => Enum.GetValues<FontType>().ToDictionary(type => type, ReadChinese));
-        foreach ((FontVariation vanilla, FontVariation font) in fonts.Values)
+        foreach ((FontVariation vanilla, _) in fonts.Values)
         {
             // Godot gives both the same font if the game loads it at the same time.
             if (Local.Values.All(local => local.Vanilla != vanilla))
@@ -278,10 +300,6 @@ internal static class Lettering
                 vanilla.BaseFont.Dispose();
                 vanilla.Dispose();
             }
-            float height = font.GetHeight(DrawnSize);
-            FitLine(font, ChineseAscent, ChineseDescent);
-            // Godot multiplies the offset by the height.
-            font.BaselineOffset *= height / font.GetHeight(DrawnSize);
         }
         _chinese = fonts.ToDictionary(pair => pair.Key, pair => pair.Value.Font);
         if (IsOn)
@@ -299,7 +317,6 @@ internal static class Lettering
         {
             BaseFont = MakeFile(((FontFile)vanilla.BaseFont).Data),
             VariationTransform = vanilla.VariationTransform,
-            BaselineOffset = vanilla.BaselineOffset,
         });
     }
 
@@ -324,6 +341,7 @@ internal static class Lettering
         private byte[]? _vanilla;
         // The letters of vanilla, for what Philosopher does not have.
         private FontFile? _rest;
+        private FontVariation? _names;
         private bool _isChanged;
 
         public string File => file;
@@ -348,7 +366,7 @@ internal static class Lettering
                 _isChanged = IsOn;
                 _font.Data = IsOn ? LoadFace($"Philosopher-{type}") : _vanilla;
             }
-            _font.Fallbacks = IsOn ? [.. WithChinese(type, _rest!)] : [];
+            _font.Fallbacks = IsOn ? [.. WithChinese(ref _names, type, 0f, _rest!)] : [];
             if (_shared != null)
             {
                 // A variation of a variation only sees the fallbacks of the one that it derives from.
@@ -361,6 +379,7 @@ internal static class Lettering
     private sealed class LocalFont(FontVariation vanilla, string language, FontType type)
     {
         private FontFile? _letters;
+        private FontVariation? _names;
 
         public FontVariation Vanilla => vanilla;
 
@@ -369,6 +388,8 @@ internal static class Lettering
             // In pixels at every size, and fonts do not take it over from their fallbacks.
             SpacingTop = vanilla.SpacingTop,
             SpacingBottom = vanilla.SpacingBottom,
+            // Vanilla moves all text of a language, and figures have to stay in the middle of its characters.
+            BaselineOffset = vanilla.BaselineOffset,
         };
 
         public void Show()
@@ -377,10 +398,11 @@ internal static class Lettering
             Font.Fallbacks = [];
             Font.BaseFont = hasLetters ? _letters ??= MakeLetters() : vanilla.BaseFont;
             Font.VariationTransform = hasLetters ? Transform2D.Identity : vanilla.VariationTransform;
-            Font.BaselineOffset = hasLetters ? 0f : vanilla.BaselineOffset;
             if (IsOn)
             {
-                Font.Fallbacks = [.. hasLetters ? WithChinese(type, vanilla) : WithChinese(type)];
+                float height = vanilla.GetHeight(DrawnSize) - vanilla.SpacingTop - vanilla.SpacingBottom;
+                Font[] rest = hasLetters ? [vanilla] : [];
+                Font.Fallbacks = [.. WithChinese(ref _names, type, vanilla.BaselineOffset * height, rest)];
             }
         }
 
