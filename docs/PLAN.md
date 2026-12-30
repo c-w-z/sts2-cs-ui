@@ -15,7 +15,7 @@
 
 ### 上传当天
 
-12 月 30 日 15:30 开始上传，作者 17:00 多出门，审核在作者不在时进行。21:00 作者回来后再验收和宣传。白天来不及就 21:00 上传，宣传顺延到下一个晚上。
+12 月 30 日 19:00 上传，作者在外面用手机确认。21:00 作者回来后再验收和宣传。到 21:30 审核还没通过，宣传就顺延到下一个晚上。
 
 - [ ] 上传正式版和 beta 两份，在 Change Notes 页核对 branch
 - [ ] 作者：在 Steam 网页贴上简体中文的标题和说明（`draft/steam-schinese.txt`）
@@ -32,7 +32,7 @@ GMV 在同一个晚上发到所有平台，不等周末。前提是审核已通�
 - [ ] 在各平台的草稿（`draft/promo.txt`）里填上公开版链接和音乐
 - [ ] 作者：自己写 Reddit 的标题和正文。r/slaythespire 会删掉 AI 写的帖子，草稿里只有要点。视频里有后期 Boss 或结局的话，帖子要标 spoiler
 - [ ] 作者：提前看 STS Discord、r/slaythespire 和 r/weatherfactory 的规则，把 GMV 传到 B 站和 YouTube 存好，先不公开
-- [ ] 作者：21:30 到 22:30 之间依次公开 B 站和 YouTube 的 GMV，再发 STS Discord（直接传短视频）和 r/slaythespire。r/weatherfactory 的内容侧重设计，不和前一篇重复
+- [ ] 作者：21:30 到 22:30 之间依次公开 B 站和 YouTube 的 GMV，再发 STS Discord（一般频道和论坛型频道各一篇）和 r/slaythespire。r/weatherfactory 的内容侧重设计，不和前一篇重复
 - [ ] GMV 发布后，把链接放进 Workshop 页面
 
 ### 发布后
