@@ -1,6 +1,8 @@
 # Cultist Simulator UI
 
-《Slay the Spire 2》的密教模拟器风格界面。纯外观 mod，不影响联机。
+A cosmetic mod for Slay the Spire 2 that turns the whole interface into the table of a Cultist Simulator player. Get it on the [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3866390908). Found a bug? Please [open an issue](https://github.com/c-w-z/sts2-cs-ui/issues/new/choose), in English or Chinese.
+
+《Slay the Spire 2》的密教模拟器风格界面。纯外观 mod，不影响联机。在 [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3866390908)订阅，有问题请[发 issue](https://github.com/c-w-z/sts2-cs-ui/issues/new/choose)，中英文都可以。
 
 支持正式版（0.111）和 beta（0.115），两个版本的样子相同。下面提到的 Blitz、Dread 和愚者只有 beta 才有。
 
@@ -95,6 +97,8 @@ dotnet build -c Release -t:Install   # 编译并复制到游戏的 mods/CsUi
 
 本项目是独立的同人作品，与 Weather Factory Ltd 和 Mega Crit 无关，也未获其认可。
 依 Weather Factory 的 [Sixth History Community Licence](https://weatherfactory.biz/sixth-history-community-licence/) 发布。
+
+本项目的代码保留所有权利。可以阅读和参考，转载、修改后发布或用在其他项目前请先联系作者。素材和字体依各自的授权。
 
 `art/verbs/` 是本项目自己画的图案，`art/cover.jpg` 是模组页面上的封面，用游戏截图拼成。`art/` 里的其他图片都来自该授权页面底部列出的素材，版权属于 Weather Factory Ltd；图标描成了距离场，Mansus 地图去掉了地名和路线，改画成长图；Sixth History logo 只缩小并换了颜色，和授权说明一起平放着印在主菜单左下角的桌布上。
 `fonts/` 里的 Philosopher 是 The Philosopher Project Authors 的作品，依 [SIL Open Font License 1.1](fonts/Philosopher-OFL.txt) 使用，字形轮廓清理过几乎重合的点。`-Letters` 是去掉了中日文标点的版本。

@@ -1,0 +1,50 @@
+name: Bug report | 反馈问题
+description: Something looks wrong, does not respond or crashes | 显示不对、没有反应或崩溃
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened? | 出了什么问题？
+      description: Please add a screenshot if you can see the problem. You can paste it here. | 看得到的问题请附上截图，可以直接粘贴到这里。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I reproduce it? | 怎样才会出现？
+      description: What you did before it happened, whether it happens every time, and whether you used a mouse or a controller. | 出现之前做了什么，是不是每次都会这样，用的是鼠标还是手柄。
+    validations:
+      required: true
+  - type: dropdown
+    id: branch
+    attributes:
+      label: Game version | 游戏版本
+      options:
+        - public | 正式版
+        - public-beta | 测试版
+        - Not sure | 不确定
+    validations:
+      required: true
+  - type: input
+    id: mod_version
+    attributes:
+      label: Mod version | 本模组版本
+      description: The mods page of the game shows it. | 在游戏的模组页面可以看到。
+      placeholder: 0.9.0
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other enabled mods | 其他已启用的模组
+      description: A list or a screenshot of the mods page. Write "none" if there are none. | 列出名字，或附上模组页面的截图。没有就写“无”。
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log | 日志
+      description: |
+        On Windows, it is `%appdata%\SlayTheSpire2\logs\godot.log`. Copy it before you start the game again, then drag the file here. Issues are public, and the log can contain your Windows user name or Steam ID. Remove them first if you do not want to share them.
+        Windows 上是 `%appdata%\SlayTheSpire2\logs\godot.log`。请在重新打开游戏之前复制，再把文件拖到这里。issue 是公开的，日志里可能有你的 Windows 用户名或 Steam ID，不想公开请先删掉。
