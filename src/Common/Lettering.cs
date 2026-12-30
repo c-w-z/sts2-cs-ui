@@ -59,13 +59,13 @@ internal static class Lettering
     /// <summary>A text that is bold, and the font that it had before.</summary>
     private sealed record Title(StringName Name, Font? Vanilla, Font? Latin);
 
-    /// <summary>0 is Philosopher, 1 are the fonts of vanilla.</summary>
+    /// <summary>0 are the fonts of this mod, 1 are those of vanilla.</summary>
     public static int Index => Choice.Index;
 
     private static bool IsOn => Choice.Value > 0f;
 
     /// <summary>Philosopher lacks letters such as ę and ł. Words would mix two typefaces, so Polish keeps the font of vanilla.</summary>
-    public static bool HasLettersFor(string language) => language != "pol";
+    private static bool HasLettersFor(string language) => language != "pol";
 
     /// <summary>Changes all text at once, also on the screen.</summary>
     public static void Set(int index)

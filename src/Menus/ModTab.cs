@@ -47,8 +47,6 @@ internal static class ModTab
         {
             return;
         }
-        (string name, Row[] rows) = Texts();
-
         NSettingsPanel panel = new()
         {
             Name = "CsUiSettings",
@@ -69,7 +67,7 @@ internal static class ModTab
         };
         content.AddThemeConstantOverride("separation", 8);
         panel.AddChild(content);
-        foreach (Row row in rows)
+        foreach (Row row in MakeRows())
         {
             NPaginator pages = MakePages();
             Rows.Add(pages, row);
@@ -92,7 +90,7 @@ internal static class ModTab
         tab.Name = "CsUi";
         __instance.AddChild(tab);
         __instance.MoveChild(tab, __instance.GetNode("RightTabIcon").GetIndex());
-        tab.SetLabel(name);
+        tab.SetLabel(ModName);
         tab.Connect(NClickableControl.SignalName.Released, Callable.From<NSettingsTab>(pressed => SwitchTo(__instance, pressed)));
         ____tabs.Add(tab, panel);
     }
@@ -188,105 +186,108 @@ internal static class ModTab
         Value(pages).SetTextAutoSize(row.Options[index]);
     }
 
+    /// <summary>The short name of this mod, for its tab and for its own choice of a font.</summary>
+    private static string ModName => LocManager.Instance.Language is "zhs" or "zht" ? "密教 UI" : "Cultist UI";
+
     // Every language that players can choose in the game.
-    private static (string Tab, Row[] Rows) Texts() => LocManager.Instance.Language switch
+    private static Row[] MakeRows() => LocManager.Instance.Language switch
     {
-        "zhs" => ("密教 UI", MakeRows(
+        "zhs" => MakeRows(
             "卡牌样式", ["只换卡框", "单色滤镜", "原版卡面"],
             "出牌窗口：大小", "出牌窗口：文字说明", ["显示", "隐藏"],
             "出牌窗口：遮住角色", "不遮挡",
             "出牌窗口：倾斜", ["正对玩家", "微倾", "较倾", "贴着桌面"],
-            "字体", "游戏原版")),
-        "zht" => ("密教 UI", MakeRows(
+            "字体", "游戏原版"),
+        "zht" => MakeRows(
             "卡牌樣式", ["只換卡框", "單色濾鏡", "原版卡面"],
             "出牌視窗：大小", "出牌視窗：文字說明", ["顯示", "隱藏"],
             "出牌視窗：遮住角色", "不遮擋",
             "出牌視窗：傾斜", ["正對玩家", "微傾", "較傾", "貼著桌面"],
-            "字型", "遊戲原版")),
-        "jpn" => ("Cultist UI", MakeRows(
+            "字型", "遊戲原版"),
+        "jpn" => MakeRows(
             "カードスタイル", ["枠のみ変更", "単色", "オリジナル"],
             "カードウィンドウ：サイズ", "カードウィンドウ：テキスト", ["表示", "非表示"],
             "カードウィンドウ：キャラへの重なり", "なし",
             "カードウィンドウ：傾き", ["正面", "弱", "強", "平置き"],
-            "フォント", "オリジナル")),
-        "kor" => ("Cultist UI", MakeRows(
+            "フォント", "オリジナル"),
+        "kor" => MakeRows(
             "카드 스타일", ["테두리만", "단색 필터", "원본"],
             "카드 창: 크기", "카드 창: 텍스트", ["표시", "숨김"],
             "카드 창: 캐릭터 가림", "가리지 않음",
             "카드 창: 기울기", ["정면", "약하게", "강하게", "눕힘"],
-            "글꼴", "원본")),
-        "deu" => ("Cultist UI", MakeRows(
+            "글꼴", "원본"),
+        "deu" => MakeRows(
             "Kartenstil", ["Nur Rahmen", "Einfarbig", "Original"],
             "Kartenfenster: Größe", "Kartenfenster: Text", ["Anzeigen", "Verbergen"],
             "Kartenfenster: Verdeckt Figur", "Gar nicht",
             "Kartenfenster: Neigung", ["Aufrecht", "Leicht", "Stark", "Liegend"],
-            "Schriftart", "Original")),
-        "fra" => ("Cultist UI", MakeRows(
+            "Schriftart", "Original"),
+        "fra" => MakeRows(
             "Style des cartes", ["Cadre seul", "Monochrome", "Original"],
             "Fenêtre de carte : taille", "Fenêtre de carte : texte", ["Affiché", "Masqué"],
             "Fenêtre de carte : couvre le personnage", "Jamais",
             "Fenêtre de carte : inclinaison", ["De face", "Légère", "Forte", "À plat"],
-            "Police", "Originale")),
-        "ita" => ("Cultist UI", MakeRows(
+            "Police", "Originale"),
+        "ita" => MakeRows(
             "Stile delle carte", ["Solo cornice", "Monocolore", "Originale"],
             "Finestra della carta: dimensione", "Finestra della carta: testo", ["Mostrato", "Nascosto"],
             "Finestra della carta: copre il personaggio", "Mai",
             "Finestra della carta: inclinazione", ["Frontale", "Leggera", "Forte", "Sul tavolo"],
-            "Carattere", "Originale")),
-        "spa" => ("Cultist UI", MakeRows(
+            "Carattere", "Originale"),
+        "spa" => MakeRows(
             "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
             "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
             "Ventana de carta: tapa al personaje", "Nada",
             "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"],
-            "Tipografía", "Original")),
-        "esp" => ("Cultist UI", MakeRows(
+            "Tipografía", "Original"),
+        "esp" => MakeRows(
             "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
             "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
             "Ventana de carta: tapa al personaje", "Nada",
             "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"],
-            "Tipografía", "Original")),
-        "ptb" => ("Cultist UI", MakeRows(
+            "Tipografía", "Original"),
+        "ptb" => MakeRows(
             "Estilo das Cartas", ["Só Moldura", "Uma Cor", "Original"],
             "Janela da Carta: Tamanho", "Janela da Carta: Texto", ["Exibir", "Ocultar"],
             "Janela da Carta: Cobre o Personagem", "Nada",
             "Janela da Carta: Inclinação", ["De Frente", "Leve", "Forte", "Na Mesa"],
-            "Fonte", "Original")),
-        "pol" => ("Cultist UI", MakeRows(
+            "Fonte", "Original"),
+        "pol" => MakeRows(
             "Styl kart", ["Tylko ramka", "Jednobarwny", "Oryginalny"],
             "Okno karty: rozmiar", "Okno karty: tekst", ["Widoczny", "Ukryty"],
             "Okno karty: zasłanianie postaci", "Brak",
             "Okno karty: nachylenie", ["Na wprost", "Lekkie", "Mocne", "Na stole"],
-            "Czcionka", "Oryginalna")),
-        "rus" => ("Cultist UI", MakeRows(
+            "Czcionka", "Oryginalna"),
+        "rus" => MakeRows(
             "Стиль карт", ["Рамка", "Один цвет", "Оригинал"],
             "Окно карты: размер", "Окно карты: текст", ["Показан", "Скрыт"],
             "Окно карты: закрывает персонажа", "Нет",
             "Окно карты: наклон", ["Прямо", "Слабый", "Сильный", "На столе"],
-            "Шрифт", "Оригинал")),
-        "tur" => ("Cultist UI", MakeRows(
+            "Шрифт", "Оригинал"),
+        "tur" => MakeRows(
             "Kart Stili", ["Çerçeve", "Tek Renk", "Orijinal"],
             "Kart Penceresi: Boyut", "Kart Penceresi: Metin", ["Göster", "Gizle"],
             "Kart Penceresi: Karakteri Kapatma", "Yok",
             "Kart Penceresi: Eğim", ["Dik", "Hafif", "Fazla", "Masada"],
-            "Yazı Tipi", "Orijinal")),
-        "tha" => ("Cultist UI", MakeRows(
+            "Yazı Tipi", "Orijinal"),
+        "tha" => MakeRows(
             "รูปแบบการ์ด", ["เฉพาะกรอบ", "สีเดียว", "ต้นฉบับ"],
             "หน้าต่างการ์ด: ขนาด", "หน้าต่างการ์ด: ข้อความ", ["แสดง", "ซ่อน"],
             "หน้าต่างการ์ด: การบังตัวละคร", "ไม่บัง",
             "หน้าต่างการ์ด: ความเอียง", ["ตั้งตรง", "เล็กน้อย", "มาก", "ราบกับโต๊ะ"],
-            "ฟอนต์", "ต้นฉบับ")),
-        "ind" => ("Cultist UI", MakeRows(
+            "ฟอนต์", "ต้นฉบับ"),
+        "ind" => MakeRows(
             "Gaya Kartu", ["Bingkai", "Satu Warna", "Asli"],
             "Jendela Kartu: Ukuran", "Jendela Kartu: Teks", ["Tampilkan", "Sembunyi"],
             "Jendela Kartu: Menutupi Karakter", "Tidak",
             "Jendela Kartu: Kemiringan", ["Tegak", "Sedikit", "Banyak", "Di Meja"],
-            "Font", "Asli")),
-        _ => ("Cultist UI", MakeRows(
+            "Font", "Asli"),
+        _ => MakeRows(
             "Card Style", ["Frame Only", "Single Color", "Vanilla"],
             "Card Window: Size", "Card Window: Text", ["Shown", "Hidden"],
             "Card Window: Covers Creature", "Nothing",
             "Card Window: Tilt", ["Upright", "Slight", "Strong", "On the Table"],
-            "Font", "Vanilla")),
+            "Font", "Vanilla"),
     };
 
     /// <summary>The options are in the order of the values that they set.</summary>
@@ -302,8 +303,6 @@ internal static class ModTab
         new Row(text, texts, WindowStyle.Text),
         new Row(cover, [nothing, "20%", "35%", "50%", "65%"], WindowStyle.Cover),
         new Row(tilt, tilts, WindowStyle.Lean),
-        .. Lettering.HasLettersFor(LocManager.Instance.Language)
-            ? new[] { new Row(font, ["Philosopher", vanilla], () => Lettering.Index, Lettering.Set) }
-            : [],
+        new Row(font, [ModName, vanilla], () => Lettering.Index, Lettering.Set),
     ];
 }
