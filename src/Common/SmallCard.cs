@@ -148,16 +148,25 @@ internal sealed class SmallCard
 
     /// <summary>
     /// A small card that stands upright, for screens without a table. Its size is <see cref="Size"/>: scale it as a
-    /// whole. The parent has to be in the tree.
+    /// whole. The parent has to be in the tree. Without an icon, the caller draws the print. A sealed card has a padlock
+    /// instead of its icon. The tint is for icons that vanilla blackens.
     /// </summary>
-    public static Control MakeUpright(Control parent, Texture2D icon, string name, Color color, Ground ground, Font font)
+    public static Control MakeUpright(
+        Control parent, Texture2D? icon, string name, Color color, Ground ground, Font font, Color? tint = null)
     {
         Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
         (ColorRect face, MegaLabel label) = MakeFace(font);
         card.AddChild(face);
-        TextureRect image = MakeIcon(icon, color, 66f);
-        image.Name = "CsUiIcon";
-        card.AddChild(image);
+        if (icon != null)
+        {
+            TextureRect image = MakeIcon(icon, color, 66f);
+            image.SelfModulate = tint ?? Colors.White;
+            if (ground == Ground.Sealed)
+            {
+                Padlock.Print(image);
+            }
+            card.AddChild(image);
+        }
         parent.AddChild(card);
         label.SetBold("font");
         ShaderMaterial material = (ShaderMaterial)face.Material;

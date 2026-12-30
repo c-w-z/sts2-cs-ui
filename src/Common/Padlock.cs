@@ -30,4 +30,7 @@ internal static class Padlock
         image.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
         image.Draw += () => material.SetShaderParameter(IsOpen, image.Texture != Skin.BlankSquare);
     }
+
+    /// <summary>Whether a padlock that was printed is shown, and not open.</summary>
+    public static bool IsClosed(TextureRect image) => image.Visible && image.Texture == Skin.BlankSquare;
 }

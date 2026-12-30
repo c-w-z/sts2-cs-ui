@@ -9,10 +9,20 @@ internal static class WareCard
 
     private const string NodeName = "CsUiWare";
 
-    public static Control Make(Control parent, Texture2D icon, string title, Ground ground)
+    /// <summary>
+    /// Makes a card, in place of one that the parent already has. Without a color, it has that of its icon. For the other
+    /// parameters see <see cref="SmallCard.MakeUpright"/>.
+    /// </summary>
+    public static Control Make(
+        Control parent, Texture2D? icon, string title, Ground ground, Color? color = null, Color? tint = null)
     {
+        if (In(parent) is { } old)
+        {
+            parent.RemoveChild(old);
+            old.QueueFree();
+        }
         Font font = ResourceLoader.Load<Font>(FontPath);
-        Control card = SmallCard.MakeUpright(parent, icon, title, MainColor.Of(icon), ground, font);
+        Control card = SmallCard.MakeUpright(parent, icon, title, color ?? MainColor.Of(icon), ground, font, tint);
         card.Name = NodeName;
         return card;
     }

@@ -155,17 +155,13 @@ internal static class InspectSheets
             old.QueueFree();
         }
         bool isLocked = image.Texture.ResourcePath.EndsWith(LockedPicture);
+        // Vanilla blackens relics that were not found yet.
         Control card = SmallCard.MakeUpright(
-            paper, image.Texture, name.Text, MainColor.Of(image.Texture), isLocked ? Ground.Sealed : Ground.Planks, name.GetThemeFont("font"));
-        if (isLocked)
-        {
-            Padlock.Print(card.GetNode<TextureRect>("CsUiIcon"));
-        }
+            paper, image.Texture, name.Text, MainColor.Of(image.Texture), isLocked ? Ground.Sealed : Ground.Planks,
+            name.GetThemeFont("font"), image.SelfModulate);
         card.Scale = Vector2.One * CardScale;
         card.RotationDegrees = CardTilt;
         card.Position = CardMiddle - SmallCard.Size / 2f;
-        // Vanilla blackens relics that were not found yet.
-        card.GetNode<CanvasItem>("CsUiIcon").SelfModulate = image.SelfModulate;
         ColorRect clip = Paper.MakeClip(ClipPlace);
         clip.Scale = Vector2.One * ClipScale;
         clip.RotationDegrees = -CardTilt;

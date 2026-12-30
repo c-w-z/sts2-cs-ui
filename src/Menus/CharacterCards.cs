@@ -1,5 +1,4 @@
 using System;
-using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
@@ -91,6 +90,20 @@ internal static class CharacterCards
         Control players = __instance.GetNode<Control>("%PlayerIconContainer");
         players.Position = new Vector2(0f, PlayersTop);
         players.Size = new Vector2(ButtonSize.X, PlayersHeight);
+
+        // The card follows what the button shows, because other mods change that without a call of the button. Godot redraws
+        // the icon when its picture changes.
+        (Texture2D? Picture, bool IsLocked)? printed = null;
+        icon.Draw += () =>
+        {
+            (Texture2D? Picture, bool IsLocked) shown = (icon.Texture, Padlock.IsClosed(padlock));
+            if (__instance.Character != null && printed != shown)
+            {
+                printed = shown;
+                Print(__instance, icon, shown.IsLocked);
+            }
+        };
+        padlock.VisibilityChanged += icon.QueueRedraw;
     }
 
     private static void PlacePrint(TextureRect image, Vector2 print)
@@ -121,62 +134,23 @@ internal static class CharacterCards
         outline.Size = CardSize;
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.Init))]
-    private static void AfterInit(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
-
-#if !GAME_111
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.InitAsRandom))]
-    private static void AfterInitAsRandom(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.InitAsRotating))]
-    private static void AfterInitAsRotating(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
-#endif
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.DebugUnlock))]
-    private static void AfterDebugUnlock(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.UnlockIfPossible))]
-    private static void AfterUnlock(NCharacterSelectButton __instance, TextureRect ____icon) => Print(__instance, ____icon);
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.LockForAnimation))]
-    private static void AfterLock(NCharacterSelectButton __instance, TextureRect ____icon) =>
-        Print(__instance, ____icon, looksLocked: true);
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCharacterSelectButton.AnimateUnlock))]
-    private static void AfterAnimateUnlock(NCharacterSelectButton __instance, TextureRect ____icon, ref Task __result)
-    {
-        __result = PrintAfter(__result);
-
-        async Task PrintAfter(Task unlocking)
-        {
-            await unlocking;
-            Print(__instance, ____icon);
-        }
-    }
-
-    /// <summary>A character looks locked for a moment longer than it is, while it is being unlocked.</summary>
-    private static void Print(NCharacterSelectButton button, TextureRect icon, bool looksLocked = false)
+    private static void Print(NCharacterSelectButton button, TextureRect icon, bool isLocked)
     {
         CharacterModel character = button.Character;
-        // Mods may use the same image for both states.
-        bool isLocked = button.IsLocked || looksLocked;
-        string name = isLocked
-            ? new LocString("main_menu_ui", "CHARACTER_SELECT.locked.title").GetFormattedText()
+        // Mods put a character that nobody can play on a button of their own, and name the button instead.
+        string name = isLocked ? new LocString("main_menu_ui", "CHARACTER_SELECT.locked.title").GetFormattedText()
+            : button.TooltipText.Length > 0 ? button.TooltipText
             : NameOf(character);
-        Color color = isLocked ? LockedColor : button.IsRandom ? RandomColor : ColorOf(character);
+        Color color = isLocked ? LockedColor
+            : button.IsRandom ? RandomColor
+            : character.IsPlayable ? ColorOf(character)
+            : MainColor.Of(icon.Texture);
 
         Control holder = button.GetNode<Control>("MarginContainer/Control");
-        Control card = MakeCard(holder, icon.Texture, name, color, isLocked ? Ground.Sealed : Ground.Reason);
+        Control card = WareCard.Make(holder, null, name, isLocked ? Ground.Sealed : Ground.Reason, color);
         card.Scale = Vector2.One * CardScale;
         card.Position = ButtonSize / 2f - HolderPosition - SmallCard.Size / 2f;
-        SmallCard.SetBorder(card, button.IsSelected);
+        SmallCard.SetBorder(card, button.IsSelected || IsFocused(button));
         ShaderMaterial portrait = (ShaderMaterial)icon.Material;
         portrait.SetShaderParameter(FlatColor, color);
         portrait.SetShaderParameter("cover", isLocked ? 0f : 1f);
@@ -186,7 +160,7 @@ internal static class CharacterCards
     public static Control MakeCard(Control parent, CharacterModel character)
     {
         Color color = ColorOf(character);
-        Control card = MakeCard(parent, character.CharacterSelectIcon, NameOf(character), color, Ground.Reason);
+        Control card = WareCard.Make(parent, null, NameOf(character), Ground.Reason, color);
         Vector2 print = new(SmallCard.Size.X, PrintHeight);
         ShaderMaterial portrait = new() { Shader = Portrait };
         portrait.SetShaderParameter("size", print);
@@ -207,19 +181,6 @@ internal static class CharacterCards
         new LocString("characters", character.CharacterSelectTitle).GetFormattedText();
 
     private static Color ColorOf(CharacterModel character) => Skin.Flat(character.CardPool.DeckEntryCardColor);
-
-    private static Control MakeCard(Control parent, Texture2D icon, string name, Color color, Ground ground)
-    {
-        if (WareCard.In(parent) is { } old)
-        {
-            parent.RemoveChild(old);
-            old.QueueFree();
-        }
-        Control card = WareCard.Make(parent, icon, name, ground);
-        card.GetNode<CanvasItem>("CsUiIcon").Visible = false;
-        ((ShaderMaterial)card.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter(FlatColor, color);
-        return card;
-    }
 
     [HarmonyPostfix]
     [HarmonyPatch("OnFocus")]

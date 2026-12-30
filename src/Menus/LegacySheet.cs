@@ -243,19 +243,10 @@ internal static class LegacySheet
             relic.AddChild(holder, false, Node.InternalMode.Front);
             relic.AddChild(Paper.MakeClip(ClipPosition));
         }
-        if (WareCard.In(holder) is { } old)
-        {
-            holder.RemoveChild(old);
-            old.QueueFree();
-        }
-        Control card = WareCard.Make(holder, icon, name, Ground.Planks);
+        Control card = WareCard.Make(
+            holder, icon, name, Ground.Planks, isLocked ? UnknownRelic : null, isLocked ? Skin.Ink : null);
         card.Position = RelicCardMiddle - SmallCard.Size / 2f;
         card.Scale = Vector2.One * RelicCardScale;
         card.RotationDegrees = RelicCardTilt;
-        if (isLocked)
-        {
-            card.GetNode<CanvasItem>("CsUiIcon").SelfModulate = Skin.Ink;
-            ((ShaderMaterial)card.GetNode<ColorRect>("CsUiCard").Material).SetShaderParameter("flat_color", UnknownRelic);
-        }
     }
 }
