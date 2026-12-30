@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using Godot;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
@@ -154,13 +155,30 @@ internal static class CardTables
     [HarmonyPatch(typeof(NDeckViewScreen), nameof(NDeckViewScreen._Ready))]
     private static void BeforeDeck(NDeckViewScreen __instance) => SortPills.PinAboveTable(__instance);
 
+    // Last, because RitsuLib adds sort buttons and a box for upgrades to the piles of mods here.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
     [HarmonyPatch(typeof(NCardPileScreen), nameof(NCardPileScreen._Ready))]
     private static void AfterPile(NCardPileScreen __instance)
     {
         __instance.GetNode<CanvasItem>("Background").SelfModulate = Colors.Transparent;
         HoldUp(__instance);
         PrintLabels(__instance);
+        // Vanilla has a prompt only for its own piles, and hides no more than the text.
+        __instance.GetNode<CanvasItem>("BottomText").Visible = __instance.GetNode<CanvasItem>("%BottomLabel").Visible;
+        foreach (CanvasItem bar in __instance.GetNode("CardGrid").GetChildren().OfType<CanvasItem>())
+        {
+            if (bar.Name.ToString().StartsWith("RitsuLibCardPileViewToolbarBg"))
+            {
+                bar.Visible = false;
+            }
+        }
+        // A color that the mod chose stays, as in the deck.
+        if (__instance.GetNodeOrNull<Label>("RitsuLibViewUpgrades/ViewUpgradesLabel") is { } label
+            && label.GetThemeColor("font_color").IsEqualApprox(StsColors.gold))
+        {
+            PrintHint(label);
+        }
     }
 
     [HarmonyPostfix]

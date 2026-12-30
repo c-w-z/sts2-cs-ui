@@ -164,11 +164,12 @@ internal static class FarSide
             return;
         }
         bool isEnding = screen is NGameOverScreen;
-        bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
+        bool isPile = screen is NCardPileScreen or (NCardsViewScreen and not NDeckViewScreen);
+        // Mods have piles that also open above the map.
+        bool isMapOpen = ui.MapScreen.IsOpen && (CardSpread.IsShown || isPile || ActiveScreenContext.Instance.IsCurrent(ui.MapScreen));
         // The window with the rewards stands on the table, and a few things to choose from are held up in front of it.
         Control? offer = screen is NCardRewardSelectionScreen or NChooseACardSelectionScreen or NChooseABundleSelectionScreen
             or NChooseARelicSelection or NCardGridSelectionScreen ? (Control)screen : null;
-        bool isPile = screen is NCardPileScreen or (NCardsViewScreen and not NDeckViewScreen);
         bool isInFront = screen is NRewardsScreen || offer != null || isPile;
         bool isUp = LookingUp.IsBehind && !ui.MapScreen.IsOpen && !isEnding
             && (CardSpread.IsShown || isInFront || LookingUp.IsShown);
