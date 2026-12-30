@@ -137,6 +137,34 @@ void cast_shadow(inout vec4 base, float outline, float lift) {
 	over(base, vec3(0.0), shadow(outline, lift));
 }
 
+// Buttons are ivory paper with a bronze line, and turn cyan when they are lit, from 0 to 1.
+vec3 button_paper(float amount) {
+	return mix(vec3(0.965, 0.94, 0.86), vec3(0.47, 0.82, 0.82), 0.8 * clamp(amount, 0.0, 1.0));
+}
+
+// Vanilla brightens its buttons on hover from 1.0 to 1.2 or more. All of them get equally lit here.
+float lit_by(float brightness) {
+	return clamp((brightness - 1.0) * 5.0, 0.0, 1.0);
+}
+
+// A pill of paper with worn edges and its shadow.
+void print_pill(inout vec4 base, vec3 paint, vec2 at, vec2 half_extent, float aa) {
+	float wobble = sin(at.x * 0.07) * 0.7 + sin(at.x * 0.19 + 2.0) * 0.4;
+	float edge = box(at + vec2(0.0, wobble), half_extent, half_extent.y);
+	paint *= 1.0 - 0.16 * smoothstep(half_extent.y * 0.1, half_extent.y, at.y);
+	paint *= 1.0 - 0.2 * smoothstep(-3.0, 0.0, edge);
+	paint = mix(paint, BRONZE, 0.8 * line(edge + 4.5, 0.7, aa));
+	cast_shadow(base, box(from_lamp(at, FIXED), half_extent, half_extent.y), FIXED);
+	over(base, paint, fill(edge, aa));
+}
+
+// The light around a pill. It has to be drawn after the pill, whose shadow would darken it.
+float pill_light(vec2 at, vec2 half_extent, float aa) {
+	float edge = box(at, half_extent, half_extent.y);
+	float light = 1.0 - smoothstep(0.0, 22.0, edge);
+	return max(light * light * 0.8, fill(edge - 4.0, aa)) * smoothstep(-3.0, 0.0, edge);
+}
+
 // The largest lift whose shadow fits into this margin around a thing.
 float lift_within(float margin) {
 	return margin / (LAMP.y + 1.0);

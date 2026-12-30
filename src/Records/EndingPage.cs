@@ -131,10 +131,6 @@ internal static class EndingPage
         Rect2 pill = new(Vector2.One * 5f, rect.Size - Vector2.One * 10f);
         TextureRect image = button.GetNode<TextureRect>("Image");
         PaperButton.Print(image, pill);
-        // TweenMethod reads the initial values from the material, not the shader defaults.
-        ShaderMaterial material = (ShaderMaterial)image.Material;
-        material.SetShaderParameter("s", 1f);
-        material.SetShaderParameter("v", 1f);
         PaperButton.PrintLabel(button.GetNode<Label>("%Label"), pill.GrowIndividual(-20f, 0f, -20f, 0f));
     }
 

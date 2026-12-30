@@ -10,26 +10,35 @@ namespace CsUi;
 /// <summary>A pill that hangs on a control of vanilla, because vanilla moves and scales that control.</summary>
 internal static class HangingPill
 {
-    public enum State
-    {
-        Resting,
-        Lit,
-        Pressed,
-        Spent,
-    }
-
     private const string Pill = "CsUiPill";
     private const string Glow = "CsUiGlow";
-    private static readonly StringName Value = "v";
-    private static readonly StringName Saturation = "s";
+    private static readonly StringName Owner = "csui_owner";
 
     /// <summary>Hangs a pill in the middle of a control, below what the control draws itself.</summary>
     public static void Hang(Control on, Vector2 size)
     {
-        PaperButton.Print(Add(on, Pill, size), new Rect2(Vector2.Zero, size));
+        TextureRect pill = Add(on, Pill, size);
+        PaperButton.Print(pill, new Rect2(Vector2.Zero, size));
         TextureRect glow = Add(on, Glow, size);
-        PaperButton.PrintGlow(glow, new Rect2(Vector2.Zero, size));
+        PaperButton.PrintGlow(glow, new Rect2(Vector2.Zero, size), pill);
         glow.Visible = false;
+        pill.Material.SetMeta(Owner, pill.GetInstanceId());
+        glow.Material.SetMeta(Owner, glow.GetInstanceId());
+    }
+
+    /// <summary>
+    /// Mods make new entries by duplicating one of vanilla, and Godot lets the copy use the same material. Without one of
+    /// its own, both would light up together.
+    /// </summary>
+    private static ShaderMaterial OwnMaterial(CanvasItem image)
+    {
+        ulong id = image.GetInstanceId();
+        if (image.Material.GetMeta(Owner).AsUInt64() != id)
+        {
+            image.Material = (Material)image.Material.Duplicate();
+            image.Material.SetMeta(Owner, id);
+        }
+        return (ShaderMaterial)image.Material;
     }
 
     private static TextureRect Add(Control on, string name, Vector2 size)
@@ -62,7 +71,7 @@ internal static class HangingPill
         {
             TextureRect image = on.GetNode<TextureRect>(name);
             PutInMiddle(image, size);
-            PaperButton.Resize(image, new Rect2(Vector2.Zero, size));
+            PaperButton.Place(OwnMaterial(image), new Rect2(Vector2.Zero, size));
         }
     }
 
@@ -70,22 +79,14 @@ internal static class HangingPill
     public static bool IsLit(Control on) => on.GetNodeOrNull<CanvasItem>(Glow) is { Visible: true };
 
     /// <summary>Shows a state, or does nothing while the control has no pill yet.</summary>
-    public static void Show(Control on, State state)
+    public static void Show(Control on, PaperButton.State state)
     {
         if (on.GetNodeOrNull<CanvasItem>(Pill) is not { } pill)
         {
             return;
         }
-        ShaderMaterial material = (ShaderMaterial)pill.Material;
-        material.SetShaderParameter(Value, state switch
-        {
-            State.Lit => 1.4f,
-            State.Pressed => 0.7f,
-            State.Spent => 0.5f,
-            _ => 1f,
-        });
-        material.SetShaderParameter(Saturation, state == State.Spent ? 0f : 1f);
-        on.GetNode<CanvasItem>(Glow).Visible = state is State.Lit or State.Pressed;
+        PaperButton.Show(OwnMaterial(pill), state);
+        on.GetNode<CanvasItem>(Glow).Visible = state is PaperButton.State.Lit or PaperButton.State.Pressed;
     }
 }
 
@@ -220,35 +221,35 @@ internal static class MenuPills
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "OnFocus")]
-    private static void AfterFocus(NMainMenuTextButton __instance) => Show(__instance, HangingPill.State.Lit);
+    private static void AfterFocus(NMainMenuTextButton __instance) => Show(__instance, PaperButton.State.Lit);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "OnUnfocus")]
-    private static void AfterUnfocus(NMainMenuTextButton __instance) => Show(__instance, HangingPill.State.Resting);
+    private static void AfterUnfocus(NMainMenuTextButton __instance) => Show(__instance, PaperButton.State.Resting);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "AnimPressDown")]
-    private static void AfterPress(NMainMenuTextButton __instance) => Show(__instance, HangingPill.State.Pressed);
+    private static void AfterPress(NMainMenuTextButton __instance) => Show(__instance, PaperButton.State.Pressed);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "AnimRelease")]
     private static void AfterRelease(NMainMenuTextButton __instance) => Show(
         __instance,
-        HangingPill.IsLit(__instance.GetChild<Control>(0)) ? HangingPill.State.Lit : HangingPill.State.Resting);
+        HangingPill.IsLit(__instance.GetChild<Control>(0)) ? PaperButton.State.Lit : PaperButton.State.Resting);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "OnEnable")]
-    private static void AfterEnable(NMainMenuTextButton __instance) => Show(__instance, HangingPill.State.Resting);
+    private static void AfterEnable(NMainMenuTextButton __instance) => Show(__instance, PaperButton.State.Resting);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuTextButton), "OnDisable")]
-    private static void AfterDisable(NMainMenuTextButton __instance) => Show(__instance, HangingPill.State.Spent);
+    private static void AfterDisable(NMainMenuTextButton __instance) => Show(__instance, PaperButton.State.Spent);
 
-    private static void Show(NMainMenuTextButton button, HangingPill.State state)
+    private static void Show(NMainMenuTextButton button, PaperButton.State state)
     {
         Control label = button.GetChild<Control>(0);
         // Vanilla makes disabled entries almost invisible, but the pill already looks spent.
         label.Modulate = Colors.White;
-        HangingPill.Show(label, button.IsEnabled ? state : HangingPill.State.Spent);
+        HangingPill.Show(label, button.IsEnabled ? state : PaperButton.State.Spent);
     }
 }

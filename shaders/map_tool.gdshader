@@ -5,8 +5,6 @@ shader_type canvas_item;
 // A drawing tool on a round piece of paper. Vanilla shows a tool that is idle at half opacity.
 uniform float size = 60.0;
 
-const vec3 PAPER = vec3(0.965, 0.94, 0.86);
-const vec3 CYAN = vec3(0.47, 0.82, 0.82);
 const float RADIUS = 26.0;
 
 varying float opacity;
@@ -21,7 +19,7 @@ void fragment() {
 	vec2 p = (UV - 0.5) * size;
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
 	float r = length(p);
-	vec3 paint = mix(PAPER, CYAN, active) * (1.0 - 0.16 * smoothstep(0.0, RADIUS, p.y));
+	vec3 paint = button_paper(active) * (1.0 - 0.16 * smoothstep(0.0, RADIUS, p.y));
 	paint = mix(paint, BRONZE, 0.8 * line(r - RADIUS + 4.0, 0.7, aa));
 	vec2 icon_uv = (UV - 0.5) / 0.66 + 0.5;
 	float icon = texture(TEXTURE, icon_uv).a * step(abs(icon_uv.x - 0.5), 0.5) * step(abs(icon_uv.y - 0.5), 0.5);

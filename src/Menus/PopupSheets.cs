@@ -92,8 +92,8 @@ internal static class PopupSheets
         text.Finished += () => Callable.From(() => Arrange(__instance)).CallDeferred();
 
         bool isDangerous = glyph is Glyph.Skull or Glyph.ClosedEye;
-        PrintButton(__instance.GetNode<Control>("NoButton"), Skin.Ink);
-        PrintButton(__instance.GetNode<Control>("YesButton"), isDangerous ? Paper.Warning : Skin.Ink);
+        PrintLabel(__instance.GetNode<Control>("NoButton"), Skin.Ink);
+        PrintLabel(__instance.GetNode<Control>("YesButton"), isDangerous ? Paper.Warning : Skin.Ink);
     }
 
     /// <summary>Puts everything in its place, on a sheet as tall as the text needs, around the same middle.</summary>
@@ -205,26 +205,29 @@ internal static class PopupSheets
         label.Size = pill.Size - new Vector2(2f * LabelInset, 0f);
     }
 
-    private static void PrintButton(Control button, Color color)
+    private static void PrintLabel(Control button, Color color)
     {
         Control visuals = button.GetNode<Control>("Visuals");
-        Rect2 pill = PillIn(visuals);
-        TextureRect image = visuals.GetNode<TextureRect>("Image");
-        PaperButton.Print(image, pill);
-        ShaderMaterial material = (ShaderMaterial)image.Material;
-        material.SetShaderParameter(PaperWidgets.V, 1f);
-        material.SetShaderParameter("s", 1f);
         Label label = visuals.GetNode<Label>("Label");
         label.CustomMinimumSize = Vector2.Zero;
-        PaperButton.PrintLabel(label, pill.GrowIndividual(-LabelInset, 0f, -LabelInset, 0f), color);
+        PaperButton.PrintLabel(label, PillIn(visuals).GrowIndividual(-LabelInset, 0f, -LabelInset, 0f), color);
+    }
+
+    // The buttons get ready before the popup.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(NPopupYesNoButton), nameof(NPopupYesNoButton._Ready))]
+    private static void BeforeButton(NPopupYesNoButton __instance)
+    {
+        Control visuals = __instance.GetNode<Control>("%Visuals");
+        PaperButton.Print(visuals.GetNode<TextureRect>("Image"), PillIn(visuals));
     }
 
     // Vanilla keeps the material of the outline, which has to be there while the button gets ready.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPopupYesNoButton), nameof(NPopupYesNoButton._Ready))]
-    private static void AfterButton(Control ____visuals, Control ____outline)
+    private static void AfterButton(Control ____visuals, Control ____outline, Control ____image)
     {
-        PaperButton.PrintGlow((TextureRect)____outline, PillIn(____visuals));
+        PaperButton.PrintGlow((TextureRect)____outline, PillIn(____visuals), ____image);
         ____outline.SelfModulate = Colors.Transparent;
     }
 

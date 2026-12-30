@@ -62,9 +62,7 @@ internal static class RecordParts
         image.Modulate = Colors.White;
         image.GetNode<CanvasItem>("Shadow").Visible = false;
         PaperButton.Print(image, new Rect2(0f, 2f, 180f, 60f));
-        ShaderMaterial pill = (ShaderMaterial)image.Material;
-        pill.SetShaderParameter("s", 0f);
-        pill.SetShaderParameter(PaperWidgets.V, 0.5f);
+        PaperButton.Show(image, PaperButton.State.Spent);
         __instance.GetNode<CanvasItem>("%LabelContainer").Modulate = Colors.White with { A = 0.7f };
         __instance.GetNode<CanvasItem>("LabelContainer/HBoxContainer/Icon").SelfModulate = Skin.Ink;
         Paper.PrintTitle(__instance.GetNode<Label>("%Label"), Skin.Ink);

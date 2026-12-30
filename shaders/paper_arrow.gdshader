@@ -9,8 +9,6 @@ uniform float disc = 0.0;
 uniform float v = 1.0;
 
 const float SIZE = 64.0;
-const vec3 PAPER = vec3(0.965, 0.94, 0.86);
-const vec3 CYAN = vec3(0.47, 0.82, 0.82);
 
 float segment(vec2 p, vec2 from, vec2 to) {
 	vec2 way = to - from;
@@ -25,10 +23,10 @@ void fragment() {
 	float reach = 1.0;
 	if (disc > 0.5) {
 		float r = length(p) - 20.0;
-		float hover = clamp((v - 1.0) * 2.0, 0.0, 1.0);
+		float hover = lit_by(v);
 		cast_shadow(result, length(from_lamp(p, FIXED)) - 20.0, FIXED);
 		over(result, GLOW, hover * exp(-max(r, 0.0) * 0.3) * smoothstep(11.0, 5.0, r));
-		vec3 paint = mix(PAPER, CYAN, 0.8 * hover) * mix(0.72, 1.0, smoothstep(0.7, 0.9, v));
+		vec3 paint = button_paper(hover) * mix(0.72, 1.0, smoothstep(0.7, 0.9, v));
 		paint *= 1.0 - 0.2 * smoothstep(-3.0, 0.0, r);
 		paint = mix(paint, BRONZE, 0.8 * line(r + 3.6, 0.7, aa));
 		over(result, paint, fill(r, aa));

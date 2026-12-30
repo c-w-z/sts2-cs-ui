@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode blend_add;
 
+// The light around the End Turn button. It calls the player from the corner of the screen, so it is brighter than the
+// one of buttons under the pointer, which is pill_light.
 const vec2 SIZE = vec2(256.0, 128.0);
 
 void fragment() {

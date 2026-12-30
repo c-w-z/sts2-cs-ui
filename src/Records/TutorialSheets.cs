@@ -13,10 +13,8 @@ internal static class TutorialSheets
         Vector2 size = __instance.Size;
         Rect2 pill = new(6, (size.Y - 60) / 2, size.X - 12, 60);
         __instance.Set("texture", Skin.BlankSquare);
-        ShaderMaterial face = PaperWidgets.MakePill();
-        PaperWidgets.PlacePill(face, pill);
-        __instance.Material = face;
-        PaperButton.PrintGlow(__instance.GetNode<TextureRect>("Outline"), pill);
+        __instance.Material = PaperButton.MakePill(pill);
+        PaperButton.PrintGlow(__instance.GetNode<TextureRect>("Outline"), pill, __instance);
         Paper.PrintTitle(__instance.GetNode<Label>("%Label"), Skin.Ink);
     }
 

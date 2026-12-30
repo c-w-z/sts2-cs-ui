@@ -2,6 +2,8 @@ using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.Settings;
 
@@ -24,14 +26,12 @@ internal static class SettingsWindow
     private static readonly Shader Window = Skin.LoadShader("desk_window");
     private static readonly Color Leader = new("a88c5c", 0.55f);
     private static readonly Color Separator = new("5f9aa3", 0.12f);
-    private static readonly Color Chosen = new("7fcfcf");
 
     // Narrower than in vanilla, which has one tab less.
     private const float TabWidth = 216f;
 
     private const float LeaderGap = 22f;
     private const int RowMargin = 12;
-    private const float LitButton = 1.3f;
     private static readonly StringName Printed = "csui_printed";
     private const float ScrollbarInset = 28f;
     private static readonly Color OtherInput = new(1f, 1f, 1f, 0.4f);
@@ -112,16 +112,19 @@ internal static class SettingsWindow
         // Other mods add rows later, and may fill them afterwards.
         rows.ChildEnteredTree += child => Callable.From(() =>
         {
-            if (GodotObject.IsInstanceValid(child) && child.IsInsideTree() && !child.HasMeta(Printed))
+            if (GodotObject.IsInstanceValid(child) && child.IsInsideTree() && !IsPrinted(child))
             {
                 PrintRow(child);
             }
         }).CallDeferred();
     }
 
+    // Mods also duplicate rows of vanilla, and the copy has the same mark, but not the line.
+    private static bool IsPrinted(Node child) => child.GetMeta(Printed, 0ul).AsUInt64() == child.GetInstanceId();
+
     private static void PrintRow(Node child)
     {
-        child.SetMeta(Printed, true);
+        child.SetMeta(Printed, child.GetInstanceId());
         if (child is ColorRect divider)
         {
             divider.Color = Separator;
@@ -160,8 +163,16 @@ internal static class SettingsWindow
         foreach (NButton button in line.GetChildren().OfType<NButton>().Where(button => button is not NSettingsButton))
         {
             PrintButton(button);
-            button.Focused += _ => SetPillLight(button, LitButton);
-            button.Unfocused += _ => SetPillLight(button, 1f);
+            button.Focused += _ =>
+            {
+                ShowButton(button, PaperButton.State.Lit);
+                // Vanilla shows the corners only to players with a controller.
+                if (button.GetNodeOrNull<NSelectionReticle>("SelectionReticle") is { } corners)
+                {
+                    corners.Visible = NControllerManager.Instance is { IsUsingDirectionalNavigation: true };
+                }
+            };
+            button.Unfocused += _ => ShowButton(button, PaperButton.State.Resting);
         }
     }
 
@@ -289,9 +300,8 @@ internal static class SettingsWindow
         Rect2 pill = new(10f, 14f, TabWidth - 20f, 60f);
         TextureRect image = __instance.GetNode<TextureRect>("TabImage");
         PaperButton.Print(image, pill);
-        ((ShaderMaterial)image.Material).SetShaderParameter(PaperWidgets.V, 1f);
         TextureRect outline = __instance.GetNode<TextureRect>("Outline");
-        PaperButton.PrintGlow(outline, pill);
+        PaperButton.PrintGlow(outline, pill, image);
         outline.Modulate = Colors.White;
         Label label = __instance.GetNode<Label>("Label");
         PaperButton.PrintLabel(label, pill.GrowIndividual(-16f, 0f, -16f, 0f));
@@ -301,11 +311,11 @@ internal static class SettingsWindow
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab.Select))]
-    private static void AfterSelect(TextureRect ____image) => ____image.SelfModulate = Chosen;
+    private static void AfterSelect(TextureRect ____image) => PaperButton.Choose(____image, true);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab.Deselect))]
-    private static void AfterDeselect(TextureRect ____image) => ____image.SelfModulate = Colors.White;
+    private static void AfterDeselect(TextureRect ____image) => PaperButton.Choose(____image, false);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NSettingsButton), "ConnectSignals")]
@@ -328,17 +338,17 @@ internal static class SettingsWindow
     // Vanilla only scales these buttons.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsButton), "OnFocus")]
-    private static void AfterButtonFocus(NSettingsButton __instance) => SetPillLight(__instance, LitButton);
+    private static void AfterButtonFocus(NSettingsButton __instance) => ShowButton(__instance, PaperButton.State.Lit);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsButton), "OnUnfocus")]
-    private static void AfterButtonUnfocus(NSettingsButton __instance) => SetPillLight(__instance, 1f);
+    private static void AfterButtonUnfocus(NSettingsButton __instance) => ShowButton(__instance, PaperButton.State.Resting);
 
-    private static void SetPillLight(Control button, float light)
+    private static void ShowButton(Control button, PaperButton.State state)
     {
         if (button.GetNodeOrNull<TextureRect>("Image")?.Material is ShaderMaterial pill)
         {
-            pill.SetShaderParameter(PaperWidgets.V, light);
+            PaperButton.Show(pill, state);
         }
     }
 }

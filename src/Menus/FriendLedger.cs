@@ -66,8 +66,7 @@ internal static class FriendLedger
     {
         NinePatchRect face = __instance.GetNode<NinePatchRect>("Image");
         face.Texture = null;
-        ShaderMaterial pill = PaperWidgets.MakePill();
-        PaperWidgets.PlacePill(pill, new Rect2(8, 13, 368, 74));
+        ShaderMaterial pill = PaperButton.MakePill(new Rect2(8, 13, 368, 74));
         face.Material = pill;
         ColorRect paper = new() { Material = pill, MouseFilter = Control.MouseFilterEnum.Ignore };
         face.AddChild(paper);

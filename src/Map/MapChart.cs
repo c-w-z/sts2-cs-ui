@@ -155,14 +155,14 @@ internal static class MapChart
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapShareButton), "OnFocus")]
-    private static void AfterShareFocus(NMapShareButton __instance) => LightPill(__instance, 1.4f);
+    private static void AfterShareFocus(NMapShareButton __instance) => ShowShare(__instance, PaperButton.State.Lit);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapShareButton), "OnUnfocus")]
-    private static void AfterShareUnfocus(NMapShareButton __instance) => LightPill(__instance, 1f);
+    private static void AfterShareUnfocus(NMapShareButton __instance) => ShowShare(__instance, PaperButton.State.Resting);
 
-    private static void LightPill(Node button, float value) =>
-        ((ShaderMaterial)button.GetNode<TextureRect>("CsUiPill").Material).SetShaderParameter("v", value);
+    private static void ShowShare(Node button, PaperButton.State state) =>
+        PaperButton.Show(button.GetNode<CanvasItem>("CsUiPill"), state);
 }
 
 /// <summary>The straight lines between places. Vanilla builds them from footprints, which become pieces of a line.</summary>

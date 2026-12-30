@@ -12,8 +12,6 @@ uniform float v = 0.9;
 
 const float SIDE = 128.0;
 const vec2 PILL = vec2(52.0, 34.0);
-const vec3 PAPER = vec3(0.965, 0.94, 0.86);
-const vec3 CYAN = vec3(0.47, 0.82, 0.82);
 
 float sign_of(vec2 p, float aa) {
 	if (glyph == 0) {
@@ -31,14 +29,10 @@ void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIDE;
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
-	float body = box(p, PILL, PILL.y);
+	vec3 paint = button_paper(max(lit_by(v), pulse_strength * (0.7 + 0.3 * sin(TIME * 4.0))));
+	paint *= mix(0.72, 1.0, clamp((v - 0.7) * 5.0, 0.0, 1.0));
 	vec4 result = vec4(0.0);
-	cast_shadow(result, box(from_lamp(p, FIXED), PILL, PILL.y), FIXED);
-	float lit = max(clamp((v - 0.9) * 3.0, 0.0, 0.8), pulse_strength * (0.55 + 0.25 * sin(TIME * 4.0)));
-	vec3 paint = mix(PAPER, CYAN, lit) * mix(0.72, 1.0, clamp((v - 0.7) * 5.0, 0.0, 1.0));
-	paint *= 1.0 - 0.14 * smoothstep(4.0, PILL.y, p.y);
-	paint = mix(paint, BRONZE, 0.8 * line(body + 4.5, 0.7, aa));
-	paint = mix(paint, INK, sign_of(p, aa));
-	over(result, paint, fill(body, aa));
+	print_pill(result, paint, p, PILL, aa);
+	over(result, INK, sign_of(p, aa));
 	COLOR = result * modulate_color;
 }

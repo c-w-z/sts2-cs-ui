@@ -9,8 +9,6 @@ uniform vec2 slip = vec2(12.0, 32.0);
 uniform float lit = 0.0;
 
 const float MARGIN = 16.0;
-const vec3 PAPER = vec3(0.965, 0.94, 0.86);
-const vec3 CYAN = vec3(0.47, 0.82, 0.82);
 
 varying vec2 at;
 
@@ -28,7 +26,7 @@ void fragment() {
 	vec4 result = vec4(0.0);
 	cast_shadow(result, box(from_lamp(p, FIXED), slip, slip.x), FIXED);
 	over(result, GLOW, 0.8 * lit * exp(-max(body, 0.0) * 0.4) * smoothstep(12.0, 6.0, body));
-	vec3 paint = mix(PAPER, CYAN, 0.55 * lit);
+	vec3 paint = button_paper(lit);
 	paint *= 1.0 - 0.25 * smoothstep(-3.0, 0.0, body);
 	paint = mix(paint, BRONZE, 0.8 * line(body + 3.5, 0.6, aa));
 	float grip = min(abs(p.y), min(abs(p.y - 6.0), abs(p.y + 6.0)));

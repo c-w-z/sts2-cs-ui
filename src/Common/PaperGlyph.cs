@@ -34,7 +34,8 @@ internal static class PaperGlyph
     [HarmonyPatch(typeof(NPeekButton), nameof(NPeekButton._Ready))]
     private static void BeforePeek(NPeekButton __instance)
     {
-        Print(__instance.GetNode<TextureRect>("%Visuals"), Sign.Eye);
-        PaperButton.PrintGlow(__instance.GetNode<TextureRect>("%Flash"), PillInFlash);
+        TextureRect visuals = __instance.GetNode<TextureRect>("%Visuals");
+        Print(visuals, Sign.Eye);
+        PaperButton.PrintGlow(__instance.GetNode<TextureRect>("%Flash"), PillInFlash, visuals);
     }
 }

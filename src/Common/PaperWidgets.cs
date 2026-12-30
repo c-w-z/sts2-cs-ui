@@ -53,12 +53,6 @@ internal static class PaperWidgets
     /// <summary>An ink arrow to the left, on a round paper button if it has a disc.</summary>
     public static ShaderMaterial MakeArrow(bool hasDisc) => MakeAnimated(Arrow, "disc", hasDisc ? 1f : 0f);
 
-    /// <summary>A pill for a node that is not an image. Keep its place up to date with <see cref="PlacePill"/>.</summary>
-    public static ShaderMaterial MakePill() => MakeAnimated(Skin.PaperButton, "glow", 0f);
-
-    public static void PlacePill(ShaderMaterial material, Rect2 pill) =>
-        material.SetShaderParameter("pill", new Vector4(pill.Position.X, pill.Position.Y, pill.Size.X, pill.Size.Y));
-
     /// <summary>Makes an image a blank carrier for a shader.</summary>
     public static void Blank(TextureRect image)
     {
@@ -282,7 +276,7 @@ internal static class DropdownPatches
     private static void AfterConnect(
         NDropdown __instance, Control ____currentOptionHighlight, MegaLabel ____currentOptionLabel, Control ____dropdownContainer)
     {
-        ShaderMaterial pill = PaperWidgets.MakePill();
+        ShaderMaterial pill = PaperButton.MakePill();
         // The highlight is a colored rectangle on some screens and a panel on others.
         ColorRect paper = new() { Material = pill, MouseFilter = Control.MouseFilterEnum.Ignore };
         ____currentOptionHighlight.SelfModulate = Colors.Transparent;
@@ -303,10 +297,10 @@ internal static class DropdownPatches
             sheet.Color = Colors.White;
             sheet.Material = Paper.Make().Material;
         }
-        __instance.Connect(NClickableControl.SignalName.Focused, Callable.From<NClickableControl>(_ => pill.SetShaderParameter(PaperWidgets.V, 1.4f)));
-        __instance.Connect(NClickableControl.SignalName.Unfocused, Callable.From<NClickableControl>(_ => pill.SetShaderParameter(PaperWidgets.V, 1f)));
+        __instance.Connect(NClickableControl.SignalName.Focused, Callable.From<NClickableControl>(_ => PaperButton.Show(pill, PaperButton.State.Lit)));
+        __instance.Connect(NClickableControl.SignalName.Unfocused, Callable.From<NClickableControl>(_ => PaperButton.Show(pill, PaperButton.State.Resting)));
 
-        void Place() => PaperWidgets.PlacePill(pill, new Rect2(Vector2.Zero, paper.Size).GrowIndividual(0f, -Inset, 0f, -Inset));
+        void Place() => PaperButton.Place(pill, new Rect2(Vector2.Zero, paper.Size).GrowIndividual(0f, -Inset, 0f, -Inset));
     }
 
     [HarmonyPostfix]

@@ -505,12 +505,12 @@ internal static class BestiaryTable
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBestiaryModeButton), "OnFocus")]
-    private static void AfterModeFocus(NBestiaryModeButton __instance) => LightMode(__instance, 1.35f);
+    private static void AfterModeFocus(NBestiaryModeButton __instance) => ShowMode(__instance, PaperButton.State.Lit);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBestiaryModeButton), "OnUnfocus")]
-    private static void AfterModeUnfocus(NBestiaryModeButton __instance) => LightMode(__instance, 1f);
+    private static void AfterModeUnfocus(NBestiaryModeButton __instance) => ShowMode(__instance, PaperButton.State.Resting);
 
-    private static void LightMode(NBestiaryModeButton button, float light) =>
-        ((ShaderMaterial)button.GetNode<TextureRect>("Image").Material).SetShaderParameter(PaperWidgets.V, light);
+    private static void ShowMode(NBestiaryModeButton button, PaperButton.State state) =>
+        PaperButton.Show(button.GetNode<CanvasItem>("Image"), state);
 }

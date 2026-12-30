@@ -164,7 +164,6 @@ internal static class ModdingWindow
         Rect2 pill = new Rect2(Vector2.Zero, button.Size).GrowIndividual(-PillInset.X, -PillInset.Y, -PillInset.X, -PillInset.Y);
         TextureRect image = visuals.GetNode<TextureRect>("Image");
         PaperButton.Print(image, pill);
-        ((ShaderMaterial)image.Material).SetShaderParameter(PaperWidgets.V, 1f);
         PaperButton.PrintLabel(visuals.GetNode<Label>("Label"), pill.GrowIndividual(-14f, 0f, -14f, 0f));
     }
 

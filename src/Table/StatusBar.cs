@@ -338,7 +338,7 @@ internal static class StatusBar
             return;
         }
         bool isOpen = IsScreenOpen(button) || (button is NTopBarMapButton && NMapScreen.Instance is { IsOpen: true });
-        ((ShaderMaterial)pill.Material).SetShaderParameter("v", isOpen ? 1.4f : isPointedAt ? 1.25f : 1f);
+        PaperButton.Show(pill, isOpen ? PaperButton.State.Lit : isPointedAt ? PaperButton.State.HalfLit : PaperButton.State.Resting);
     }
 
 #if !GAME_111

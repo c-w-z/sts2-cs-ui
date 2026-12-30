@@ -94,28 +94,28 @@ internal static class PauseWindow
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPauseMenuButton), "OnFocus")]
-    private static void AfterFocus(NPauseMenuButton __instance) => Show(__instance, HangingPill.State.Lit);
+    private static void AfterFocus(NPauseMenuButton __instance) => Show(__instance, PaperButton.State.Lit);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPauseMenuButton), "OnUnfocus")]
-    private static void AfterUnfocus(NPauseMenuButton __instance) => Show(__instance, HangingPill.State.Resting);
+    private static void AfterUnfocus(NPauseMenuButton __instance) => Show(__instance, PaperButton.State.Resting);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPauseMenuButton), "OnPress")]
-    private static void AfterPress(NPauseMenuButton __instance) => Show(__instance, HangingPill.State.Pressed);
+    private static void AfterPress(NPauseMenuButton __instance) => Show(__instance, PaperButton.State.Pressed);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPauseMenuButton), "OnEnable")]
-    private static void AfterEnable(NPauseMenuButton __instance) => Show(__instance, HangingPill.State.Resting);
+    private static void AfterEnable(NPauseMenuButton __instance) => Show(__instance, PaperButton.State.Resting);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NPauseMenuButton), "OnDisable")]
-    private static void AfterDisable(NPauseMenuButton __instance) => Show(__instance, HangingPill.State.Spent);
+    private static void AfterDisable(NPauseMenuButton __instance) => Show(__instance, PaperButton.State.Spent);
 
-    private static void Show(NPauseMenuButton button, HangingPill.State state)
+    private static void Show(NPauseMenuButton button, PaperButton.State state)
     {
         button.Modulate = Colors.White;
         HangingPill.Show(
-            button.GetNode<Control>("ButtonImage"), button.IsEnabled ? state : HangingPill.State.Spent);
+            button.GetNode<Control>("ButtonImage"), button.IsEnabled ? state : PaperButton.State.Spent);
     }
 }

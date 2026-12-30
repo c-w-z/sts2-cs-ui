@@ -10,8 +10,6 @@ uniform float v = 1.0;
 
 const float SIDE = 100.0;
 const vec2 PILL = vec2(44.0, 34.0);
-const vec3 PAPER = vec3(0.965, 0.94, 0.86);
-const vec3 CYAN = vec3(0.47, 0.82, 0.82);
 const vec3 WARNING = vec3(0.6, 0.15, 0.125);
 
 float page(vec2 p, float aa) {
@@ -38,13 +36,8 @@ void fragment() {
 	vec4 modulate_color = COLOR;
 	vec2 p = (UV - 0.5) * SIDE;
 	float aa = max(fwidth(p.x), 0.001) * 0.75;
-	float body = box(p, PILL, PILL.y);
 	vec4 result = vec4(0.0);
-	cast_shadow(result, box(from_lamp(p, FIXED), PILL, PILL.y), FIXED);
-	vec3 paint = mix(PAPER, CYAN, clamp((v - 1.0) * 4.0, 0.0, 0.8));
-	paint *= 1.0 - 0.14 * smoothstep(4.0, PILL.y, p.y);
-	paint = mix(paint, BRONZE, 0.8 * line(body + 4.0, 0.7, aa));
-	paint = glyph == 0 ? mix(paint, INK, page(p, aa)) : mix(paint, WARNING, bin(p, aa));
-	over(result, paint, fill(body, aa));
+	print_pill(result, button_paper(lit_by(v)), p, PILL, aa);
+	over(result, glyph == 0 ? INK : WARNING, glyph == 0 ? page(p, aa) : bin(p, aa));
 	COLOR = result * modulate_color;
 }

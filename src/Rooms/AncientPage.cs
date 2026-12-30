@@ -36,7 +36,6 @@ internal static class AncientPage
     private const float NameAlpha = 1.8f;
 
     private static readonly Color NameColor = new("f6f0de");
-    private static readonly StringName Pill = "pill";
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NAncientEventLayout), nameof(NAncientEventLayout._Ready))]
@@ -65,7 +64,7 @@ internal static class AncientPage
             float right = holder.Position.X + holder.Size.X;
             pill.Position = button.Position + new Vector2(left - PillPadding, (button.Size.Y - PillHeight) / 2f);
             pill.Size = new Vector2(right - left + PillPadding * 1.5f, PillHeight);
-            ((ShaderMaterial)pill.Material).SetShaderParameter(Pill, new Vector4(0f, 0f, pill.Size.X, pill.Size.Y));
+            PaperButton.Resize(pill, new Rect2(Vector2.Zero, pill.Size));
         };
     }
 

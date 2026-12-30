@@ -51,7 +51,7 @@ internal static class SortPills
         // Vanilla keeps animating its image and its material.
         ____button.Visible = false;
 
-        ShaderMaterial paper = PaperWidgets.MakePill();
+        ShaderMaterial paper = PaperButton.MakePill();
         ColorRect pill = new() { Name = "CsUiPill", Material = paper, MouseFilter = Control.MouseFilterEnum.Ignore };
         __instance.AddChild(pill);
         __instance.MoveChild(pill, 0);
@@ -75,19 +75,19 @@ internal static class SortPills
         row.OffsetLeft = isTitle ? Pad : 0f;
         row.SortChildren += Place;
 
-        __instance.Connect(NClickableControl.SignalName.Focused, Callable.From<NClickableControl>(_ => Light(1.4f)));
-        __instance.Connect(NClickableControl.SignalName.Unfocused, Callable.From<NClickableControl>(_ => Light(1f)));
-        __instance.Connect(NClickableControl.SignalName.MousePressed, Callable.From<InputEvent>(_ => Light(0.75f)));
-        __instance.Connect(NClickableControl.SignalName.Released, Callable.From<NClickableControl>(_ => Light(1.4f)));
+        __instance.Connect(NClickableControl.SignalName.Focused, Callable.From<NClickableControl>(_ => Show(PaperButton.State.Lit)));
+        __instance.Connect(NClickableControl.SignalName.Unfocused, Callable.From<NClickableControl>(_ => Show(PaperButton.State.Resting)));
+        __instance.Connect(NClickableControl.SignalName.MousePressed, Callable.From<InputEvent>(_ => Show(PaperButton.State.Pressed)));
+        __instance.Connect(NClickableControl.SignalName.Released, Callable.From<NClickableControl>(_ => Show(PaperButton.State.Lit)));
 
-        void Light(float value) => paper.SetShaderParameter(PaperWidgets.V, value);
+        void Show(PaperButton.State state) => PaperButton.Show(paper, state);
 
         void Place()
         {
             float width = ____label.Size.X + Gap + ArrowSize + 2f * Pad;
             float middle = row.Size.Y / 2f;
             Rect2 rect = new(row.Position.X + ____label.Position.X - Pad, middle - Height / 2f, width, Height);
-            PaperWidgets.PlacePill(paper, rect);
+            PaperButton.Place(paper, rect);
             line.Position = new Vector2(rect.End.X + 8f, middle - 1f);
             line.Size = new Vector2(Mathf.Max(0f, __instance.Size.X - line.Position.X), 2f);
         }

@@ -63,9 +63,7 @@ internal static class BlitzSheet
     private static void Confirm(NDreadDisclaimerConfirmButton __instance)
     {
         __instance.Set("texture", Skin.BlankSquare);
-        ShaderMaterial pill = PaperWidgets.MakePill();
-        PaperWidgets.PlacePill(pill, new Rect2(Vector2.Zero, __instance.Size));
-        __instance.Material = pill;
+        __instance.Material = PaperButton.MakePill(new Rect2(Vector2.Zero, __instance.Size));
         Paper.PrintTitle(__instance.GetNode<Label>("%Label"), Skin.Ink);
     }
 #endif
