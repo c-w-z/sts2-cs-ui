@@ -23,6 +23,7 @@ internal static class MapEmblems
     private const float BossRadius = 166f;
     private const float SampleRadius = 21f;
     private const float BarRadius = 16f;
+    private const float BetweenRadius = 23f;
 
     // How far the light around an emblem reaches.
     private const float Spill = 1.7f;
@@ -34,8 +35,9 @@ internal static class MapEmblems
     private static readonly Color BlueInk = new("18264a");
     private static readonly Color BossColor = new("e6b0cb");
     private static readonly Color AncientColor = new("badcff");
+    private static readonly Color BetweenColor = new("dfe6e4");
 
-    private static readonly ConditionalWeakTable<NMapPoint, Emblem> Emblems = new();
+    private static readonly ConditionalWeakTable<Control, Emblem> Emblems = new();
 
     private sealed record Emblem(ShaderMaterial Disc, ShaderMaterial? Ink)
     {
@@ -132,6 +134,23 @@ internal static class MapEmblems
         Emblems.AddOrUpdate(__instance, new Emblem(disc, null));
     }
 
+    /// <summary>Something that another mod put between two places. It is smaller than they are.</summary>
+    public static void PrintBetween(Control thing, TextureRect icon)
+    {
+        ShaderMaterial ink = MakeInk(icon.Size);
+        icon.Material = ink;
+        Emblems.AddOrUpdate(thing, new Emblem(AddDisc(icon, icon.Size / 2f, BetweenRadius, BetweenColor), ink));
+    }
+
+    public static void ShowBetween(Control thing, bool isOpen, bool isLit)
+    {
+        if (Emblems.TryGetValue(thing, out Emblem? emblem))
+        {
+            emblem.Disc.SetShaderParameter("state", isOpen ? 1 : 0);
+            emblem.Disc.SetShaderParameter("lamp", isLit ? 1f : isOpen ? 0.6f : 0f);
+        }
+    }
+
     private static ShaderMaterial MakeInk(Vector2 size)
     {
         ShaderMaterial ink = new() { Shader = InkShader };
@@ -159,7 +178,7 @@ internal static class MapEmblems
     }
 
     /// <summary>Lets places bend with the sheet at the far edge of the table. Vanilla's pictures of bosses cannot.</summary>
-    public static void SetView(NMapPoint point, Vector2 view)
+    public static void SetView(Control point, Vector2 view)
     {
         Ring.SetShaderParameter("view", view);
         if (point is not NBossMapPoint && Emblems.TryGetValue(point, out Emblem? emblem))

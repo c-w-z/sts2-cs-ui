@@ -78,7 +78,7 @@ internal static class MapOpening
     private static void AfterOpen(
         NMapScreen __instance, bool __state, RunState ____runState, Dictionary<MapCoord, NMapPoint> ____mapPointDictionary)
     {
-        if (!__state || __instance != _map)
+        if (!__state || __instance != _map || !MapTable.IsLying)
         {
             return;
         }
@@ -98,7 +98,7 @@ internal static class MapOpening
     private static void BeforeClose(
         NMapScreen __instance, bool animateOut, RunState ____runState, Dictionary<MapCoord, NMapPoint> ____mapPointDictionary)
     {
-        if (!__instance.IsOpen || !animateOut || __instance != _map)
+        if (!__instance.IsOpen || !animateOut || __instance != _map || !MapTable.IsLying)
         {
             return;
         }
@@ -131,7 +131,7 @@ internal static class MapOpening
     private static void Update()
     {
         NMapScreen map = _map!;
-        if (!map.IsVisibleInTree())
+        if (!map.IsVisibleInTree() || !MapTable.IsLying)
         {
             Show(false);
             return;

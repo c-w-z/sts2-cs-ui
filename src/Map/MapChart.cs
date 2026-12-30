@@ -58,7 +58,7 @@ internal static class MapChart
         {
             Vector2 view = __instance.GetViewportRect().Size;
             Table.SetShaderParameter("size", view);
-            foreach (ShaderMaterial part in new[] { Chart, Print, MapPaths.Line })
+            foreach (ShaderMaterial part in new[] { Chart, Print, MapPaths.Line, MapGuests.Inked, MapGuests.Colored })
             {
                 part.SetShaderParameter("view", view);
             }
@@ -111,7 +111,7 @@ internal static class MapChart
     public static void ShowEverywhere(CanvasItem part) =>
         // Controls set their own rect whenever they are drawn.
         part.Draw += () =>
-            RenderingServer.CanvasItemSetCustomRect(part.GetCanvasItem(), true, new Rect2(-4000f, -4000f, 8000f, 8000f));
+            RenderingServer.CanvasItemSetCustomRect(part.GetCanvasItem(), true, new Rect2(-10000f, -10000f, 20000f, 20000f));
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapBg), "OnVisibilityChanged")]
@@ -165,55 +165,90 @@ internal static class MapChart
         PaperButton.Show(button.GetNode<CanvasItem>("CsUiPill"), state);
 }
 
-/// <summary>The straight lines between places. Vanilla builds them from footprints, which become pieces of a line.</summary>
+/// <summary>
+/// The straight lines between places. Vanilla builds them from footprints, and other mods from pictures of their own. All
+/// of them become pieces of a line.
+/// </summary>
 [HarmonyPatch]
 internal static class MapPaths
 {
     // Vanilla puts a piece here every this many pixels.
     private const float Pitch = 22f;
     private const float Width = 12f;
-    private const float SmallWidth = 3f;
+    // Of the pitch.
+    private const float Dash = 0.5f;
 
     private static readonly Color Idle = new("a5c4d6");
     private static readonly Color Open = new("8ff0f0");
+    // The shader makes a light line of it.
+    private static readonly Color Traveled = new("1d1e2f");
 
     public static readonly ShaderMaterial Line = new() { Shader = Skin.LoadShader("map_path") };
 
-#if GAME_111
-    /// <summary>Vanilla uses other points here and moves the footprints to make up for it.</summary>
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMapScreen), "GetLineEndpoint")]
-    private static void AfterGetEndpoint(NMapPoint point, ref Vector2 __result) => __result = point.Position + point.PivotOffset;
-
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMapScreen), "CreatePath")]
-    private static void AfterCreatePath(Vector2 start, Vector2 end, IReadOnlyList<TextureRect> __result)
+    /// <summary>Prints every way of a new map, whoever has drawn it.</summary>
+    public static void Print(
+        RunState run,
+        Dictionary<MapCoord, NMapPoint> places,
+        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> paths)
     {
-        const bool isOnSheet = true;
-#else
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
-    private static void AfterCreatePath(Vector2 start, Vector2 end, Control owner, IReadOnlyList<TextureRect> __result)
-    {
-        // The shortest game mode has a small map of its own, which is not a sheet on the table.
-        bool isOnSheet = NMapScreen.Instance?.IsAncestorOf(owner) == true;
-#endif
-        Vector2 direction = (end - start).Normalized();
-        for (int i = 0; i < __result.Count; i++)
+        Color traveled = run.Act.MapTraveledColor;
+        foreach (((MapCoord from, MapCoord to), IReadOnlyList<TextureRect> pieces) in paths)
         {
-            TextureRect piece = __result[i];
+            if (places.TryGetValue(from, out NMapPoint? start) && places.TryGetValue(to, out NMapPoint? end)
+                && MapTable.FlatMiddleOf(start) is { } startsAt && MapTable.FlatMiddleOf(end) is { } endsAt)
+            {
+                Lay(pieces, startsAt, endsAt, 1f);
+                foreach (TextureRect piece in pieces)
+                {
+                    piece.Modulate = piece.Modulate == traveled ? Traveled : Idle;
+                }
+            }
+        }
+        Light(run, places, paths);
+    }
+
+    /// <summary>A way that is not open yet, as dashes. The positions are from the middle of the map.</summary>
+    public static IReadOnlyList<TextureRect> AddClosed(Control paths, Vector2 start, Vector2 end)
+    {
+        TextureRect[] pieces = new TextureRect[(int)(start.DistanceTo(end) / Pitch)];
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            pieces[i] = new TextureRect
+            {
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Modulate = Idle,
+            };
+            pieces[i].SetAnchorsPreset(Control.LayoutPreset.Center);
+            paths.AddChild(pieces[i]);
+        }
+        Lay(pieces, start, end, Dash);
+        return pieces;
+    }
+
+    public static void ShowClosed(IReadOnlyList<TextureRect> pieces, bool isLit)
+    {
+        foreach (TextureRect piece in pieces)
+        {
+            piece.Modulate = isLit ? Open : Idle;
+        }
+    }
+
+    private static void Lay(IReadOnlyList<TextureRect> pieces, Vector2 start, Vector2 end, float part)
+    {
+        Vector2 step = (end - start) / (pieces.Count + 1);
+        Vector2 size = new(step.Length() * part, Width);
+        for (int i = 0; i < pieces.Count; i++)
+        {
+            TextureRect piece = pieces[i];
             piece.Texture = Skin.BlankSquare;
             piece.StretchMode = TextureRect.StretchModeEnum.Scale;
-            piece.Material = isOnSheet ? Line : null;
-            piece.Modulate = Idle;
-            piece.Size = new Vector2(Pitch, isOnSheet ? Width : SmallWidth);
-            piece.PivotOffset = piece.Size / 2f;
-            piece.Rotation = direction.Angle();
-            piece.Position = start + direction * (i + 1) * Pitch - piece.Size / 2f;
-            if (isOnSheet)
-            {
-                MapChart.ShowEverywhere(piece);
-            }
+            piece.Material = Line;
+            piece.Size = size;
+            piece.PivotOffset = size / 2f;
+            piece.Rotation = step.Angle();
+            piece.Position = piece.GetParent<Control>().Size / 2f + start + step * (i + 1) - size / 2f;
+            MapChart.ShowEverywhere(piece);
         }
     }
 
@@ -223,13 +258,19 @@ internal static class MapPaths
     private static void AfterRecalculate(
         RunState ____runState,
         Dictionary<MapCoord, NMapPoint> ____mapPointDictionary,
-        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> ____paths)
+        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> ____paths) =>
+        Light(____runState, ____mapPointDictionary, ____paths);
+
+    private static void Light(
+        RunState run,
+        Dictionary<MapCoord, NMapPoint> places,
+        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> paths)
     {
-        IReadOnlyList<MapCoord> visited = ____runState.VisitedMapCoords;
+        IReadOnlyList<MapCoord> visited = run.VisitedMapCoords;
         MapCoord? here = visited.Count > 0 ? visited[^1] : null;
-        foreach (((MapCoord from, MapCoord to), IReadOnlyList<TextureRect> pieces) in ____paths)
+        foreach (((MapCoord from, MapCoord to), IReadOnlyList<TextureRect> pieces) in paths)
         {
-            bool isOpen = from == here && ____mapPointDictionary[to].State == MapPointState.Travelable;
+            bool isOpen = from == here && places[to].State == MapPointState.Travelable;
             foreach (TextureRect piece in pieces)
             {
                 // Vanilla colors the traveled ones.
@@ -240,6 +281,33 @@ internal static class MapPaths
             }
         }
     }
+
+#if !GAME_111
+    // The shortest game mode has a small map of its own, which is not a sheet on the table.
+    private const float SmallWidth = 3f;
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.CreatePath))]
+    private static void AfterCreatePath(Vector2 start, Vector2 end, Control owner, IReadOnlyList<TextureRect> __result)
+    {
+        if (NMapScreen.Instance?.IsAncestorOf(owner) == true)
+        {
+            return;
+        }
+        Vector2 direction = (end - start).Normalized();
+        for (int i = 0; i < __result.Count; i++)
+        {
+            TextureRect piece = __result[i];
+            piece.Texture = Skin.BlankSquare;
+            piece.StretchMode = TextureRect.StretchModeEnum.Scale;
+            piece.Modulate = Idle;
+            piece.Size = new Vector2(Pitch, SmallWidth);
+            piece.PivotOffset = piece.Size / 2f;
+            piece.Rotation = direction.Angle();
+            piece.Position = start + direction * (i + 1) * Pitch - piece.Size / 2f;
+        }
+    }
+#endif
 }
 
 /// <summary>The legend is a sheet of paper that lies on the table next to the chart.</summary>

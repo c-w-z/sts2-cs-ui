@@ -34,13 +34,15 @@ internal static class MapInk
     {
         TextureRect drawing = player.GetNode<TextureRect>("DrawViewportTextureRect");
         ShaderMaterial material = new() { Shader = Ink };
-        drawing.Material = material;
         void Fit()
         {
+            drawing.Material = MapTable.IsLying ? material : null;
             material.SetShaderParameter("size", drawing.Size);
             material.SetShaderParameter("view", drawing.GetViewportRect().Size);
         }
         drawing.Resized += Fit;
         drawing.Ready += Fit;
+        // The map may have changed since it was last open.
+        drawing.VisibilityChanged += Fit;
     };
 }

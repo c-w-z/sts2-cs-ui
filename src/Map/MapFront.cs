@@ -8,8 +8,8 @@ using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 namespace CsUi;
 
 /// <summary>
-/// Only the table, the sheet and the legend of the map screen are below the things on the table. Its buttons, and whatever
-/// else the game or other mods add to the screen, stand in front of them. So does what other mods add next to it, like
+/// Only the table, the sheet and the legend of the map screen are below the things on the table, and what other mods put
+/// behind the sheet. The buttons, and whatever else the game or other mods add to the screen, stand in front of them. So does what other mods add next to it, like
 /// lists of the players.
 /// </summary>
 [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
@@ -24,13 +24,14 @@ internal static class MapFront
     private static void AfterReady(NMapScreen __instance)
     {
         _isInFront = false;
-        __instance.ChildEnteredTree += child =>
+        // Mods only move a new part to its place after they have added it.
+        __instance.ChildEnteredTree += child => Callable.From(() =>
         {
-            if (_isInFront)
+            if (_isInFront && GodotObject.IsInstanceValid(child) && child.IsInsideTree())
             {
                 Raise(child);
             }
-        };
+        }).CallDeferred();
         __instance.GetParent().ChildEnteredTree += child =>
         {
             if (_isInFront && IsOfMod(child))
@@ -81,11 +82,14 @@ internal static class MapFront
         }
     }
 
+    private static bool IsBehindSheet(Node child) =>
+        child.GetParent() is NMapScreen map && child.GetIndex() <= map.GetNode("TheMap").GetIndex();
+
     private static void Raise(Node child)
     {
         // Mods may have given a part a layer of its own.
         if (child is CanvasItem { ZAsRelative: true, ZIndex: 0 } part
-            && part.Name.ToString() is not ("Backstop" or "TheMap" or "MapLegend"))
+            && part.Name != "MapLegend" && !IsBehindSheet(part))
         {
             Layers.Put(part, Layers.Controls);
         }

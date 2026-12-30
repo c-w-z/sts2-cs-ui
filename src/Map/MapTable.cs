@@ -6,6 +6,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace CsUi;
 
@@ -13,6 +14,7 @@ namespace CsUi;
 /// Lays the long map flat on the table and lets its far end hang over the far edge. Vanilla keeps scrolling a flat map
 /// that nobody sees: its positions on the screen are the positions on the sheet, and everything is moved from there to
 /// its place on the table. Matches the functions for the sheet in table_view.gdshaderinc.
+/// Other mods move places at any time, always on the flat map, and <see cref="MapGuests"/> has what they add to it.
 /// </summary>
 [HarmonyPatch]
 internal static class MapTable
@@ -38,29 +40,50 @@ internal static class MapTable
     // Wider than any screen.
     private const float Reach = 10000f;
 
-    private static readonly Dictionary<NMapPoint, Place> Flat = new();
+    // Everything on the sheet that the pointer can find.
+    private static readonly Dictionary<Control, Place> Flat = new();
 
     private sealed class Place
     {
-        /// <summary>Where vanilla has it on the flat map.</summary>
-        public required Vector2 Position { get; init; }
+        /// <summary>Where vanilla or another mod has it on the flat map, from the middle of the map.</summary>
+        public required Vector2 Position { get; set; }
 
         /// <summary>What vanilla scales it by, also while it pulses.</summary>
         public required Vector2 Scale { get; set; }
 
         /// <summary>What the view of the table scales it by.</summary>
         public Vector2 Lying { get; set; } = Vector2.One;
+
+        /// <summary>The offsets and the scale that it was given here. With others, someone else has moved it since.</summary>
+        public Vector2 LaidAt { get; set; }
+
+        public Vector2 LaidScale { get; set; }
+
+        public bool IsCutOff { get; set; }
     }
+
+    private static Control _points = null!;
+    private static int _flatReaders;
 
     private static Vector2 _laidAt;
     private static Vector2 _laidView;
     private static float _laidPan;
+
+    /// <summary>
+    /// False while another mod shows a map of its own, for which it hides the background of the vanilla one. That map stays
+    /// flat, as the mod made it.
+    /// </summary>
+    public static bool IsLying { get; private set; } = true;
 
     private static float DepthOf(float y, Vector2 view) => TableView.NearDepth + (view.Y - y) * Unit;
 
     /// <summary>From a position on the flat map to the one on the table, both on the screen.</summary>
     public static Vector2 ToScreen(Vector2 flat, Vector2 view)
     {
+        if (!IsLying)
+        {
+            return flat;
+        }
         float depth = DepthOf(flat.Y, view);
         float past = depth - TableView.FarEdgeDepth;
         if (past <= 0f)
@@ -79,6 +102,10 @@ internal static class MapTable
     /// <summary>Pointers behind the edge of the table count as being on it.</summary>
     public static Vector2 ToFlat(Vector2 screen, Vector2 view)
     {
+        if (!IsLying)
+        {
+            return screen;
+        }
         float depth = TableView.DepthAt(Mathf.Max(screen.Y - view.Y / 2f, TableView.FarEdge), 0f);
         return new Vector2(
             ((screen.X - view.X / 2f) * depth / TableView.Focal + TableView.Pan) / Unit + view.X / 2f,
@@ -89,60 +116,128 @@ internal static class MapTable
     public static float LastRow(Vector2 view) =>
         view.Y - (TableView.FarEdgeDepth + LastTurn * Bend - TableView.NearDepth) / Unit;
 
+    // Other mods move the places, draw the ways again or hide the map after vanilla has made it.
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.SetMap))]
-    private static void AfterSetMap(Dictionary<MapCoord, NMapPoint> ____mapPointDictionary)
+    private static void AfterSetMap(
+        NMapScreen __instance,
+        NMapBg ____mapBgContainer,
+        RunState ____runState,
+        Dictionary<MapCoord, NMapPoint> ____mapPointDictionary,
+        Dictionary<(MapCoord, MapCoord), IReadOnlyList<TextureRect>> ____paths)
     {
         Flat.Clear();
+        _laidView = Vector2.Zero;
+        IsLying = ____mapBgContainer.Visible;
+        CutOff();
+        if (!IsLying)
+        {
+            return;
+        }
         foreach (NMapPoint point in ____mapPointDictionary.Values)
         {
-            // Like the paths, the vanilla points are anchored to the center of the map.
-            Flat[point] = new Place { Position = new Vector2(point.OffsetLeft, point.OffsetTop), Scale = point.Scale };
+            Vector2 offset = OffsetOf(point);
+            Vector2 scale = point.Scale;
+            Flat[point] = new Place { Position = offset, Scale = scale, LaidAt = offset, LaidScale = scale };
         }
-        _laidView = Vector2.Zero;
+        MapPaths.Print(____runState, ____mapPointDictionary, ____paths);
+        MapGuests.Print(__instance);
     }
 
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
-    private static void AfterProcess(NMapScreen __instance, Control ____mapContainer, Control ____points)
+    /// <summary>Lays something that another mod added down like a place. The middle is the one of the flat map.</summary>
+    public static void Add(Control thing, Vector2 middle)
     {
-        Vector2 view = __instance.GetViewportRect().Size;
-        if (__instance.IsVisibleInTree()
-            && (____mapContainer.Position != _laidAt || view != _laidView || TableView.Pan != _laidPan))
+        thing.PivotOffset = thing.Size / 2f;
+        Flat[thing] = new Place { Position = middle - thing.PivotOffset, Scale = Vector2.One };
+    }
+
+    /// <summary>The middle of a place on the flat map, from the middle of the map.</summary>
+    public static Vector2? FlatMiddleOf(NMapPoint point) =>
+        Flat.TryGetValue(point, out Place? place) ? place.Position + point.PivotOffset : null;
+
+    // Like the paths, the vanilla points are anchored to the center of the map.
+    private static Vector2 OffsetOf(Control thing) => new(thing.OffsetLeft, thing.OffsetTop);
+
+    /// <summary>Takes over where someone else has put a place, or how large. Returns whether that happened.</summary>
+    private static bool Follow(Control thing, Place place)
+    {
+        // What was added here is moved by nobody else.
+        if (thing is not NMapPoint)
         {
-            bool isNewView = view != _laidView;
-            (_laidAt, _laidView, _laidPan) = (____mapContainer.Position, view, TableView.Pan);
-            foreach (NMapPoint point in Flat.Keys)
+            return false;
+        }
+        Vector2 offset = OffsetOf(thing);
+        Vector2 scale = thing.Scale;
+        bool isMoved = offset != place.LaidAt;
+        bool isScaled = scale != place.LaidScale;
+        if (isMoved)
+        {
+            place.Position = offset;
+        }
+        if (isScaled)
+        {
+            place.Scale = scale;
+        }
+        return isMoved || isScaled;
+    }
+
+    // After mods that move the places in every frame.
+    [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
+    [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Process))]
+    private static void AfterProcess(NMapScreen __instance, Control ____mapContainer)
+    {
+        if (!IsLying || !__instance.IsVisibleInTree())
+        {
+            return;
+        }
+        Vector2 view = __instance.GetViewportRect().Size;
+        Vector2 at = ____mapContainer.Position;
+        bool isNewView = view != _laidView;
+        bool isScrolled = isNewView || at != _laidAt || TableView.Pan != _laidPan;
+        (_laidAt, _laidView, _laidPan) = (at, view, TableView.Pan);
+        Vector2 origin = _points.GlobalPosition;
+        foreach ((Control thing, Place place) in Flat)
+        {
+            if (isNewView)
             {
-                if (isNewView)
-                {
-                    MapEmblems.SetView(point, view);
-                }
-                Lay(point);
+                MapEmblems.SetView(thing, view);
             }
-            CutOff(____points);
+            if (Follow(thing, place) || isScrolled)
+            {
+                Lay(thing, place, origin);
+            }
+        }
+        if (isScrolled)
+        {
+            CutOff();
         }
     }
 
     /// <summary>Where the middle of a place is on the screen, also before it was laid there.</summary>
     public static Vector2 MiddleOf(NMapPoint point, Vector2 view) => ToScreen(
-        point.GetParent<Control>().GlobalPosition + view / 2f + Flat[point].Position + point.PivotOffset, view);
+        _points.GlobalPosition + view / 2f + Flat[point].Position + point.PivotOffset, view);
 
-    private static void Lay(NMapPoint point)
+    private static void Lay(Control point, Place place, Vector2 origin)
     {
-        Place place = Flat[point];
-        Vector2 origin = point.GetParent<Control>().GlobalPosition;
         Vector2 flat = origin + _laidView / 2f + place.Position + point.PivotOffset;
         float depth = DepthOf(flat.Y, _laidView);
         // As if the sheet did not bend. The shaders of the emblems move what is on the bend.
         Vector2 middle = ToScreen(flat.X, depth, 0f, _laidView);
-        float size = Unit * TableView.Focal / depth * (point is NNormalMapPoint ? PlaceScale : 1f);
+        float size = Unit * TableView.Focal / depth * (point is NBossMapPoint or NAncientMapPoint ? 1f : PlaceScale);
         point.Position = middle - origin - point.PivotOffset;
         place.Lying = TableView.Lying(size, middle.Y - _laidView.Y / 2f);
         point.Scale = place.Scale * place.Lying;
+        (place.LaidAt, place.LaidScale) = (OffsetOf(point), point.Scale);
 
-        // What hangs behind the edge can neither be seen nor chosen.
-        point.Visible = middle.Y + point.Size.Y / 2f * point.Scale.Y > TopRow + _laidView.Y / 2f;
+        // What hangs behind the edge can neither be seen nor chosen. Mods may have hidden other places.
+        bool isCutOff = middle.Y + point.Size.Y / 2f * point.Scale.Y <= TopRow + _laidView.Y / 2f;
+        if (isCutOff != place.IsCutOff)
+        {
+            place.IsCutOff = isCutOff;
+            point.Visible = !isCutOff;
+        }
     }
 
     /// <summary>Other places pulse inside, but this one scales itself every frame, and reads its scale back.</summary>
@@ -163,29 +258,33 @@ internal static class MapTable
             {
                 __state.Scale = __instance.Scale;
                 __instance.Scale = __state.Scale * __state.Lying;
+                __state.LaidScale = __instance.Scale;
             }
         }
     }
 
     /// <summary>Cuts the places off where the sheet bends out of sight.</summary>
-    private static void CutOff(Control places)
+    private static void CutOff()
     {
-        Rid item = places.GetCanvasItem();
-        Vector2 top = new(-Reach, TopRow + places.GetViewportRect().Size.Y / 2f - places.GlobalPosition.Y);
-        RenderingServer.CanvasItemSetCustomRect(item, true, new Rect2(top, 2f * Reach, 2f * Reach));
-        RenderingServer.CanvasItemSetClip(item, true);
+        Rid item = _points.GetCanvasItem();
+        Vector2 top = new(-Reach, TopRow + _points.GetViewportRect().Size.Y / 2f - _points.GlobalPosition.Y);
+        RenderingServer.CanvasItemSetCustomRect(item, IsLying, new Rect2(top, 2f * Reach, 2f * Reach));
+        RenderingServer.CanvasItemSetClip(item, IsLying);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen._Ready))]
     private static void AfterReady(NMapScreen __instance, NMapMarker ____marker, Control ____points)
     {
-        ____points.Draw += () => CutOff(____points);
+        _points = ____points;
+        Flat.Clear();
+        ____points.Draw += CutOff;
+        MapGuests.Find();
         TablePan.Listen(__instance);
         MapPawn pawn = new(____marker);
         void Update()
         {
-            if (____marker.IsVisibleInTree())
+            if (IsLying && ____marker.IsVisibleInTree())
             {
                 Vector2 flat = ____marker.GlobalPosition + ____marker.PivotOffset * ____marker.Scale;
                 float depth = DepthOf(flat.Y, _laidView);
@@ -200,7 +299,7 @@ internal static class MapTable
     [HarmonyPatch(typeof(NMapScreen), "ProcessMouseEvent")]
     private static void AfterMouse(InputEvent inputEvent, bool ____isDragging, ref Vector2 ____targetDragPos)
     {
-        if (____isDragging && inputEvent is InputEventMouseMotion motion)
+        if (IsLying && ____isDragging && inputEvent is InputEventMouseMotion motion)
         {
             ____targetDragPos.Y += motion.Relative.Y * ExtraDrag;
         }
@@ -223,14 +322,18 @@ internal static class MapTable
     [HarmonyPatch(typeof(NMapScreen), nameof(NMapScreen.Open))]
     private static void AfterOpen(Control ____mapContainer, ref Vector2 ____targetDragPos)
     {
-        ____targetDragPos.Y = Mathf.Min(____targetDragPos.Y, Limit);
-        ____mapContainer.Position = ____mapContainer.Position with { Y = Mathf.Min(____mapContainer.Position.Y, Limit) };
+        float limit = LimitNow();
+        ____targetDragPos.Y = Mathf.Min(____targetDragPos.Y, limit);
+        ____mapContainer.Position = ____mapContainer.Position with { Y = Mathf.Min(____mapContainer.Position.Y, limit) };
     }
 #endif
 
-    /// <summary>Vanilla code that reads the position of a place needs the one on the flat map.</summary>
+    /// <summary>
+    /// Vanilla code that reads the position of a place needs the one on the flat map. So does code of other mods, which
+    /// <see cref="MapGuests"/> patches with this.
+    /// </summary>
     [HarmonyPatch]
-    private static class FlatPlaces
+    public static class FlatPlaces
     {
         private static IEnumerable<MethodBase> TargetMethods() =>
         [
@@ -240,25 +343,41 @@ internal static class MapTable
             AccessTools.Method(typeof(NMapMarker), nameof(NMapMarker.SetMapPoint)),
         ];
 
-        private static void Prefix()
+        public static void Prefix()
         {
-            foreach ((NMapPoint point, Place place) in Flat)
+            // One of these methods may call another.
+            if (_flatReaders++ > 0 || Flat.Count == 0)
             {
-                point.Position = point.GetViewportRect().Size / 2f + place.Position;
+                return;
             }
-        }
-
-        private static void Finalizer()
-        {
-            if (_laidView != Vector2.Zero)
+            Vector2 middle = _points.GetViewportRect().Size / 2f;
+            foreach ((Control thing, Place place) in Flat)
             {
-                foreach (NMapPoint point in Flat.Keys)
+                if (thing is NMapPoint)
                 {
-                    Lay(point);
+                    Follow(thing, place);
+                    thing.Position = middle + place.Position;
+                    (place.LaidAt, place.LaidScale) = (OffsetOf(thing), thing.Scale);
                 }
             }
         }
+
+        public static void Finalizer()
+        {
+            if (--_flatReaders > 0 || _laidView == Vector2.Zero)
+            {
+                return;
+            }
+            Vector2 origin = _points.GlobalPosition;
+            foreach ((Control thing, Place place) in Flat)
+            {
+                Follow(thing, place);
+                Lay(thing, place, origin);
+            }
+        }
     }
+
+    private static float LimitNow() => IsLying ? Limit : VanillaLimit;
 
     [HarmonyPatch]
     private static class ScrollLimit
@@ -278,7 +397,8 @@ internal static class MapTable
             {
                 if (instruction.opcode == OpCodes.Ldc_R4 && (float)instruction.operand == VanillaLimit)
                 {
-                    instruction.operand = Limit;
+                    instruction.opcode = OpCodes.Call;
+                    instruction.operand = AccessTools.Method(typeof(MapTable), nameof(LimitNow));
                 }
                 yield return instruction;
             }
