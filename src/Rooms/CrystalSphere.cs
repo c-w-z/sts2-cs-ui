@@ -46,7 +46,6 @@ internal static class CrystalSphere
     private static void BeforeReady(NCrystalSphereScreen __instance)
     {
         CanvasItem painting = __instance.GetNode<CanvasItem>("%Bg");
-        Filters.TintRoom(painting, CanvasItem.PropertyName.SelfModulate);
         LookingUp.Lay(__instance, painting.GetIndex() + 1);
 
         Control instructions = __instance.GetNode<Control>("%Instructions");

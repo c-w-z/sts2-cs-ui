@@ -1,7 +1,6 @@
 shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
-#include "filters.gdshaderinc"
 
 uniform vec4 flat_color : source_color = vec4(0.08, 0.76, 0.82, 1.0);
 
@@ -30,5 +29,5 @@ void fragment() {
 	print *= 1.0 + grain * 0.12;
 	print = mix(PRINT_INK, print, cut(light, 0.165, aa));
 	print = mix(print, PAPER, cut(light, 0.7, aa));
-	COLOR = vec4(is_filtered() ? print : source.rgb, source.a);
+	COLOR = vec4(print, source.a);
 }

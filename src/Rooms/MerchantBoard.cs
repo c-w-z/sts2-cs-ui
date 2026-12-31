@@ -27,7 +27,6 @@ internal static class MerchantBoard
     private const float HeaderTile = 52f;
 
     private static readonly Color Night = new("09161d");
-    private static readonly Color HandColor = new("2f8f9c");
 
     private static readonly Shader BoardShader = Skin.LoadShader("shop_board");
 
@@ -35,8 +34,6 @@ internal static class MerchantBoard
     [HarmonyPatch(typeof(NMerchantInventory), nameof(NMerchantInventory._Ready))]
     private static void BeforeReady(NMerchantInventory __instance)
     {
-        // The hand is a Spine sprite, which ignores the material that other nodes use.
-        __instance.GetNode("MerchantHandContainer").Set("normal_material", SmallCard.IconPrint(HandColor, PictureKind.Room));
         if (ShopTable.IsOnTable(__instance))
         {
             ShopTable.ClearRug(__instance);
@@ -89,17 +86,6 @@ internal static class MerchantBoard
         rug.MoveChild(line, 1);
         Paper.PrintTitle(title, Skin.LightTitle);
         title.SetTextAutoSize(new LocString("static_hover_tips", "ROOM_MERCHANT.title").GetFormattedText());
-    }
-
-    /// <summary>The painted shop recedes behind the merchant and the characters.</summary>
-    [HarmonyPostfix]
-    [HarmonyPatch(typeof(NMerchantRoom), nameof(NMerchantRoom._Ready))]
-    private static void AfterRoomReady(NMerchantRoom __instance)
-    {
-        if (__instance.GetNodeOrNull<CanvasItem>("SceneContainer/BgContainer") is { } painting)
-        {
-            Filters.TintRoom(painting, CanvasItem.PropertyName.Modulate);
-        }
     }
 }
 

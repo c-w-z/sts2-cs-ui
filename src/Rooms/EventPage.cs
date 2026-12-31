@@ -66,7 +66,6 @@ internal static class EventPage
 
     private static readonly Color SharedColor = new("6f8686");
     private static readonly ShaderMaterial PrintSheet = new() { Shader = Skin.LoadShader("event_print") };
-    private static readonly ShaderMaterial Picture = Skin.MakeFilter(Skin.LoadShader("event_picture"), PictureKind.Room);
     private static readonly StringName[] FontSizes =
     [
         "normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size", "mono_font_size",
@@ -233,7 +232,6 @@ internal static class EventPage
         portrait.PivotOffset = Vector2.Zero;
         portrait.Scale = Vector2.One * PictureScale;
         portrait.Position = window.Size / 2f - PictureMiddle * PictureScale;
-        portrait.Material = Picture;
 
         ColorRect clip = Paper.MakeClip(ClipPosition);
         clip.Scale = Vector2.One * 1.5f;

@@ -24,9 +24,6 @@ internal enum PictureKind
     /// <summary>Portraits and faces.</summary>
     Character,
 
-    /// <summary>The paintings of events and of rooms.</summary>
-    Room,
-
     /// <summary>The icons of places, also outside the map.</summary>
     Map,
 
@@ -49,8 +46,6 @@ internal static class Filters
 
     private static readonly SavedChoice[] Choices =
         [.. Kinds.Select(kind => new SavedChoice($"filter_{kind.ToString().ToLowerInvariant()}.txt", 0f, 0f, 1f))];
-
-    private static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
 
     private static event Action? Changed;
 
@@ -92,18 +87,6 @@ internal static class Filters
         {
             Set(kind, 0);
         }
-    }
-
-    /// <summary>
-    /// Lets the painting of a room recede behind the table. The property is the modulate or the self modulate, because
-    /// these paintings have materials and children of their own.
-    /// </summary>
-    public static void TintRoom(CanvasItem painting, StringName property)
-    {
-        Variant vanilla = painting.Get(property);
-        void Tint() => painting.Set(property, IsOn(PictureKind.Room) ? RoomTint : vanilla);
-        Tint();
-        Follow(painting, Tint);
     }
 
     /// <summary>Calls this after every change of a filter, as long as the node is in the tree.</summary>

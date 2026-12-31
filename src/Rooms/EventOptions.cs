@@ -240,10 +240,12 @@ internal static class EventOptions
     private static ColorRect MakeTile(CardModel card)
     {
         Color color = CardPatches.PrintColor(card.Portrait, card.Type);
-        ColorRect tile = Aspects.Make(card.Portrait, TileSize, color, Ground.Plain, PictureKind.Room, 0.83f);
-        TextureRect picture = tile.GetChild<TextureRect>(0);
+        ColorRect tile = Aspects.MakeTile(TileSize);
+        TextureRect picture = new() { Texture = card.Portrait, MouseFilter = Control.MouseFilterEnum.Ignore };
+        tile.AddChild(picture);
+        Aspects.Seat(tile, picture, 0.83f);
         picture.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
-        ((ShaderMaterial)picture.Material).Shader = Skin.CardPortrait;
+        Aspects.Print(tile, color, Ground.Plain);
         return tile;
     }
 

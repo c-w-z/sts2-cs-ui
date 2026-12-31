@@ -18,7 +18,7 @@
 - 玩家自由摆放桌上的卡牌和底座
 - 主菜单左侧空处放一局的东西：角色小卡、最多 6 张遗物、一叠牌组。有正在进行的一局时放那一局的，没有时放最近结束的一局，并加上打败玩家的敌人。从来没玩过时只印空位，找不到的角色和遗物（mod 被卸载）跳过。数量固定，所以装多少角色 mod 都放得下
 - 抽牌堆的图案换成密教 Work verb 的“掌中有眼的手”。授权清单里有（`work-100x100-2.png`），要先描成距离场
-- 图标建立时直接传入最终的材质，改到这些地方时顺便做。现在 `Coin.MakePicture`、`WindowTile`、`PaperTips` 的图标和 `EventOptions` 的卡图先做一个 `IconPrint` 材质，再丢掉或换掉 shader。玩家看不出差别
+- 图标建立时直接传入最终的材质，改到这些地方时顺便做。现在 `Coin.MakePicture`、`WindowTile` 和 `PaperTips` 的图标先做一个 `IconPrint` 材质，再丢掉或换掉 shader。玩家看不出差别
 - `Skin.LoadShader` 每载入一个 shader 都重读一次 `table_view.gdshaderinc` 和 `filters.gdshaderinc`，改成只读一次。能省多少启动时间没有测过
 - 等正式版有了 0.115 的内容（愚者、Blitz、Dread），删掉 `Common/Game111.cs` 和所有 `GAME_111`，`min_game_version`、Workshop 的 branch 设置和 skill 里的说明也一起改
 
