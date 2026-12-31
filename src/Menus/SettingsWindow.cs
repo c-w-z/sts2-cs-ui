@@ -29,6 +29,9 @@ internal static class SettingsWindow
 
     // Narrower than in vanilla, which has one tab less.
     private const float TabWidth = 216f;
+    // From the sides of the window to the first and the last tab.
+    private const float TabInset = 20f;
+    private const int MinTabFontSize = 12;
 
     private const float LeaderGap = 22f;
     private const int RowMargin = 12;
@@ -69,6 +72,11 @@ internal static class SettingsWindow
         window.OffsetRight = HalfWidth;
         window.OffsetTop = Top;
         window.OffsetBottom = Bottom - ScreenHeight;
+
+        // Other mods add tabs, and a controller shows a sign on each side of them.
+        // The node is a container, but its class in vanilla is not.
+        Control tabs = __instance.GetNode<Control>("%SettingsTabManager");
+        tabs.Connect(Container.SignalName.SortChildren, Callable.From(() => FitTabs(tabs)));
 
         foreach (Node panel in __instance.GetNode("ScrollContainer/Mask/Clipper").GetChildren())
         {
@@ -295,18 +303,68 @@ internal static class SettingsWindow
     [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab._Ready))]
     private static void BeforeTab(NSettingsTab __instance)
     {
-        __instance.CustomMinimumSize = __instance.CustomMinimumSize with { X = TabWidth };
-        __instance.PivotOffset = __instance.CustomMinimumSize / 2f;
-        Rect2 pill = new(10f, 14f, TabWidth - 20f, 60f);
+        SetTabWidth(__instance, TabWidth);
+        Rect2 pill = PillOfTab(TabWidth);
         TextureRect image = __instance.GetNode<TextureRect>("TabImage");
         PaperButton.Print(image, pill);
         TextureRect outline = __instance.GetNode<TextureRect>("Outline");
         PaperButton.PrintGlow(outline, pill, image);
-        outline.Modulate = Colors.White;
-        Label label = __instance.GetNode<Label>("Label");
-        PaperButton.PrintLabel(label, pill.GrowIndividual(-16f, 0f, -16f, 0f));
+        // Mods copy tabs. Godot copies the children by their order, which the glow has changed, so the copies of these two
+        // have the looks of each other.
+        (image.Visible, outline.Visible) = (true, false);
+        image.Modulate = outline.Modulate = Colors.White;
+        MegaLabel label = __instance.GetNode<MegaLabel>("Label");
+        // Otherwise it never gets narrower than its text, and would not choose a smaller font.
+        label.ClipText = true;
+        label.MinFontSize = MinTabFontSize;
+        PaperButton.PrintLabel(label, LabelOfTab(pill));
         // Vanilla halves the alpha of the tabs that are not selected, which is too pale for ink.
         label.SelfModulate = new Color(1f, 1f, 1f, 1.7f);
+    }
+
+    private static Rect2 PillOfTab(float width) => new(10f, 14f, width - 20f, 60f);
+
+    private static Rect2 LabelOfTab(Rect2 pill) => pill.GrowIndividual(-16f, 0f, -16f, 0f);
+
+    private static void SetTabWidth(NSettingsTab tab, float width)
+    {
+        tab.CustomMinimumSize = tab.CustomMinimumSize with { X = width };
+        tab.PivotOffset = tab.CustomMinimumSize / 2f;
+    }
+
+    /// <summary>Makes the tabs narrower when there are too many for the window.</summary>
+    private static void FitTabs(Control tabs)
+    {
+        int count = 0;
+        float gap = tabs.GetThemeConstant("separation");
+        float room = 2f * (HalfWidth - TabInset) + gap;
+        foreach (Control part in tabs.GetChildren().OfType<Control>().Where(part => part.Visible))
+        {
+            room -= gap;
+            if (part is NSettingsTab)
+            {
+                count++;
+            }
+            else
+            {
+                room -= part.GetCombinedMinimumSize().X;
+            }
+        }
+        float width = Mathf.Min(TabWidth, Mathf.Floor(room / Mathf.Max(count, 1)));
+        foreach (NSettingsTab tab in tabs.GetChildren().OfType<NSettingsTab>())
+        {
+            if (tab.CustomMinimumSize.X == width || !tab.IsNodeReady())
+            {
+                continue;
+            }
+            SetTabWidth(tab, width);
+            Rect2 pill = PillOfTab(width);
+            PaperButton.Resize(tab.GetNode<TextureRect>("TabImage"), pill);
+            PaperButton.Resize(tab.GetNode<TextureRect>("Outline"), pill);
+            Label label = tab.GetNode<Label>("Label");
+            Rect2 place = LabelOfTab(pill);
+            (label.Position, label.Size) = (place.Position, place.Size);
+        }
     }
 
     [HarmonyPostfix]
@@ -315,7 +373,14 @@ internal static class SettingsWindow
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NSettingsTab), nameof(NSettingsTab.Deselect))]
-    private static void AfterDeselect(TextureRect ____image) => PaperButton.Choose(____image, false);
+    private static void AfterDeselect(TextureRect? ____image)
+    {
+        // JmcModLib deselects the copy of a tab before it is ready, which does nothing in vanilla.
+        if (____image != null)
+        {
+            PaperButton.Choose(____image, false);
+        }
+    }
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NSettingsButton), "ConnectSignals")]
