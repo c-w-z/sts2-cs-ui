@@ -1,3 +1,13 @@
+[gold]Changes in 0.9.1[/gold]
+[ul]
+Maps that other mods change are now drawn correctly: moved places, extra roads, and acts with a map of their own. Checked with Things, Gravity, Disgrace, Last Ember and Fox's Party Tools.
+Character select: the cards now follow the pictures and locks that other mods set, so unlocked characters no longer look locked.
+Fixed an error when changing the character with Sanluoluo installed.
+Card piles that mods add with RitsuLib no longer show an empty prompt or a leftover bar.
+Buttons light up the same way everywhere. Buttons that other mods add no longer light up together with the original ones.
+Crystal Sphere: the note of the fortune teller no longer covers the cells.
+[/ul]
+
 [gold]Changes in 0.9.0[/gold]
 [ul]
 First public version.
