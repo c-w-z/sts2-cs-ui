@@ -62,7 +62,7 @@ internal static class CharacterCards
         mask.Texture = null;
         Vector2 print = new(CardSize.X, PrintHeight * CardScale);
         TextureRect icon = __instance.GetNode<TextureRect>("%Icon");
-        ShaderMaterial portrait = new() { Shader = Portrait };
+        ShaderMaterial portrait = Skin.MakeFilter(Portrait, PictureKind.Character);
         portrait.SetShaderParameter("size", print);
         icon.Material = portrait;
         PlacePrint(icon, print);
@@ -147,7 +147,7 @@ internal static class CharacterCards
             : MainColor.Of(icon.Texture);
 
         Control holder = button.GetNode<Control>("MarginContainer/Control");
-        Control card = WareCard.Make(holder, null, name, isLocked ? Ground.Sealed : Ground.Reason, color);
+        Control card = WareCard.Make(holder, null, name, isLocked ? Ground.Sealed : Ground.Reason, PictureKind.Character, color);
         card.Scale = Vector2.One * CardScale;
         card.Position = ButtonSize / 2f - HolderPosition - SmallCard.Size / 2f;
         SmallCard.SetBorder(card, button.IsSelected || IsFocused(button));
@@ -160,9 +160,9 @@ internal static class CharacterCards
     public static Control MakeCard(Control parent, CharacterModel character)
     {
         Color color = ColorOf(character);
-        Control card = WareCard.Make(parent, null, NameOf(character), Ground.Reason, color);
+        Control card = WareCard.Make(parent, null, NameOf(character), Ground.Reason, PictureKind.Character, color);
         Vector2 print = new(SmallCard.Size.X, PrintHeight);
-        ShaderMaterial portrait = new() { Shader = Portrait };
+        ShaderMaterial portrait = Skin.MakeFilter(Portrait, PictureKind.Character);
         portrait.SetShaderParameter("size", print);
         portrait.SetShaderParameter(FlatColor, color);
         card.AddChild(new TextureRect

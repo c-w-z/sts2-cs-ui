@@ -59,7 +59,7 @@ internal static class MenuCards
         Place(panel, layout, new Rect2(Vector2.Zero, layout.Card));
 
         TextureRect portrait = button.GetNode<TextureRect>(PortraitPath);
-        ShaderMaterial print = new() { Shader = Skin.CardPortrait };
+        ShaderMaterial print = Skin.MakeFilter(Skin.CardPortrait, PictureKind.Menu);
         print.SetShaderParameter(FlatColor, color);
         portrait.Material = print;
         portrait.Scale = Vector2.One;

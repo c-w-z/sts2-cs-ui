@@ -219,7 +219,7 @@ internal static class CollectionShelves
     private static void PrintIcon(TextureRect icon)
     {
         icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        Aspects.PutOnTile(icon, icon.CustomMinimumSize.X, MainColor.Of(icon.Texture), Ground.Circle, 0.8f);
+        Aspects.PutOnTile(icon, icon.CustomMinimumSize.X, MainColor.Of(icon.Texture), Ground.Circle, PictureKind.Character, 0.8f);
     }
 
     [HarmonyPostfix]
@@ -317,8 +317,13 @@ internal static class CollectionShelves
                 .FirstOrDefault(pool => pool.AllPotionIds.Contains(potion.Id))?.LabOutlineColor),
             _ => throw new System.ArgumentException("Collections only have relics and potions."),
         };
+        bool isPotion = pending.Model is PotionModel;
         Control card = WareCard.Make(
-            thing, icon, title, pending.Model is PotionModel ? Ground.Bands : Ground.Planks);
+            thing,
+            icon,
+            title,
+            isPotion ? Ground.Bands : Ground.Planks,
+            isPotion ? PictureKind.Potion : PictureKind.Relic);
         card.Position = -thing.Position;
         if (owner is { } color)
         {

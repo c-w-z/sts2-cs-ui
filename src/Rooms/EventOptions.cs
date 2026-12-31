@@ -52,7 +52,7 @@ internal static class EventOptions
 
     private static int _slips;
 
-    private readonly record struct Aspect(Texture2D Icon, Color Color, Ground Ground, CardType? Card = null);
+    private readonly record struct Aspect(Texture2D Icon, Color Color, Ground Ground, PictureKind Kind, CardType? Card = null);
 
     [HarmonyPrefix]
     [HarmonyPatch(nameof(NEventOptionButton._Ready))]
@@ -187,7 +187,7 @@ internal static class EventOptions
 
     private static void ClipRelic(Control button, RelicModel relic)
     {
-        ColorRect tile = MakeTile(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks));
+        ColorRect tile = MakeTile(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks, PictureKind.Relic));
         PlaceTile(tile, -18f);
         tile.PivotOffset = tile.Size / 2f;
         tile.RotationDegrees = RelicTilt;
@@ -213,7 +213,7 @@ internal static class EventOptions
         HashSet<ModelId> seen = [];
         if (option.Relic is { } relic && seen.Add(relic.Id) && !isRelicShown)
         {
-            aspects.Add(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks));
+            aspects.Add(new Aspect(relic.BigIcon, MainColor.Of(relic.BigIcon), Ground.Planks, PictureKind.Relic));
         }
         foreach (IHoverTip tip in option.HoverTips)
         {
@@ -224,13 +224,14 @@ internal static class EventOptions
             switch (model)
             {
                 case RelicModel given:
-                    aspects.Add(new Aspect(given.BigIcon, MainColor.Of(given.BigIcon), Ground.Planks));
+                    aspects.Add(new Aspect(given.BigIcon, MainColor.Of(given.BigIcon), Ground.Planks, PictureKind.Relic));
                     break;
                 case PotionModel potion:
-                    aspects.Add(new Aspect(potion.LargeImage, MainColor.Of(potion.LargeImage), Ground.Bands));
+                    aspects.Add(new Aspect(potion.LargeImage, MainColor.Of(potion.LargeImage), Ground.Bands, PictureKind.Potion));
                     break;
                 case CardModel card:
-                    aspects.Add(new Aspect(card.Portrait, CardPatches.PrintColor(card.Portrait, card.Type), Ground.Plain, card.Type));
+                    aspects.Add(new Aspect(
+                        card.Portrait, CardPatches.PrintColor(card.Portrait, card.Type), Ground.Plain, PictureKind.Room, card.Type));
                     break;
             }
         }
@@ -241,10 +242,10 @@ internal static class EventOptions
     {
         if (aspect.Card == null)
         {
-            return Aspects.Make(aspect.Icon, TileSize, aspect.Color, aspect.Ground);
+            return Aspects.Make(aspect.Icon, TileSize, aspect.Color, aspect.Ground, aspect.Kind);
         }
         // The picture of a card fills the tile up to its border.
-        ColorRect tile = Aspects.Make(aspect.Icon, TileSize, aspect.Color, aspect.Ground, 0.83f);
+        ColorRect tile = Aspects.Make(aspect.Icon, TileSize, aspect.Color, aspect.Ground, aspect.Kind, 0.83f);
         TextureRect picture = tile.GetChild<TextureRect>(0);
         picture.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
         ((ShaderMaterial)picture.Material).Shader = Skin.CardPortrait;

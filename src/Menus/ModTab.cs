@@ -163,6 +163,7 @@ internal static class ModTab
         {
             choice.Reset();
         }
+        Filters.Reset();
         ShowAll(__instance.GetParent().GetParent());
         __result = Task.CompletedTask;
         return false;
@@ -197,106 +198,125 @@ internal static class ModTab
             "出牌窗口：大小", "出牌窗口：文字说明", ["显示", "隐藏"],
             "出牌窗口：遮住角色", "不遮挡",
             "出牌窗口：倾斜", ["正对玩家", "微倾", "较倾", "贴着桌面"],
-            "字体", "游戏原版"),
+            "字体", "游戏原版",
+            "滤镜：", ["遗物", "药水", "状态与意图", "角色头像", "事件与房间", "地图图标", "主菜单", "其他图标"], ["关", "开"]),
         "zht" => MakeRows(
             "卡牌樣式", ["只換卡框", "單色濾鏡", "原版卡面"],
             "出牌視窗：大小", "出牌視窗：文字說明", ["顯示", "隱藏"],
             "出牌視窗：遮住角色", "不遮擋",
             "出牌視窗：傾斜", ["正對玩家", "微傾", "較傾", "貼著桌面"],
-            "字型", "遊戲原版"),
+            "字型", "遊戲原版",
+            "濾鏡：", ["遺物", "藥水", "狀態與意圖", "角色頭像", "事件與房間", "地圖圖示", "主選單", "其他圖示"], ["關", "開"]),
         "jpn" => MakeRows(
             "カードスタイル", ["枠のみ変更", "単色", "オリジナル"],
             "カードウィンドウ：サイズ", "カードウィンドウ：テキスト", ["表示", "非表示"],
             "カードウィンドウ：キャラへの重なり", "なし",
             "カードウィンドウ：傾き", ["正面", "弱", "強", "平置き"],
-            "フォント", "オリジナル"),
+            "フォント", "オリジナル",
+            "フィルター：", ["レリック", "ポーション", "パワーと敵の意図", "キャラクター", "イベントと部屋", "マップのアイコン", "メインメニュー", "その他のアイコン"], ["オフ", "オン"]),
         "kor" => MakeRows(
             "카드 스타일", ["테두리만", "단색 필터", "원본"],
             "카드 창: 크기", "카드 창: 텍스트", ["표시", "숨김"],
             "카드 창: 캐릭터 가림", "가리지 않음",
             "카드 창: 기울기", ["정면", "약하게", "강하게", "눕힘"],
-            "글꼴", "원본"),
+            "글꼴", "원본",
+            "필터: ", ["유물", "포션", "파워와 의도", "캐릭터", "이벤트와 방", "지도 아이콘", "메인 메뉴", "기타 아이콘"], ["끄기", "켜기"]),
         "deu" => MakeRows(
             "Kartenstil", ["Nur Rahmen", "Einfarbig", "Original"],
             "Kartenfenster: Größe", "Kartenfenster: Text", ["Anzeigen", "Verbergen"],
             "Kartenfenster: Verdeckt Figur", "Gar nicht",
             "Kartenfenster: Neigung", ["Aufrecht", "Leicht", "Stark", "Liegend"],
-            "Schriftart", "Original"),
+            "Schriftart", "Original",
+            "Filter: ", ["Relikte", "Tränke", "Kräfte und Absichten", "Charaktere", "Ereignisse und Räume", "Kartensymbole", "Hauptmenü", "Andere Symbole"], ["Aus", "An"]),
         "fra" => MakeRows(
             "Style des cartes", ["Cadre seul", "Monochrome", "Original"],
             "Fenêtre de carte : taille", "Fenêtre de carte : texte", ["Affiché", "Masqué"],
             "Fenêtre de carte : couvre le personnage", "Jamais",
             "Fenêtre de carte : inclinaison", ["De face", "Légère", "Forte", "À plat"],
-            "Police", "Originale"),
+            "Police", "Originale",
+            "Filtre : ", ["reliques", "potions", "pouvoirs et intentions", "personnages", "événements et salles", "icônes de la carte", "menu principal", "autres icônes"], ["Désactivé", "Activé"]),
         "ita" => MakeRows(
             "Stile delle carte", ["Solo cornice", "Monocolore", "Originale"],
             "Finestra della carta: dimensione", "Finestra della carta: testo", ["Mostrato", "Nascosto"],
             "Finestra della carta: copre il personaggio", "Mai",
             "Finestra della carta: inclinazione", ["Frontale", "Leggera", "Forte", "Sul tavolo"],
-            "Carattere", "Originale"),
+            "Carattere", "Originale",
+            "Filtro: ", ["reliquie", "pozioni", "poteri e intenti", "personaggi", "eventi e stanze", "icone della mappa", "menu principale", "altre icone"], ["Disattivo", "Attivo"]),
         "spa" => MakeRows(
             "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
             "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
             "Ventana de carta: tapa al personaje", "Nada",
             "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"],
-            "Tipografía", "Original"),
+            "Tipografía", "Original",
+            "Filtro: ", ["reliquias", "pociones", "poderes e intenciones", "personajes", "eventos y salas", "iconos del mapa", "menú principal", "otros iconos"], ["No", "Sí"]),
         "esp" => MakeRows(
             "Estilo de las cartas", ["Solo marco", "Monocromo", "Original"],
             "Ventana de carta: tamaño", "Ventana de carta: texto", ["Visible", "Oculto"],
             "Ventana de carta: tapa al personaje", "Nada",
             "Ventana de carta: inclinación", ["De frente", "Leve", "Fuerte", "En la mesa"],
-            "Tipografía", "Original"),
+            "Tipografía", "Original",
+            "Filtro: ", ["reliquias", "pociones", "poderes e intenciones", "personajes", "eventos y salas", "iconos del mapa", "menú principal", "otros iconos"], ["No", "Sí"]),
         "ptb" => MakeRows(
             "Estilo das Cartas", ["Só Moldura", "Uma Cor", "Original"],
             "Janela da Carta: Tamanho", "Janela da Carta: Texto", ["Exibir", "Ocultar"],
             "Janela da Carta: Cobre o Personagem", "Nada",
             "Janela da Carta: Inclinação", ["De Frente", "Leve", "Forte", "Na Mesa"],
-            "Fonte", "Original"),
+            "Fonte", "Original",
+            "Filtro: ", ["Relíquias", "Poções", "Poderes e Intenções", "Personagens", "Eventos e Salas", "Ícones do Mapa", "Menu Principal", "Outros Ícones"], ["Desligado", "Ligado"]),
         "pol" => MakeRows(
             "Styl kart", ["Tylko ramka", "Jednobarwny", "Oryginalny"],
             "Okno karty: rozmiar", "Okno karty: tekst", ["Widoczny", "Ukryty"],
             "Okno karty: zasłanianie postaci", "Brak",
             "Okno karty: nachylenie", ["Na wprost", "Lekkie", "Mocne", "Na stole"],
-            "Czcionka", "Oryginalna"),
+            "Czcionka", "Oryginalna",
+            "Filtr: ", ["relikty", "mikstury", "moce i zamiary", "postacie", "wydarzenia i pokoje", "ikony mapy", "menu główne", "inne ikony"], ["Wył.", "Wł."]),
         "rus" => MakeRows(
             "Стиль карт", ["Рамка", "Один цвет", "Оригинал"],
             "Окно карты: размер", "Окно карты: текст", ["Показан", "Скрыт"],
             "Окно карты: закрывает персонажа", "Нет",
             "Окно карты: наклон", ["Прямо", "Слабый", "Сильный", "На столе"],
-            "Шрифт", "Оригинал"),
+            "Шрифт", "Оригинал",
+            "Фильтр: ", ["реликвии", "зелья", "эффекты и намерения", "персонажи", "события и комнаты", "значки карты", "главное меню", "другие значки"], ["Выкл.", "Вкл."]),
         "tur" => MakeRows(
             "Kart Stili", ["Çerçeve", "Tek Renk", "Orijinal"],
             "Kart Penceresi: Boyut", "Kart Penceresi: Metin", ["Göster", "Gizle"],
             "Kart Penceresi: Karakteri Kapatma", "Yok",
             "Kart Penceresi: Eğim", ["Dik", "Hafif", "Fazla", "Masada"],
-            "Yazı Tipi", "Orijinal"),
+            "Yazı Tipi", "Orijinal",
+            "Filtre: ", ["Yadigarlar", "İksirler", "Güçler ve Niyetler", "Karakterler", "Olaylar ve Odalar", "Harita Simgeleri", "Ana Menü", "Diğer Simgeler"], ["Kapalı", "Açık"]),
         "tha" => MakeRows(
             "รูปแบบการ์ด", ["เฉพาะกรอบ", "สีเดียว", "ต้นฉบับ"],
             "หน้าต่างการ์ด: ขนาด", "หน้าต่างการ์ด: ข้อความ", ["แสดง", "ซ่อน"],
             "หน้าต่างการ์ด: การบังตัวละคร", "ไม่บัง",
             "หน้าต่างการ์ด: ความเอียง", ["ตั้งตรง", "เล็กน้อย", "มาก", "ราบกับโต๊ะ"],
-            "ฟอนต์", "ต้นฉบับ"),
+            "ฟอนต์", "ต้นฉบับ",
+            "ฟิลเตอร์: ", ["เรลิก", "โพชั่น", "พลังและเจตนา", "ตัวละคร", "เหตุการณ์และห้อง", "ไอคอนแผนที่", "เมนูหลัก", "ไอคอนอื่น"], ["ปิด", "เปิด"]),
         "ind" => MakeRows(
             "Gaya Kartu", ["Bingkai", "Satu Warna", "Asli"],
             "Jendela Kartu: Ukuran", "Jendela Kartu: Teks", ["Tampilkan", "Sembunyi"],
             "Jendela Kartu: Menutupi Karakter", "Tidak",
             "Jendela Kartu: Kemiringan", ["Tegak", "Sedikit", "Banyak", "Di Meja"],
-            "Font", "Asli"),
+            "Font", "Asli",
+            "Filter: ", ["Relik", "Ramuan", "Kekuatan dan Niat", "Karakter", "Peristiwa dan Ruangan", "Ikon Peta", "Menu Utama", "Ikon Lain"], ["Nonaktif", "Aktif"]),
         _ => MakeRows(
             "Card Style", ["Frame Only", "Single Color", "Vanilla"],
             "Card Window: Size", "Card Window: Text", ["Shown", "Hidden"],
             "Card Window: Covers Creature", "Nothing",
             "Card Window: Tilt", ["Upright", "Slight", "Strong", "On the Table"],
-            "Font", "Vanilla"),
+            "Font", "Vanilla",
+            "Filter: ", ["Relics", "Potions", "Powers and Intents", "Characters", "Events and Rooms", "Map Icons", "Main Menu", "Other Icons"], ["Off", "On"]),
     };
 
-    /// <summary>The options are in the order of the values that they set.</summary>
+    /// <summary>
+    /// The options are in the order of the values that they set, and the filters in that of <see cref="PictureKind"/>.
+    /// </summary>
     private static Row[] MakeRows(
         string style, string[] styles,
         string size, string text, string[] texts,
         string cover, string nothing,
         string tilt, string[] tilts,
-        string font, string vanilla) =>
+        string font, string vanilla,
+        string filter, string[] pictures, string[] states) =>
     [
         new Row(style, styles, () => (int)CardStyles.Current, index => CardStyles.Set((CardStyle)index)),
         new Row(size, ["60%", "70%", "80%", "90%", "100%", "110%", "120%"], WindowStyle.Size),
@@ -304,5 +324,7 @@ internal static class ModTab
         new Row(cover, [nothing, "20%", "35%", "50%", "65%"], WindowStyle.Cover),
         new Row(tilt, tilts, WindowStyle.Lean),
         new Row(font, [ModName, vanilla], () => Lettering.Index, Lettering.Set),
+        .. Filters.Kinds.Zip(pictures, (kind, picture) =>
+            new Row(filter + picture, states, () => Filters.IndexOf(kind), index => Filters.Set(kind, index))),
     ];
 }

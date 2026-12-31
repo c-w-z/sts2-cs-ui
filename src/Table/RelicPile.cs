@@ -143,7 +143,7 @@ internal sealed class RelicPile
         {
             RelicModel? relic = i < _relics.Count ? _relics[i] : null;
             _icons[i].Texture = relic?.BigIcon;
-            _icons[i].Material = relic == null ? null : SmallCard.IconPrint(MainColor.Of(relic.BigIcon));
+            _icons[i].Material = relic == null ? null : SmallCard.IconPrint(MainColor.Of(relic.BigIcon), PictureKind.Relic);
         }
         _spread.Clear();
         CardRows.Region region = new(

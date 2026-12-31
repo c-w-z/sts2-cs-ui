@@ -193,7 +193,8 @@ internal static class MerchantWares
                 ____relicNode,
                 model.BigIcon,
                 model.Title.GetFormattedText(),
-                Ground.Planks);
+                Ground.Planks,
+                PictureKind.Relic);
         }
     }
 
@@ -221,7 +222,8 @@ internal static class MerchantWares
                 ____potionNode,
                 model.LargeImage,
                 model.Title.GetFormattedText(),
-                Ground.Bands);
+                Ground.Bands,
+                PictureKind.Potion);
         }
     }
 
@@ -229,13 +231,13 @@ internal static class MerchantWares
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NBlitzMerchantSlot), nameof(NBlitzMerchantSlot.FillSlot))]
     private static void AfterFillBlitz(TextureRect ____icon) =>
-        ____icon.Material = SmallCard.IconPrint(MainColor.Of(____icon.Texture));
+        ____icon.Material = SmallCard.IconPrint(MainColor.Of(____icon.Texture), PictureKind.Icon);
 #endif
 
-    private static void LayWare(Control ware, Texture2D icon, string title, Ground ground)
+    private static void LayWare(Control ware, Texture2D icon, string title, Ground ground, PictureKind kind)
     {
         ware.Position = Vector2.Zero;
-        Control card = WareCard.Make(ware, icon, title, ground);
+        Control card = WareCard.Make(ware, icon, title, ground, kind);
         card.Position = -SmallCard.Size / 2f;
         card.Scale = Vector2.One * SmallScale;
     }

@@ -9,6 +9,9 @@ internal static class Skin
     // Shaders that name a global parameter need it before they are compiled.
     private static readonly StringName Pan = AddGlobal("csui_pan");
     private static readonly StringName Extension = AddGlobal("csui_extension");
+    private static readonly StringName FilterMask =
+        AddGlobal("csui_filters", RenderingServer.GlobalShaderParameterType.Int, 1 << (int)PictureKind.Own);
+    private static readonly StringName Kind = "picture_kind";
 
     public static readonly Color Ink = new("080d11");
 
@@ -61,9 +64,12 @@ internal static class Skin
     {
     }
 
-    private static StringName AddGlobal(StringName name)
+    private static StringName AddGlobal(StringName name) =>
+        AddGlobal(name, RenderingServer.GlobalShaderParameterType.Float, 0f);
+
+    private static StringName AddGlobal(StringName name, RenderingServer.GlobalShaderParameterType type, Variant value)
     {
-        RenderingServer.GlobalShaderParameterAdd(name, RenderingServer.GlobalShaderParameterType.Float, 0f);
+        RenderingServer.GlobalShaderParameterAdd(name, type, value);
         return name;
     }
 
@@ -71,6 +77,17 @@ internal static class Skin
     public static void SetPan(float pan) => RenderingServer.GlobalShaderParameterSet(Pan, pan);
 
     public static void SetExtension(float width) => RenderingServer.GlobalShaderParameterSet(Extension, width);
+
+    /// <summary>Tells all shaders which filters are on. For <see cref="Filters"/>.</summary>
+    public static void SetFilters(int mask) => RenderingServer.GlobalShaderParameterSet(FilterMask, mask);
+
+    /// <summary>A material that prints a picture of the game, unless the player turned that off for its kind.</summary>
+    public static ShaderMaterial MakeFilter(Shader shader, PictureKind kind)
+    {
+        ShaderMaterial material = new() { Shader = shader };
+        material.SetShaderParameter(Kind, (int)kind);
+        return material;
+    }
 
     /// <summary>Turns a character or pool color into one of the flat, saturated print colors.</summary>
     public static Color Flat(Color color)
@@ -81,7 +98,13 @@ internal static class Skin
 
     // Shaders live in the DLL, where Godot cannot resolve their include.
     public static Shader LoadShader(string name) =>
-        new() { ResourceName = name, Code = LoadText(name).Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view")) };
+        new()
+        {
+            ResourceName = name,
+            Code = LoadText(name)
+                .Replace("#include \"table_view.gdshaderinc\"", LoadText("table_view"))
+                .Replace("#include \"filters.gdshaderinc\"", LoadText("filters")),
+        };
 
     private static string LoadText(string name)
     {

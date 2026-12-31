@@ -23,7 +23,7 @@ internal readonly record struct RestPrint(Color Color, Ground Ground, Texture2D 
             return new RestPrint(drawing.Color, drawing.Ground, Skin.BlankSquare, drawing.MakeInk());
         }
         Texture2D icon = option.Icon;
-        ShaderMaterial print = new() { Shader = Print };
+        ShaderMaterial print = Skin.MakeFilter(Print, PictureKind.Icon);
         Color color = ColorOf(icon);
         print.SetShaderParameter(FlatColor, color);
         return new RestPrint(color, Ground.Rays, icon, print);

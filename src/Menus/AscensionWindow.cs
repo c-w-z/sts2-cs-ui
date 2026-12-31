@@ -152,7 +152,7 @@ internal static class AscensionWindow
         ColorRect tile = Aspects.MakeTile(TileSize);
         tile.Position = TilePosition;
         __instance.GetNode("CsUiAscension").AddChild(tile);
-        ShaderMaterial print = SmallCard.IconPrint(Alone);
+        ShaderMaterial print = SmallCard.IconPrint(Alone, PictureKind.Icon);
 #if GAME_111
         Hang(flame);
 #else

@@ -31,7 +31,7 @@ internal static class ReactionDial
         icon.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
         icon.Size = Vector2.One * 64f;
         icon.Position = center - (icon.Size / 2f).Rotated(icon.Rotation);
-        icon.Material = SmallCard.IconPrint(color);
+        icon.Material = SmallCard.IconPrint(color, PictureKind.Icon);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(NReactionWheel), nameof(NReactionWheel._Ready))]
@@ -56,7 +56,7 @@ internal static class ReactionDial
         face.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.Center);
         face.OffsetLeft = face.OffsetTop = -276f;
         face.OffsetRight = face.OffsetBottom = 276f;
-        ____marker.Material = SmallCard.IconPrint(PaperWidgets.Hover);
+        ____marker.Material = SmallCard.IconPrint(PaperWidgets.Hover, PictureKind.Icon);
     }
 
     private static void Fit(NReactionWheel wheel)

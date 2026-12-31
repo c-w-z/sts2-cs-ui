@@ -205,7 +205,7 @@ internal static class RunJournal
         if (____entry.MapPointType is MapPointType.Boss or MapPointType.Ancient)
         {
             // These are small pictures instead of signs.
-            ink = SmallCard.IconPrint(____entry.MapPointType == MapPointType.Boss ? BossColor : AncientColor);
+            ink = SmallCard.IconPrint(____entry.MapPointType == MapPointType.Boss ? BossColor : AncientColor, PictureKind.Map);
             ink.SetShaderParameter("middle", ____texture.Size / 2f);
             ____texture.Material = ink;
         }
@@ -234,7 +234,13 @@ internal static class RunJournal
     private static void AfterPlayer(RunHistoryPlayer player, TextureRect ____icon)
     {
         CharacterModel character = SaveUtil.CharacterOrDeprecated(player.Character);
-        Aspects.PutOnTile(____icon, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, PortraitShare);
+        Aspects.PutOnTile(
+            ____icon,
+            PortraitTile,
+            Skin.Flat(character.CardPool.DeckEntryCardColor),
+            Ground.Plain,
+            PictureKind.Character,
+            PortraitShare);
     }
 
     [HarmonyPostfix]
@@ -278,7 +284,7 @@ internal static class RunJournal
             return;
         }
         Color color = MainColor.Of(potion.Model.LargeImage);
-        Aspects.PutOnTile(potion.Image, PotionTile, color, Ground.Bands, PotionShare);
+        Aspects.PutOnTile(potion.Image, PotionTile, color, Ground.Bands, PictureKind.Potion, PotionShare);
         PrintOutline(potion.Outline, potion.Image);
     }
 
@@ -293,7 +299,8 @@ internal static class RunJournal
                 continue;
             }
             NRelic relic = holder.Relic;
-            Aspects.PutOnTile(relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Ground.Planks, RelicShare);
+            Aspects.PutOnTile(
+                relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Ground.Planks, PictureKind.Relic, RelicShare);
             PrintOutline(relic.Outline, relic.Icon);
         }
     }

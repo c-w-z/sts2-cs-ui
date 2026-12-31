@@ -158,7 +158,7 @@ internal static class InspectSheets
         // Vanilla blackens relics that were not found yet.
         Control card = SmallCard.MakeUpright(
             paper, image.Texture, name.Text, MainColor.Of(image.Texture), isLocked ? Ground.Sealed : Ground.Planks,
-            name.GetThemeFont("font"), image.SelfModulate);
+            PictureKind.Relic, name.GetThemeFont("font"), image.SelfModulate);
         card.Scale = Vector2.One * CardScale;
         card.RotationDegrees = CardTilt;
         card.Position = CardMiddle - SmallCard.Size / 2f;
@@ -210,7 +210,7 @@ internal static class RelicChoice
         // The tips are placed next to the relic, so it only becomes invisible.
         holder.Relic.Modulate = Colors.Transparent;
         Control card = SmallCard.MakeUpright(
-            holder, model.BigIcon, model.Title.GetFormattedText(), MainColor.Of(model.BigIcon), Ground.Planks, font);
+            holder, model.BigIcon, model.Title.GetFormattedText(), MainColor.Of(model.BigIcon), Ground.Planks, PictureKind.Relic, font);
         card.Name = CardName;
         card.Position = (holder.CustomMinimumSize - SmallCard.Size) / 2f;
         card.Scale = Vector2.One * RestScale;

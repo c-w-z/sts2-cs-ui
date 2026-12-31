@@ -123,7 +123,7 @@ internal static class RelicCards
         Color color = MainColor.Of(model.BigIcon);
         SmallCard card = new(holder, holder.GetNode<Label>("%AmountLabel").GetThemeFont("font")) { KeepsItsPlace = true };
         card.Print(model.Title.GetFormattedText(), color, Ground.Planks);
-        Relic relic = new(card, holder.Relic.Icon.Material, SmallCard.IconPrint(color));
+        Relic relic = new(card, holder.Relic.Icon.Material, SmallCard.IconPrint(color, PictureKind.Relic));
         holder.Focused += _ => relic.IsFocused = true;
         holder.Unfocused += _ => relic.IsFocused = false;
         void Flash(RelicModel flashed, IEnumerable<Creature> targets) => relic.FlashLeft = FlashTime;

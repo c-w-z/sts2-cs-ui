@@ -152,13 +152,13 @@ internal static class StatusBar
             return;
         }
         Color color = MainColor.OfLoose(icon.Texture) ?? plain;
-        Aspects.PutOnTile(icon, TileSize, color == MainColor.Neutral ? plain : color, ground, RoomShare);
+        Aspects.PutOnTile(icon, TileSize, color == MainColor.Neutral ? plain : color, ground, PictureKind.Map, RoomShare);
     }
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NTopBarModifier), nameof(NTopBarModifier._Ready))]
     private static void AfterModifier(TextureRect ____icon) =>
-        Aspects.PutOnTile(____icon, TileSize, MainColor.OfLoose(____icon.Texture) ?? MainColor.Neutral, Ground.Plain, ModifierShare);
+        Aspects.PutOnTile(____icon, TileSize, MainColor.OfLoose(____icon.Texture) ?? MainColor.Neutral, Ground.Plain, PictureKind.Icon, ModifierShare);
 
     /// <summary>A number in a groove that starts at the tile before it.</summary>
     private static void PrintNumber(Label number)
@@ -266,7 +266,7 @@ internal static class StatusBar
         {
             return;
         }
-        ShaderMaterial print = new() { Shader = ButtonIconShader };
+        ShaderMaterial print = Skin.MakeFilter(ButtonIconShader, PictureKind.Icon);
         icon.Material = print;
         Aspects.KeepInBox(icon, icon.CustomMinimumSize.X * 0.62f);
         print.SetShaderParameter("flat_color", button switch

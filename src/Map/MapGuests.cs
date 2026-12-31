@@ -41,7 +41,7 @@ internal static class MapGuests
 
     private static ShaderMaterial MakeDrawing(bool keepsColor)
     {
-        ShaderMaterial drawing = new() { Shader = Skin.LoadShader("map_guest") };
+        ShaderMaterial drawing = Skin.MakeFilter(Skin.LoadShader("map_guest"), PictureKind.Map);
         drawing.SetShaderParameter("keeps_color", keepsColor);
         return drawing;
     }

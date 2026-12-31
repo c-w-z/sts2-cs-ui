@@ -14,7 +14,7 @@ internal static class WareCard
     /// parameters see <see cref="SmallCard.MakeUpright"/>.
     /// </summary>
     public static Control Make(
-        Control parent, Texture2D? icon, string title, Ground ground, Color? color = null, Color? tint = null)
+        Control parent, Texture2D? icon, string title, Ground ground, PictureKind kind, Color? color = null, Color? tint = null)
     {
         if (In(parent) is { } old)
         {
@@ -22,7 +22,7 @@ internal static class WareCard
             old.QueueFree();
         }
         Font font = ResourceLoader.Load<Font>(FontPath);
-        Control card = SmallCard.MakeUpright(parent, icon, title, color ?? MainColor.Of(icon), ground, font, tint);
+        Control card = SmallCard.MakeUpright(parent, icon, title, color ?? MainColor.Of(icon), ground, kind, font, tint);
         card.Name = NodeName;
         return card;
     }

@@ -26,7 +26,7 @@ internal static class MenuTable
 
     private static readonly Shader Print = Skin.LoadShader("spire_print");
     private static readonly ShaderMaterial Stamp = new() { Shader = Skin.LoadShader("logo_stamp") };
-    private static readonly ShaderMaterial Logo = new() { Shader = Skin.LoadShader("logo_print") };
+    private static readonly ShaderMaterial Logo = Skin.MakeFilter(Skin.LoadShader("logo_print"), PictureKind.Menu);
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NMainMenuBg), nameof(NMainMenuBg._Ready))]
@@ -44,7 +44,7 @@ internal static class MenuTable
 
         // The table covers the painting that the print shows, so the print needs a copy of the screen from before.
         BackBufferCopy painting = new() { CopyMode = BackBufferCopy.CopyModeEnum.Viewport };
-        ShaderMaterial material = new() { Shader = Print };
+        ShaderMaterial material = Skin.MakeFilter(Print, PictureKind.Menu);
         material.SetShaderParameter("size", PrintArea.Size);
         ColorRect print = new()
         {

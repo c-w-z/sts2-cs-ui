@@ -23,18 +23,18 @@ internal static class Coin
     /// <summary>For the upper part of a small card.</summary>
     public static TextureRect MakePicture(float size)
     {
-        TextureRect picture = SmallCard.MakeIcon(Skin.BlankSquare, Color, size);
+        TextureRect picture = SmallCard.MakeIcon(Skin.BlankSquare, Color, PictureKind.Own, size);
         picture.Material = MakePrint(Color);
         return picture;
     }
 
     public static ColorRect Make(float size) =>
-        Aspects.Make(Skin.BlankSquare, size, Color, Ground.Planks, Share, MakePrint(Color));
+        Aspects.Make(Skin.BlankSquare, size, Color, Ground.Planks, PictureKind.Own, Share, MakePrint(Color));
 
     /// <summary>In the place of an icon of the game. It is gray as long as the player has too little gold.</summary>
     public static void PutOnTile(TextureRect icon, float size, bool isEnough = true)
     {
         icon.Texture = Skin.BlankSquare;
-        Aspects.PutOnTile(icon, size, isEnough ? Color : TooFew, Ground.Planks, Share, MakePrint);
+        Aspects.PutOnTile(icon, size, isEnough ? Color : TooFew, Ground.Planks, PictureKind.Own, Share, MakePrint);
     }
 }

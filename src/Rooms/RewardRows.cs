@@ -42,7 +42,7 @@ internal static class RewardRows
         TextureRect background = window.GetNode<TextureRect>("Background");
         background.Texture = null;
         ColorRect panel = VerbWindow.Open(background, foot: Foot);
-        VerbWindow.HangTile(panel, ResourceLoader.Load<Texture2D>("res://images/ui/run_history/treasure.png"), FightColor);
+        VerbWindow.HangTile(panel, ResourceLoader.Load<Texture2D>("res://images/ui/run_history/treasure.png"), FightColor, PictureKind.Icon);
 
         TextureRect banner = background.GetNode<TextureRect>("Banner");
         banner.Texture = null;
@@ -117,7 +117,7 @@ internal static class RewardRows
         if (icon is NPotion potion)
         {
             color = MainColor.Of(potion.Model.LargeImage);
-            potion.Image.Material = SmallCard.IconPrint(color);
+            potion.Image.Material = SmallCard.IconPrint(color, PictureKind.Potion);
             potion.Outline.Modulate = Skin.Ink;
             potion.Scale = Vector2.One;
             potion.Position = (____iconContainer.Size - potion.Size) / 2f;
@@ -125,7 +125,7 @@ internal static class RewardRows
         else if (icon is TextureRect { Texture: { } texture } picture)
         {
             color = MainColor.Of(texture);
-            icon.Material = SmallCard.IconPrint(color);
+            icon.Material = SmallCard.IconPrint(color, __instance.Reward is RelicReward ? PictureKind.Relic : PictureKind.Icon);
             icon.Position = Vector2.Zero;
             if (__instance.Reward is GoldReward)
             {

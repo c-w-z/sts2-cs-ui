@@ -28,7 +28,6 @@ internal static class MerchantBoard
 
     private static readonly Color Night = new("09161d");
     private static readonly Color HandColor = new("2f8f9c");
-    public static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
 
     private static readonly Shader BoardShader = Skin.LoadShader("shop_board");
 
@@ -37,7 +36,7 @@ internal static class MerchantBoard
     private static void BeforeReady(NMerchantInventory __instance)
     {
         // The hand is a Spine sprite, which ignores the material that other nodes use.
-        __instance.GetNode("MerchantHandContainer").Set("normal_material", SmallCard.IconPrint(HandColor));
+        __instance.GetNode("MerchantHandContainer").Set("normal_material", SmallCard.IconPrint(HandColor, PictureKind.Room));
         if (ShopTable.IsOnTable(__instance))
         {
             ShopTable.ClearRug(__instance);
@@ -99,7 +98,7 @@ internal static class MerchantBoard
     {
         if (__instance.GetNodeOrNull<CanvasItem>("SceneContainer/BgContainer") is { } painting)
         {
-            painting.Modulate = RoomTint;
+            Filters.TintRoom(painting, CanvasItem.PropertyName.Modulate);
         }
     }
 }

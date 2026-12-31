@@ -498,7 +498,7 @@ internal static class ScorePrints
     {
         icon.CustomMinimumSize = Vector2.One * size;
         icon.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        Aspects.PutOnTile(icon, size, MainColor.Of(icon.Texture), Ground.Circle, IconShare);
+        Aspects.PutOnTile(icon, size, MainColor.Of(icon.Texture), Ground.Circle, PictureKind.Icon, IconShare);
     }
 
     [HarmonyPostfix]
@@ -522,6 +522,6 @@ internal static class ScorePrints
             _ => BronzeTile,
         };
         badge.GetNode<CanvasItem>("%BadgeHolder").SelfModulate = Colors.Transparent;
-        Aspects.PutOnTile(badge.GetNode<TextureRect>("%Icon"), BadgeTile, color, Ground.Circle, 46f / BadgeTile);
+        Aspects.PutOnTile(badge.GetNode<TextureRect>("%Icon"), BadgeTile, color, Ground.Circle, PictureKind.Icon, 46f / BadgeTile);
     }
 }

@@ -198,7 +198,7 @@ internal static class BestiaryTable
 
     private static void PrintNotice(Control sign)
     {
-        sign.Material = SmallCard.IconPrint(new Color("e2cb1c"));
+        sign.Material = SmallCard.IconPrint(new Color("e2cb1c"), PictureKind.Icon);
         RichTextLabel label = sign.GetNode<RichTextLabel>(NoticeLabel);
         ColorRect slip = Paper.Make();
         slip.ShowBehindParent = true;
@@ -379,7 +379,7 @@ internal static class BestiaryTable
             };
             (Color color, Ground ground) = IntentAspects.LooksOf(aspect);
             Texture2D texture = PreloadManager.Cache.GetTexture2D(ImageHelper.GetImagePath($"atlases/intent_atlas.sprites/{icon}.tres"));
-            ColorRect tile = Aspects.Make(texture, size, color, ground);
+            ColorRect tile = Aspects.Make(texture, size, color, ground, PictureKind.Power);
             bool isFirst = size == MoveTile;
             Control home = isFirst ? layer : label;
             home.AddChild(tile);
@@ -461,7 +461,7 @@ internal static class BestiaryTable
     {
         if (____currentFilter.character is { } character)
         {
-            Aspects.PutOnTile(____iconTexture, QuoteTile, ColorOf(character), Ground.Plain);
+            Aspects.PutOnTile(____iconTexture, QuoteTile, ColorOf(character), Ground.Plain, PictureKind.Character);
         }
     }
 
@@ -472,7 +472,7 @@ internal static class BestiaryTable
         Color color = __instance.character is { } character ? ColorOf(character) : MainColor.Neutral;
         TextureRect image = __instance.GetNode<TextureRect>("%Image");
         image.GetNode<CanvasItem>("%Shadow").Visible = false;
-        Aspects.PutOnTile(image, FilterTile, color, Ground.Plain, FilterShare);
+        Aspects.PutOnTile(image, FilterTile, color, Ground.Plain, PictureKind.Character, FilterShare);
     }
 
     /// <summary>Vanilla dims the filters that are not chosen in the shader that the print replaced.</summary>
@@ -487,7 +487,7 @@ internal static class BestiaryTable
     private static void ShadeFilter(NBestiaryCharacterFilter filter, TextureRect image)
     {
         Color color = filter.IsLocked ? Locked : filter.character is { } character ? ColorOf(character) : MainColor.Neutral;
-        Aspects.PutOnTile(image, FilterTile, color, Ground.Plain, FilterShare);
+        Aspects.PutOnTile(image, FilterTile, color, Ground.Plain, PictureKind.Character, FilterShare);
         image.SelfModulate = Colors.White;
         image.Modulate = filter.IsLocked ? new Color(0.5f, 0.55f, 0.6f, 0.75f) : filter.IsSelected ? Colors.White : new Color(0.74f, 0.74f, 0.74f);
     }

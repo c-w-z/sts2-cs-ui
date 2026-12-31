@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
+#include "filters.gdshaderinc"
 
 // Prints the middle of a painted picture onto the tile of a verb: ink, a shade of the tile's color, the color itself and
 // bare paper. The picture has a painted frame, which stays outside. Where it is empty the tile shows.
@@ -21,6 +22,9 @@ void vertex() {
 }
 
 vec3 print(vec3 source) {
+	if (!is_filtered()) {
+		return source;
+	}
 	float light = dot(source, vec3(0.299, 0.587, 0.114));
 	float high = max(source.r, max(source.g, source.b));
 	float strength = (high - min(source.r, min(source.g, source.b))) / max(high, 0.001);

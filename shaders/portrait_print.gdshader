@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+#include "filters.gdshaderinc"
+
 // A painted portrait as a flat print in the upper half of a small card: ink, two shades of the card's color and bare
 // paper. The quad is the print area, and the portrait fills it.
 uniform vec4 flat_color : source_color = vec4(0.6, 0.6, 0.55, 1.0);
@@ -31,5 +33,5 @@ void fragment() {
 	vec3 tone = mix(INK, flat_color.rgb * 0.45, smoothstep(0.17 - aa, 0.17 + aa, light));
 	tone = mix(tone, flat_color.rgb, smoothstep(0.36 - aa, 0.36 + aa, light));
 	tone = mix(tone, PAPER, smoothstep(0.66 - aa, 0.66 + aa, light));
-	COLOR = vec4(mix(INK, tone, source.a), cover);
+	COLOR = vec4(mix(INK, is_filtered() ? tone : source.rgb, source.a), cover);
 }

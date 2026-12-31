@@ -61,7 +61,7 @@ internal static class ConnectionNotices
         text.OffsetBottom = 99f;
         text.AddThemeColorOverride("default_color", new Color("1c565b"));
         text.AddThemeConstantOverride("outline_size", 0);
-        Aspects.PutOnTile(____icon, 112f, new Color("f06069"), Ground.Rays, 0.75f);
+        Aspects.PutOnTile(____icon, 112f, new Color("f06069"), Ground.Rays, PictureKind.Icon, 0.75f);
         ____icon.OffsetLeft = -498f;
         ____icon.OffsetRight = -386f;
         ____icon.OffsetTop = -94f;

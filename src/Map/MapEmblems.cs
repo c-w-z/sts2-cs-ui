@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -36,6 +37,9 @@ internal static class MapEmblems
     private static readonly Color BossColor = new("e6b0cb");
     private static readonly Color AncientColor = new("badcff");
     private static readonly Color BetweenColor = new("dfe6e4");
+
+    private static readonly Action<NBossMapPoint> RefreshBoss =
+        AccessTools.MethodDelegate<Action<NBossMapPoint>>(AccessTools.Method(typeof(NBossMapPoint), "RefreshColorInstantly"));
 
     private static readonly ConditionalWeakTable<Control, Emblem> Emblems = new();
 
@@ -132,6 +136,7 @@ internal static class MapEmblems
         ShaderMaterial disc = AddDisc(picture, Vector2.Zero, BossRadius, BossColor);
         picture.MoveChild(picture.GetNode("CsUiEmblem"), 0);
         Emblems.AddOrUpdate(__instance, new Emblem(disc, null));
+        Filters.Follow(__instance, () => RefreshBoss(__instance));
     }
 
     /// <summary>Something that another mod put between two places. It is smaller than they are.</summary>
@@ -153,7 +158,7 @@ internal static class MapEmblems
 
     private static ShaderMaterial MakeInk(Vector2 size)
     {
-        ShaderMaterial ink = new() { Shader = InkShader };
+        ShaderMaterial ink = Skin.MakeFilter(InkShader, PictureKind.Map);
         ink.SetShaderParameter("middle", size / 2f);
         return ink;
     }
@@ -236,6 +241,10 @@ internal static class MapEmblems
         TextureRect ____placeholderImage,
         TextureRect ____placeholderOutline)
     {
+        if (!Filters.IsOn(PictureKind.Map))
+        {
+            return;
+        }
         Color paper = __instance.State == MapPointState.Untravelable ? BossColor.Lerp(new Color("456e8c"), 0.3f) : BossColor;
         if (____usesSpine)
         {

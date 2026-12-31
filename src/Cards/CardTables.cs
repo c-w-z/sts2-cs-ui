@@ -120,7 +120,12 @@ internal static class CardTables
         ____enchantmentIcon.CustomMinimumSize = Vector2.One * EnchantmentTile;
         ____enchantmentIcon.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
         Aspects.PutOnTile(
-            ____enchantmentIcon, EnchantmentTile, MainColor.Of(____enchantmentIcon.Texture), Ground.Circle, 0.76f);
+            ____enchantmentIcon,
+            EnchantmentTile,
+            MainColor.Of(____enchantmentIcon.Texture),
+            Ground.Circle,
+            PictureKind.Icon,
+            0.76f);
     }
 
     [HarmonyPostfix]
@@ -256,7 +261,7 @@ internal static class PreviewWindow
                 (enchantment, MainColor.Of(enchantment)),
             _ => (Load("reward_icon_card.png"), new Color("a452f2")),
         };
-        VerbWindow.HangTile(window, icon, color);
+        VerbWindow.HangTile(window, icon, color, PictureKind.Icon);
     }
 
     private static Texture2D Load(string icon) => ResourceLoader.Load<Texture2D>(Icons + icon);

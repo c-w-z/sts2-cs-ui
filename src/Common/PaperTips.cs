@@ -16,6 +16,8 @@ namespace CsUi;
 [HarmonyPatch]
 internal static class PaperTips
 {
+    private static readonly string PowerId = ModelId.SlugifyCategory<PowerModel>() + ".";
+
     private const int Left = 24;
     private const int LeftOfIconText = 58;
     private const int Top = 13;
@@ -110,7 +112,8 @@ internal static class PaperTips
     private static ColorRect MakeTile(HoverTip tip)
     {
         (Color? color, Ground ground) = LooksOf(tip);
-        ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, ground, IconShare);
+        PictureKind kind = tip.Id.Contains(IntentTitle) || tip.Id.StartsWith(PowerId) ? PictureKind.Power : PictureKind.Icon;
+        ColorRect tile = Aspects.Make(tip.Icon, TileSize, color ?? MainColor.Neutral, ground, kind, IconShare);
         if (color == null)
         {
             // Printed in a color that does not belong to it, an icon is hard to recognize.

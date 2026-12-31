@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
+#include "filters.gdshaderinc"
 
 // Prints a two-tone icon in the blue ink of the chart. The rest stays bare, so the disc behind shows.
 uniform float inset = 1.0;
@@ -41,5 +42,9 @@ void fragment() {
 	float light = dot(icon.rgb, vec3(0.299, 0.587, 0.114)) / max(icon.a, 0.001);
 	float soft = clamp(fwidth(light), 0.05, 0.12);
 	float is_light = smoothstep(bare - soft, bare + soft, light);
-	COLOR = vec4(BLUE_INK, icon.a * strength * (is_shape ? is_light : is_sign ? is_light * step(length(place), SIGN) : 1.0 - is_light));
+	if (is_filtered()) {
+		COLOR = vec4(BLUE_INK, icon.a * strength * (is_shape ? is_light : is_sign ? is_light * step(length(place), SIGN) : 1.0 - is_light));
+	} else {
+		COLOR = vec4(icon.rgb, icon.a * strength);
+	}
 }

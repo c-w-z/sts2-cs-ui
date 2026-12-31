@@ -37,7 +37,7 @@ internal static class MenuPapers
 {
     private const float IconShare = 0.74f;
     private const float ProfileTile = 48f;
-    public static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
+    public static readonly ShaderMaterial ProfileInk = Skin.MakeFilter(Skin.LoadShader("profile_print"), PictureKind.Menu);
     private static readonly Color Faint = new("7fa9ad");
 
     [HarmonyPrefix]
@@ -112,7 +112,7 @@ internal static class MenuPapers
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NContinueRunInfo), "ShowInfo")]
     private static void AfterRun(TextureRect ____charIcon) =>
-        Aspects.PutOnTile(____charIcon, ____charIcon.CustomMinimumSize.X, MainColor.Of(____charIcon.Texture), Ground.Plain, IconShare);
+        Aspects.PutOnTile(____charIcon, ____charIcon.CustomMinimumSize.X, MainColor.Of(____charIcon.Texture), Ground.Plain, PictureKind.Character, IconShare);
 
     /// <summary>The notice of the early access becomes a letter.</summary>
     [HarmonyPrefix]

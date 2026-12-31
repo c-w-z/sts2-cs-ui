@@ -19,7 +19,7 @@ internal static class PlayerLedger
         window.OffsetTop = 90f;
         window.OffsetBottom = -94f;
         VerbWindow.EngraveChart(window, 740f);
-        VerbWindow.HangTile(window, ____player.Character.IconTexture, Skin.Flat(____player.Character.CardPool.DeckEntryCardColor));
+        VerbWindow.HangTile(window, ____player.Character.IconTexture, Skin.Flat(____player.Character.CardPool.DeckEntryCardColor), PictureKind.Character);
 
         // Keep the heading fixed while a large inventory scrolls, including controller focus changes.
         MarginContainer margin = __instance.GetNode<MarginContainer>("ScreenContents");

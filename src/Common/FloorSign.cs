@@ -10,5 +10,5 @@ internal static class FloorSign
 
     private static readonly Color Color = new("3fbfa6");
 
-    public static void PutOnTile(TextureRect icon, float size) => Aspects.PutOnTile(icon, size, Color, Ground.Plain, Share);
+    public static void PutOnTile(TextureRect icon, float size) => Aspects.PutOnTile(icon, size, Color, Ground.Plain, PictureKind.Icon, Share);
 }

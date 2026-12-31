@@ -152,14 +152,14 @@ internal sealed class SmallCard
     /// instead of its icon. The tint is for icons that vanilla blackens.
     /// </summary>
     public static Control MakeUpright(
-        Control parent, Texture2D? icon, string name, Color color, Ground ground, Font font, Color? tint = null)
+        Control parent, Texture2D? icon, string name, Color color, Ground ground, PictureKind kind, Font font, Color? tint = null)
     {
         Control card = new() { Size = Size, PivotOffset = Size / 2f, MouseFilter = Control.MouseFilterEnum.Ignore };
         (ColorRect face, MegaLabel label) = MakeFace(font);
         card.AddChild(face);
         if (icon != null)
         {
-            TextureRect image = MakeIcon(icon, color, 66f);
+            TextureRect image = MakeIcon(icon, color, kind, 66f);
             image.SelfModulate = tint ?? Colors.White;
             if (ground == Ground.Sealed)
             {
@@ -182,10 +182,10 @@ internal sealed class SmallCard
             Border, hasBorder ? NCardHighlight.playableColor : Colors.Transparent);
 
     /// <summary>An icon that is printed in the color of the card, for its upper part.</summary>
-    public static TextureRect MakeIcon(Texture2D icon, Color color, float size) => new()
+    public static TextureRect MakeIcon(Texture2D icon, Color color, PictureKind kind, float size) => new()
     {
         Texture = icon,
-        Material = IconPrint(color),
+        Material = IconPrint(color, kind),
         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
         StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         MouseFilter = Control.MouseFilterEnum.Ignore,
@@ -400,9 +400,9 @@ internal sealed class SmallCard
     }
 
     /// <summary>The material that prints a painted icon onto a card.</summary>
-    public static ShaderMaterial IconPrint(Color color)
+    public static ShaderMaterial IconPrint(Color color, PictureKind kind)
     {
-        ShaderMaterial material = new() { Shader = Skin.IconPrint };
+        ShaderMaterial material = Skin.MakeFilter(Skin.IconPrint, kind);
         material.SetShaderParameter("flat_color", color);
         return material;
     }

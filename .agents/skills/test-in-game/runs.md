@@ -14,6 +14,7 @@
 | `char=<class>` | A character, also of a mod, for example `Ironclad` or `Necrobinder` |
 | `mods=<Workshop id>,…` | Real mods, loaded by the game itself. Also list the mods that they need |
 | `letters=0` | The fonts of vanilla, as if the player had turned Philosopher off |
+| `filters=1` | All filters on. Without it they are off, as for a player who never chose |
 | `card=Picture`, `Print`, `Vanilla`, `keep` | The style of cards. `keep` is the one that the last run saved |
 
 ## By area
@@ -26,6 +27,7 @@
 | `MainMenu` | With `menu=1`: `part=many` more buttons, with `ritsu=1` in the real scrolling code of RitsuLib, `part=profile` the verb of the profile. Without it: `room=Unassigned part=run` continue a run |
 | `CharacterSelect` | With `menu=1`: `strips=both` the real strips of BaseLib and RitsuLib, `only=select locked=2` locked characters, `only=unlock` the unlock animation |
 | `Fonts` | With `menu=1`: which font draws Latin text, Chinese and punctuation in every language, that lines and figures stay as high as in vanilla, and that everything is as in vanilla when the font is turned off. `part=cards` shows cards in eight languages with both fonts. `enc=… part=run` changes the font during a fight |
+| `Filters` | Switches all filters while a page is open, and back. `tag=` names the pictures: `room=Unassigned` the map with its boss, `enc=…`, `room=Shop`, `room=Event event=FakeMerchant` |
 | `Settings` | With `menu=1`: `only=things mods=3747602295,3747607944` rows of other mods, `only=libs mods=3737335127,3747602295` what BaseLib and RitsuLib add to the menu, the settings and errors, `only=style` the tab of this mod |
 | `CompendiumRecords`, `CompendiumCards` | With `menu=1`: statistics, run history and bestiary. Cards, relics and potions, `do=locked` locked cards |
 | `Endings`, `EndingPages` | `enc=…` or `room=Event event=Neow`, with `part=lost` or `part=won`. `EndingPages` is the second page: `relics=60 cards=80`, `daily=1`, `rules=7` modifiers. `Endings` with `menu=1`: `part=timeline`, `part=unlock` |

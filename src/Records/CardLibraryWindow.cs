@@ -97,7 +97,7 @@ internal static class CardLibraryWindow
         image.GetNode<CanvasItem>("Shadow").Visible = false;
         Vector2 size = image.CustomMinimumSize;
         Color color = MainColor.OfLoose(image.Texture) ?? MainColor.Neutral;
-        ShaderMaterial print = SmallCard.IconPrint(color);
+        ShaderMaterial print = SmallCard.IconPrint(color, PictureKind.Icon);
         AnimateLikeVanilla(print);
         image.Material = print;
         Aspects.KeepInBox(image, size.X * PoolIconShare);

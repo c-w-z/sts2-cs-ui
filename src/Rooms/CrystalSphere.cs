@@ -40,14 +40,13 @@ internal static class CrystalSphere
     private const float SlipRise = 14f;
 
     private static readonly Color DivinationColor = new("a452f2");
-    private static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NCrystalSphereScreen), nameof(NCrystalSphereScreen._Ready))]
     private static void BeforeReady(NCrystalSphereScreen __instance)
     {
         CanvasItem painting = __instance.GetNode<CanvasItem>("%Bg");
-        painting.SelfModulate = RoomTint;
+        Filters.TintRoom(painting, CanvasItem.PropertyName.SelfModulate);
         LookingUp.Lay(__instance, painting.GetIndex() + 1);
 
         Control instructions = __instance.GetNode<Control>("%Instructions");
@@ -122,7 +121,7 @@ internal static class CrystalSphere
         button.AddChild(tile);
         button.MoveChild(tile, image.GetIndex() + 1);
         TextureRect icon = button.GetNode<TextureRect>("SizeIcon");
-        icon.Material = SmallCard.IconPrint(DivinationColor);
+        icon.Material = SmallCard.IconPrint(DivinationColor, PictureKind.Icon);
         Aspects.Seat(tile, icon, IconShare);
         Aspects.Print(tile, DivinationColor, Ground.Plain);
         tile.AddChild(Paper.MakeClip(new Vector2(TileSize - 28f, -18f)));

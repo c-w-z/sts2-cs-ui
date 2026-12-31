@@ -149,7 +149,7 @@ internal static class StatsLedger
         else
         {
             (Color color, Ground ground) = LooksOf(____imgUrl);
-            Aspects.PutOnTile(____icon, RowTile, color, ground);
+            Aspects.PutOnTile(____icon, RowTile, color, ground, PictureKind.Icon);
         }
 
         Control layer = RecordParts.AddLayer(__instance);
@@ -187,7 +187,11 @@ internal static class StatsLedger
         }
         ____characterIcon.CustomMinimumSize = new Vector2(PortraitTile, 48f);
         ColorRect tile = Aspects.Make(
-            character.IconTexture, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain);
+            character.IconTexture,
+            PortraitTile,
+            Skin.Flat(character.CardPool.DeckEntryCardColor),
+            Ground.Plain,
+            PictureKind.Character);
         ____characterIcon.AddChild(tile);
         tile.Position = new Vector2(-34f, -34f);
         ____characterIcon.AddChild(Paper.MakeClip(new Vector2(18f, -52f)));
@@ -231,7 +235,7 @@ internal static class StatsLedger
         __instance.GetNode<CanvasItem>(Paper.NodeName).Visible = isUnlocked;
         __instance.GetNode<CanvasItem>("CsUiPlace").Visible = !isUnlocked;
         Color color = isUnlocked && ____icon.Texture is { } picture ? MainColor.Of(picture) : DarkPrint;
-        Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Ground.Circle : Ground.Plain);
+        Aspects.PutOnTile(____icon, AchievementTile, color, isUnlocked ? Ground.Circle : Ground.Plain, PictureKind.Icon);
         ____icon.SelfModulate = isUnlocked ? Colors.White : new Color(0.45f, 0.5f, 0.55f);
         SettingsWindow.PrintLight(____infoLabel, Skin.LightText);
         ____infoLabel.Material = isUnlocked ? Skin.TipText : null;

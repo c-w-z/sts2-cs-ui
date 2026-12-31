@@ -207,7 +207,7 @@ internal static class WindowTile
 {
     public static void Hang(ColorRect window, Material glyph, Color color)
     {
-        VerbWindow.HangTile(window, Skin.BlankSquare, color);
+        VerbWindow.HangTile(window, Skin.BlankSquare, color, PictureKind.Own);
         window.GetChild(0).GetChild<TextureRect>(0).Material = glyph;
     }
 }
@@ -305,7 +305,7 @@ internal static class ModifierRows
     /// <summary>The aspect tile of a modifier for a container.</summary>
     public static Control MakeTile(ModifierModel modifier)
     {
-        ColorRect tile = Aspects.Make(modifier.Icon, TileSize, LooksOf(modifier).Tile, Ground.Circle, IconShare);
+        ColorRect tile = Aspects.Make(modifier.Icon, TileSize, LooksOf(modifier).Tile, Ground.Circle, PictureKind.Icon, IconShare);
         tile.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         return tile;
     }

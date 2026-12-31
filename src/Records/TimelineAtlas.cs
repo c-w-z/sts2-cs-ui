@@ -76,7 +76,7 @@ internal static class TimelineAtlas
         Color tint = Ink(__instance.era);
         ____icon.Modulate = new Color(Colors.White, 0f);
         ____icon.SelfModulate = Colors.White;
-        Aspects.PutOnTile(____icon, 48f, tint, Ground.Circle, share: 1f);
+        Aspects.PutOnTile(____icon, 48f, tint, Ground.Circle, PictureKind.Icon, share: 1f);
         ____name.Modulate = Colors.White;
         ____name.SelfModulate = new Color(Colors.White, 0f);
         ____year.Modulate = new Color(Colors.White, 0f);

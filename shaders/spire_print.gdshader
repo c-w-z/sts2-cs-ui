@@ -1,6 +1,7 @@
 shader_type canvas_item;
 
 #include "table_view.gdshaderinc"
+#include "filters.gdshaderinc"
 
 // The painting behind the main menu, printed on a sheet that lies on the table. It reads the painting from the screen,
 // so it keeps moving and can be any other painting. Set by MenuTable.
@@ -83,6 +84,9 @@ void fragment() {
 	// Lit windows are the only other ink.
 	float lit = smoothstep(0.42, 0.52, paint.r - paint.b) * (1.0 - smoothstep(0.42, 0.5, paint.g)) * smoothstep(-250.0, -150.0, spot.y);
 	tone = mix(tone, ROSE, lit);
+	if (!is_filtered()) {
+		tone = paint;
+	}
 
 	vec3 paper = IVORY * (0.96 + 0.05 * soft_noise(q * vec2(0.4, 0.55)));
 	paper = mix(paper, WORN, 0.6 * smoothstep(-2.0, 0.0, sheet));

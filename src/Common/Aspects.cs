@@ -28,7 +28,8 @@ internal static class Aspects
     private static readonly StringName Middle = "middle";
 
     /// <summary>A new tile with a new icon on it. It keeps its size in a container.</summary>
-    public static ColorRect Make(Texture2D? picture, float size, Color color, Ground ground, float share = IconShare, ShaderMaterial? print = null)
+    public static ColorRect Make(
+        Texture2D? picture, float size, Color color, Ground ground, PictureKind kind, float share = IconShare, ShaderMaterial? print = null)
     {
         ColorRect tile = MakeTile(size);
         tile.CustomMinimumSize = tile.Size;
@@ -36,7 +37,7 @@ internal static class Aspects
         {
             Name = "Icon",
             Texture = picture,
-            Material = print ?? SmallCard.IconPrint(color),
+            Material = print ?? SmallCard.IconPrint(color, kind),
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         tile.AddChild(icon);
@@ -50,11 +51,17 @@ internal static class Aspects
     /// Doing it again only changes the color. Another <paramref name="makePrint"/> has to know the same parameters.
     /// </summary>
     public static void PutOnTile(
-        TextureRect icon, float size, Color color, Ground ground, float share = IconShare, Func<Color, ShaderMaterial>? makePrint = null)
+        TextureRect icon,
+        float size,
+        Color color,
+        Ground ground,
+        PictureKind kind,
+        float share = IconShare,
+        Func<Color, ShaderMaterial>? makePrint = null)
     {
         if (TileOf(icon) == null)
         {
-            icon.Material = (makePrint ?? SmallCard.IconPrint)(color);
+            icon.Material = makePrint?.Invoke(color) ?? SmallCard.IconPrint(color, kind);
             KeepInBox(icon, size * share);
         }
         Print(LayTile(icon, size), icon, color, ground);
@@ -196,6 +203,7 @@ internal static class PowerAspects
                 TileSize,
                 MainColor.Of(____model.BigIcon),
                 ____model.Type == PowerType.Debuff ? Ground.ManyRays : Ground.Circle,
+                PictureKind.Power,
                 IconShare);
         }
     }
@@ -297,7 +305,7 @@ internal static class IntentAspects
         tile.Position = Middle - tile.Size / 2f;
         ____intentHolder.AddChild(tile);
         ____intentHolder.MoveChild(tile, 0);
-        ____intentSprite.Material = new ShaderMaterial { Shader = Skin.IconPrint };
+        ____intentSprite.Material = SmallCard.IconPrint(MainColor.Neutral, PictureKind.Power);
         ____intentSprite.Position = Middle;
         ____intentParticle.Position = Middle;
 

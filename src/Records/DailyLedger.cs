@@ -165,7 +165,7 @@ internal static class DailyLedger
     /// </summary>
     private static void PrintWarning(Control sign)
     {
-        ShaderMaterial print = SmallCard.IconPrint(WarningColor);
+        ShaderMaterial print = SmallCard.IconPrint(WarningColor, PictureKind.Icon);
         print.SetShaderParameter("inset", 0.6f);
         print.SetShaderParameter("middle", sign.Size / 2f);
         sign.Material = print;
@@ -337,7 +337,7 @@ internal static class DailyCharacterPatches
         flame.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
         flame.Position = new Vector2(TextLeft, 116f);
         flame.Size = Vector2.One * TileSize;
-        Aspects.PutOnTile(flame, TileSize, FlameColor, Ground.Plain, IconShare);
+        Aspects.PutOnTile(flame, TileSize, FlameColor, Ground.Plain, PictureKind.Icon, IconShare);
 
         MegaLabel level = container.GetNode<MegaLabel>("%AscensionNumberLabel");
         PaperWidgets.PrintValue(level);

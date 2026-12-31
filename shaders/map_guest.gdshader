@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode skip_vertex_transform;
 
 #include "table_view.gdshaderinc"
+#include "filters.gdshaderinc"
 
 // Lines that another mod draws on the flat map, laid on the sheet and printed in inks that show on it.
 uniform vec2 view = vec2(1920.0, 1080.0);
@@ -19,6 +20,6 @@ void vertex() {
 
 void fragment() {
 	float light = dot(COLOR.rgb, vec3(0.299, 0.587, 0.114));
-	vec3 paint = keeps_color ? COLOR.rgb : mix(BLUE_INK, PALE_INK, smoothstep(0.12, 0.6, light));
+	vec3 paint = keeps_color || !is_filtered() ? COLOR.rgb : mix(BLUE_INK, PALE_INK, smoothstep(0.12, 0.6, light));
 	COLOR = vec4(paint * bend_shade(row), COLOR.a * step(SHEET_TOP, row));
 }

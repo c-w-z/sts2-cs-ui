@@ -57,13 +57,13 @@ internal static class PlayerPlates
         }
         foreach (TextureRect corner in __instance.GetNode<Control>("%SelectionReticle").FindChildren("*", "TextureRect"))
         {
-            corner.Material = SmallCard.IconPrint(PaperWidgets.Hover);
+            corner.Material = SmallCard.IconPrint(PaperWidgets.Hover, PictureKind.Icon);
         }
     }
 
     /// <summary>The portrait of a player in a list, which nearly fills its tile.</summary>
     public static void PrintPortrait(TextureRect portrait, CharacterModel character) => Aspects.PutOnTile(
-        portrait, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, 48f / PortraitTile);
+        portrait, PortraitTile, Skin.Flat(character.CardPool.DeckEntryCardColor), Ground.Plain, PictureKind.Character, 48f / PortraitTile);
 
     [HarmonyPrefix]
     [HarmonyPatch(typeof(NHealthBar), "SetHpBarContainerSizeWithOffsetsImmediately")]

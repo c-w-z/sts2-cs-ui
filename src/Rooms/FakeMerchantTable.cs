@@ -34,7 +34,7 @@ internal static class FakeMerchantTable
     private static void AfterReady(NFakeMerchant __instance, FakeMerchant ____event)
     {
         NMerchantInventory shop = __instance.Inventory;
-        __instance.GetNode<CanvasItem>("SceneContainer").Modulate = MerchantBoard.RoomTint;
+        Filters.TintRoom(__instance.GetNode<CanvasItem>("SceneContainer"), CanvasItem.PropertyName.Modulate);
         // Nobody is left to sell anything after the fight.
         shop.Visible = !____event.StartedFight;
         ShopTable.Open(__instance, __instance.MerchantButton, shop, ____event.StartedFight ? new() : Place(shop));
