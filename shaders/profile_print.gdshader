@@ -1,7 +1,5 @@
 shader_type canvas_item;
 
-#include "filters.gdshaderinc"
-
 // Prints the weapon and the number that are engraved into the icon of a profile in ink. The ground stays clear, for the
 // tile behind it.
 const vec3 INK = vec3(0.012, 0.02, 0.026);
@@ -16,7 +14,5 @@ void fragment() {
 	float light = light_of(TEXTURE, UV) / max(ground, 0.01);
 	float aa = max(fwidth(light), 0.03);
 	vec2 inside = step(vec2(0.13), UV) * step(UV, vec2(0.87));
-	if (is_filtered()) {
-		COLOR = vec4(INK, COLOR.a * (1.0 - smoothstep(0.8 - aa, 0.8 + aa, light)) * inside.x * inside.y);
-	}
+	COLOR = vec4(INK, COLOR.a * (1.0 - smoothstep(0.8 - aa, 0.8 + aa, light)) * inside.x * inside.y);
 }
