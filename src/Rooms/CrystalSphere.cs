@@ -36,6 +36,9 @@ internal static class CrystalSphere
     private const float BubbleScale = 0.75f;
     private static readonly Vector2 SlipSize = new(330f, 150f);
 
+    // Vanilla chooses how far to the side the bubble is. This much higher, the slip is clear of the cells everywhere.
+    private const float SlipRise = 14f;
+
     private static readonly Color DivinationColor = new("a452f2");
     private static readonly Color RoomTint = new(0.62f, 0.76f, 0.8f);
 
@@ -154,5 +157,6 @@ internal static class CrystalSphere
         bubble.AddChild(slip);
         Control frame = __instance.GetNode<Control>("DialogueBox/MarginContainer");
         bubble.Position = frame.Position + frame.Size / 2f;
+        __instance.Position += Vector2.Up * SlipRise;
     }
 }
