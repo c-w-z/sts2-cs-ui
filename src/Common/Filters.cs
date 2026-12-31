@@ -44,11 +44,11 @@ internal static class Filters
     /// <summary>The kinds that have a switch.</summary>
     public static readonly PictureKind[] Kinds = Enum.GetValues<PictureKind>()[1..];
 
-    // Only bosses are printed by default: their own brown stands out too much on the blue map.
+    // Only the map is printed by default: the brown of its bosses stands out too much on the blue paper.
     private static readonly SavedChoice[] Choices =
     [
         .. Kinds.Select(kind => new SavedChoice(
-            $"filter_{kind.ToString().ToLowerInvariant()}.txt", kind == PictureKind.Boss ? 1f : 0f, 0f, 1f)),
+            $"filter_{kind.ToString().ToLowerInvariant()}.txt", kind is PictureKind.Map or PictureKind.Boss ? 1f : 0f, 0f, 1f)),
     ];
 
     private static event Action? Changed;
