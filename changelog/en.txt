@@ -1,3 +1,11 @@
+[gold]Changes in 0.10.0[/gold]
+[ul]
+Fixed: with JmcModLib installed, the settings did not open from the main menu.
+Settings: tabs that other mods add now look like the others, and all tabs get narrower when there are too many for the window.
+Relics, potions, powers, intents, portraits, events and other pictures now keep the colors of the game by default. Map icons and map bosses are still printed in the colors of this mod.
+New options in the "Cultist UI" tab: a filter for each kind of picture (relics and potions, powers and intents, characters, map icons, map bosses, other icons). Turn them on to get the single colors back. Pictures of events and rooms, and the large cards in the menus, always keep the colors of the game.
+[/ul]
+
 [gold]Changes in 0.9.1[/gold]
 [ul]
 Maps that other mods change are now drawn correctly: moved places, extra roads, and acts with a map of their own. Checked with Things, Gravity, Disgrace, Last Ember and Fox's Party Tools.
