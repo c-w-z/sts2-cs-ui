@@ -154,11 +154,13 @@ internal static class InspectSheets
             paper.RemoveChild(old);
             old.QueueFree();
         }
-        bool isLocked = image.Texture.ResourcePath.EndsWith(LockedPicture);
+        Ware ware = Ware.OfRelic(image.Texture);
+        if (image.Texture.ResourcePath.EndsWith(LockedPicture))
+        {
+            ware = ware with { Ground = Ground.Sealed };
+        }
         // Vanilla blackens relics that were not found yet.
-        Control card = SmallCard.MakeUpright(
-            paper, image.Texture, name.Text, MainColor.Of(image.Texture), isLocked ? Ground.Sealed : Ground.Planks,
-            PictureKind.Relic, name.GetThemeFont("font"), image.SelfModulate);
+        Control card = WareCard.Make(paper, ware, name.Text, image.SelfModulate);
         card.Scale = Vector2.One * CardScale;
         card.RotationDegrees = CardTilt;
         card.Position = CardMiddle - SmallCard.Size / 2f;
@@ -185,7 +187,6 @@ internal static class InspectSheets
 [HarmonyPatch]
 internal static class RelicChoice
 {
-    private const string CardName = "CsUiRelicCard";
     // Vanilla enlarges the holders and leaves little space between them.
     private const float RestScale = 0.86f;
     private const float HoverScale = 1f;
@@ -193,25 +194,23 @@ internal static class RelicChoice
 
     [HarmonyPostfix]
     [HarmonyPatch(typeof(NChooseARelicSelection), nameof(NChooseARelicSelection._Ready))]
-    private static void AfterReady(NChooseARelicSelection __instance, Control ____relicRow, NCommonBanner ____banner)
+    private static void AfterReady(Control ____relicRow)
     {
         foreach (Node child in ____relicRow.GetChildren())
         {
             if (child is NRelicBasicHolder holder)
             {
-                LayCard(holder, ____banner.label.GetThemeFont("font"));
+                LayCard(holder);
             }
         }
     }
 
-    private static void LayCard(NRelicBasicHolder holder, Font font)
+    private static void LayCard(NRelicBasicHolder holder)
     {
         RelicModel model = holder.Relic.Model;
         // The tips are placed next to the relic, so it only becomes invisible.
         holder.Relic.Modulate = Colors.Transparent;
-        Control card = SmallCard.MakeUpright(
-            holder, model.BigIcon, model.Title.GetFormattedText(), MainColor.Of(model.BigIcon), Ground.Planks, PictureKind.Relic, font);
-        card.Name = CardName;
+        Control card = WareCard.Make(holder, Ware.Of(model), model.Title.GetFormattedText());
         card.Position = (holder.CustomMinimumSize - SmallCard.Size) / 2f;
         card.Scale = Vector2.One * RestScale;
         holder.Focused += _ => Hold(card, true);
@@ -230,7 +229,7 @@ internal static class RelicChoice
     [HarmonyPatch(typeof(NHoverTipSet), nameof(NHoverTipSet.SetAlignmentForRelic))]
     private static void AfterTips(NRelic relic, Control ____textHoverTipContainer, Control ____cardHoverTipContainer)
     {
-        if (relic.GetParent() is NRelicBasicHolder holder && holder.GetNodeOrNull<Control>(CardName) is { } card)
+        if (relic.GetParent() is NRelicBasicHolder holder && holder.GetParent()?.GetParent() is NChooseARelicSelection)
         {
             // Measured without the hover scale, which may be set before or after this.
             Vector2 below = holder.GetGlobalTransform() * ((holder.Size + new Vector2(-SmallCard.Size.X, SmallCard.Size.Y)) / 2f);

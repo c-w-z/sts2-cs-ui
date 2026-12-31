@@ -241,7 +241,7 @@ internal static class MapEmblems
         TextureRect ____placeholderImage,
         TextureRect ____placeholderOutline)
     {
-        if (!Filters.IsOn(PictureKind.Map))
+        if (!Filters.IsOn(PictureKind.Boss))
         {
             return;
         }

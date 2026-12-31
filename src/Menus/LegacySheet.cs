@@ -243,8 +243,10 @@ internal static class LegacySheet
             relic.AddChild(holder, false, Node.InternalMode.Front);
             relic.AddChild(Paper.MakeClip(ClipPosition));
         }
-        Control card = WareCard.Make(
-            holder, icon, name, Ground.Planks, PictureKind.Relic, isLocked ? UnknownRelic : null, isLocked ? Skin.Ink : null);
+        Ware ware = Ware.OfRelic(icon);
+        Control card = isLocked
+            ? WareCard.Make(holder, ware with { Color = UnknownRelic }, name, Skin.Ink)
+            : WareCard.Make(holder, ware, name);
         card.Position = RelicCardMiddle - SmallCard.Size / 2f;
         card.Scale = Vector2.One * RelicCardScale;
         card.RotationDegrees = RelicCardTilt;

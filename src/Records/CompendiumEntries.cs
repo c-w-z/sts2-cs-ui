@@ -30,7 +30,7 @@ internal static class CompendiumEntries
         MenuCards.Place(panel, Card, new Rect2(Vector2.Zero, Card.Card));
 
         TextureRect icon = __instance.GetNode<TextureRect>("Icon");
-        icon.Material = SmallCard.IconPrint(color, PictureKind.Menu);
+        icon.Material = SmallCard.IconPrint(color, PictureKind.Own);
         icon.CustomMinimumSize = Vector2.Zero;
         icon.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
         MenuCards.Place(icon, Card, new Rect2(

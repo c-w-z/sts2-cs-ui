@@ -8,8 +8,8 @@ using MegaCrit.Sts2.addons.mega_text;
 namespace CsUi;
 
 /// <summary>
-/// The large buttons of the submenus as cards to choose from: a printed picture above a name and a text. Cards that are
-/// locked lie face down, and tell how to turn them over.
+/// The large buttons of the submenus as cards to choose from: the picture of vanilla above a name and a text. Cards that
+/// are locked lie face down, and tell how to turn them over.
 /// </summary>
 [HarmonyPatch]
 internal static class MenuCards
@@ -59,9 +59,7 @@ internal static class MenuCards
         Place(panel, layout, new Rect2(Vector2.Zero, layout.Card));
 
         TextureRect portrait = button.GetNode<TextureRect>(PortraitPath);
-        ShaderMaterial print = Skin.MakeFilter(Skin.CardPortrait, PictureKind.Menu);
-        print.SetShaderParameter(FlatColor, color);
-        portrait.Material = print;
+        portrait.Material = null;
         portrait.Scale = Vector2.One;
         portrait.StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered;
         Place(portrait, layout, new Rect2(Rim, Rim, layout.Card.X - 2f * Rim, layout.Picture));

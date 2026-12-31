@@ -2,7 +2,7 @@ using Godot;
 
 namespace CsUi;
 
-/// <summary>Relics and potions that a room offers, as upright small cards.</summary>
+/// <summary>Relics, potions and characters as upright small cards.</summary>
 internal static class WareCard
 {
     public const string FontPath = "res://themes/kreon_bold_shared.tres";
@@ -10,11 +10,9 @@ internal static class WareCard
     private const string NodeName = "CsUiWare";
 
     /// <summary>
-    /// Makes a card, in place of one that the parent already has. Without a color, it has that of its icon. For the other
-    /// parameters see <see cref="SmallCard.MakeUpright"/>.
+    /// Makes a card, in place of one that the parent already has. The tint is for pictures that vanilla blackens.
     /// </summary>
-    public static Control Make(
-        Control parent, Texture2D? icon, string title, Ground ground, PictureKind kind, Color? color = null, Color? tint = null)
+    public static Control Make(Control parent, Ware ware, string title, Color? tint = null)
     {
         if (In(parent) is { } old)
         {
@@ -22,10 +20,14 @@ internal static class WareCard
             old.QueueFree();
         }
         Font font = ResourceLoader.Load<Font>(FontPath);
-        Control card = SmallCard.MakeUpright(parent, icon, title, color ?? MainColor.Of(icon), ground, kind, font, tint);
+        Control card = SmallCard.MakeUpright(parent, ware.Picture, title, ware.Color, ware.Ground, PictureKind.Ware, font, tint);
         card.Name = NodeName;
         return card;
     }
+
+    /// <summary>The same without a picture. The caller draws the print.</summary>
+    public static Control Make(Control parent, string title, Color color, Ground ground) =>
+        Make(parent, new Ware(null, color, ground), title);
 
     /// <summary>The card in a vanilla relic or potion, if it has one.</summary>
     public static Control? In(Node? ware) => ware?.GetNodeOrNull<Control>(NodeName);

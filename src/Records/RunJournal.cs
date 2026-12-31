@@ -283,8 +283,7 @@ internal static class RunJournal
         {
             return;
         }
-        Color color = MainColor.Of(potion.Model.LargeImage);
-        Aspects.PutOnTile(potion.Image, PotionTile, color, Ground.Bands, PictureKind.Potion, PotionShare);
+        Ware.Of(potion.Model).PutOnTile(potion.Image, PotionTile, PotionShare);
         PrintOutline(potion.Outline, potion.Image);
     }
 
@@ -299,8 +298,7 @@ internal static class RunJournal
                 continue;
             }
             NRelic relic = holder.Relic;
-            Aspects.PutOnTile(
-                relic.Icon, RelicTile, MainColor.Of(relic.Model.BigIcon), Ground.Planks, PictureKind.Relic, RelicShare);
+            Ware.Of(relic.Model).PutOnTile(relic.Icon, RelicTile, RelicShare);
             PrintOutline(relic.Outline, relic.Icon);
         }
     }

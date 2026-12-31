@@ -309,21 +309,15 @@ internal static class CollectionShelves
     private static void Print(Pending pending)
     {
         Control thing = pending.Entry.GetChild(0).GetChild<Control>(0);
-        (Texture2D icon, string title, Color? owner) = pending.Model switch
+        (Ware ware, string title, Color? owner) = pending.Model switch
         {
-            RelicModel relic => (relic.BigIcon, relic.Title.GetFormattedText(), ModelDb.AllCharacterRelicPools
+            RelicModel relic => (Ware.Of(relic), relic.Title.GetFormattedText(), ModelDb.AllCharacterRelicPools
                 .FirstOrDefault(pool => pool.AllRelicIds.Contains(relic.Id))?.LabOutlineColor),
-            PotionModel potion => (potion.LargeImage, potion.Title.GetFormattedText(), ModelDb.AllCharacterPotionPools
+            PotionModel potion => (Ware.Of(potion), potion.Title.GetFormattedText(), ModelDb.AllCharacterPotionPools
                 .FirstOrDefault(pool => pool.AllPotionIds.Contains(potion.Id))?.LabOutlineColor),
             _ => throw new System.ArgumentException("Collections only have relics and potions."),
         };
-        bool isPotion = pending.Model is PotionModel;
-        Control card = WareCard.Make(
-            thing,
-            icon,
-            title,
-            isPotion ? Ground.Bands : Ground.Planks,
-            isPotion ? PictureKind.Potion : PictureKind.Relic);
+        Control card = WareCard.Make(thing, ware, title);
         card.Position = -thing.Position;
         if (owner is { } color)
         {

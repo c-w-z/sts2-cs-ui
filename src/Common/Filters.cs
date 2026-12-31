@@ -8,14 +8,15 @@ namespace CsUi;
 
 /// <summary>
 /// What a picture of the game shows. The settings have a switch for each kind, in this order. The pictures of cards have
-/// a setting of their own: <see cref="CardStyles"/>. Drawings of this mod have no other colors to go back to.
+/// a setting of their own: <see cref="CardStyles"/>.
 /// </summary>
 internal enum PictureKind
 {
-    /// <summary>Always printed, because the colors belong to this mod.</summary>
+    /// <summary>Always printed: drawings of this mod, and pictures of the main menu that only fit in its colors.</summary>
     Own,
-    Relic,
-    Potion,
+
+    /// <summary>Relics and potions.</summary>
+    Ware,
 
     /// <summary>Powers and intents.</summary>
     Power,
@@ -25,10 +26,12 @@ internal enum PictureKind
 
     /// <summary>The paintings of events and of rooms.</summary>
     Room,
+
+    /// <summary>The icons of places, also outside the map.</summary>
     Map,
 
-    /// <summary>The main menu and the cards in its pages.</summary>
-    Menu,
+    /// <summary>The large pictures of bosses on the map.</summary>
+    Boss,
 
     /// <summary>All other icons.</summary>
     Icon,

@@ -138,12 +138,12 @@ internal sealed class RelicPile
 
     private void Print()
     {
-        _card.Print($"×{_relics.Count}", Slate, Ground.Planks);
+        _card.Print($"×{_relics.Count}", Slate, Ware.RelicGround);
         for (int i = 0; i < _icons.Length; i++)
         {
-            RelicModel? relic = i < _relics.Count ? _relics[i] : null;
-            _icons[i].Texture = relic?.BigIcon;
-            _icons[i].Material = relic == null ? null : SmallCard.IconPrint(MainColor.Of(relic.BigIcon), PictureKind.Relic);
+            Ware? ware = i < _relics.Count ? Ware.Of(_relics[i]) : null;
+            _icons[i].Texture = ware?.Picture;
+            _icons[i].Material = ware?.MakePrint();
         }
         _spread.Clear();
         CardRows.Region region = new(

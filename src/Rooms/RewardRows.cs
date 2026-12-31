@@ -113,29 +113,39 @@ internal static class RewardRows
             return;
         }
         Control icon = ____iconContainer.GetChild<Control>(____iconContainer.GetChildCount() - 1);
-        Color color = MainColor.Neutral;
+        (Color color, Ground ground) = (MainColor.Neutral, Ground.Sunburst);
         if (icon is NPotion potion)
         {
-            color = MainColor.Of(potion.Model.LargeImage);
-            potion.Image.Material = SmallCard.IconPrint(color, PictureKind.Potion);
+            Ware ware = Ware.Of(potion.Model);
+            (color, ground) = (ware.Color, ware.Ground);
+            potion.Image.Material = ware.MakePrint();
             potion.Outline.Modulate = Skin.Ink;
             potion.Scale = Vector2.One;
             potion.Position = (____iconContainer.Size - potion.Size) / 2f;
         }
         else if (icon is TextureRect { Texture: { } texture } picture)
         {
-            color = MainColor.Of(texture);
-            icon.Material = SmallCard.IconPrint(color, __instance.Reward is RelicReward ? PictureKind.Relic : PictureKind.Icon);
             icon.Position = Vector2.Zero;
-            if (__instance.Reward is GoldReward)
+            switch (__instance.Reward)
             {
-                color = Coin.Color;
-                (picture.Texture, picture.Material) = (Skin.BlankSquare, Coin.MakePrint(color));
+                case RelicReward:
+                    Ware ware = Ware.OfRelic(texture);
+                    (color, ground) = (ware.Color, ware.Ground);
+                    icon.Material = ware.MakePrint();
+                    break;
+                case GoldReward:
+                    (color, ground) = (Coin.Color, Ground.Planks);
+                    (picture.Texture, picture.Material) = (Skin.BlankSquare, Coin.MakePrint(color));
+                    break;
+                default:
+                    color = MainColor.Of(texture);
+                    icon.Material = SmallCard.IconPrint(color, PictureKind.Icon);
+                    break;
             }
         }
         ShaderMaterial material = (ShaderMaterial)____background.Material;
         material.SetShaderParameter("flat_color", color);
-        material.SetShaderParameter("ground", (int)GroundOf(__instance.Reward));
+        material.SetShaderParameter("ground", (int)ground);
     }
 
     /// <summary>Rewards of which only one can be taken are clipped together.</summary>
@@ -159,11 +169,4 @@ internal static class RewardRows
             }
         }
     }
-
-    private static Ground GroundOf(Reward reward) => reward switch
-    {
-        PotionReward => Ground.Bands,
-        RelicReward or GoldReward => Ground.Planks,
-        _ => Ground.Sunburst,
-    };
 }

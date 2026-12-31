@@ -37,7 +37,7 @@ internal static class MenuPapers
 {
     private const float IconShare = 0.74f;
     private const float ProfileTile = 48f;
-    public static readonly ShaderMaterial ProfileInk = Skin.MakeFilter(Skin.LoadShader("profile_print"), PictureKind.Menu);
+    public static readonly ShaderMaterial ProfileInk = new() { Shader = Skin.LoadShader("profile_print") };
     private static readonly Color Faint = new("7fa9ad");
 
     [HarmonyPrefix]

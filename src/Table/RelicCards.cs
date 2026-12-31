@@ -120,10 +120,10 @@ internal static class RelicCards
     private static Relic Make(NRelicInventoryHolder holder)
     {
         RelicModel model = holder.Relic.Model;
-        Color color = MainColor.Of(model.BigIcon);
+        Ware ware = Ware.Of(model);
         SmallCard card = new(holder, holder.GetNode<Label>("%AmountLabel").GetThemeFont("font")) { KeepsItsPlace = true };
-        card.Print(model.Title.GetFormattedText(), color, Ground.Planks);
-        Relic relic = new(card, holder.Relic.Icon.Material, SmallCard.IconPrint(color, PictureKind.Relic));
+        card.Print(model.Title.GetFormattedText(), ware.Color, ware.Ground);
+        Relic relic = new(card, holder.Relic.Icon.Material, ware.MakePrint());
         holder.Focused += _ => relic.IsFocused = true;
         holder.Unfocused += _ => relic.IsFocused = false;
         void Flash(RelicModel flashed, IEnumerable<Creature> targets) => relic.FlashLeft = FlashTime;

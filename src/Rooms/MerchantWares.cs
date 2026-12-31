@@ -189,12 +189,7 @@ internal static class MerchantWares
         {
             ____relicNode.Icon.Visible = false;
             ____relicNode.Outline.Visible = false;
-            LayWare(
-                ____relicNode,
-                model.BigIcon,
-                model.Title.GetFormattedText(),
-                Ground.Planks,
-                PictureKind.Relic);
+            LayWare(____relicNode, Ware.Of(model), model.Title.GetFormattedText());
         }
     }
 
@@ -218,12 +213,7 @@ internal static class MerchantWares
             {
                 part.Visible = false;
             }
-            LayWare(
-                ____potionNode,
-                model.LargeImage,
-                model.Title.GetFormattedText(),
-                Ground.Bands,
-                PictureKind.Potion);
+            LayWare(____potionNode, Ware.Of(model), model.Title.GetFormattedText());
         }
     }
 
@@ -234,10 +224,10 @@ internal static class MerchantWares
         ____icon.Material = SmallCard.IconPrint(MainColor.Of(____icon.Texture), PictureKind.Icon);
 #endif
 
-    private static void LayWare(Control ware, Texture2D icon, string title, Ground ground, PictureKind kind)
+    private static void LayWare(Control node, Ware ware, string title)
     {
-        ware.Position = Vector2.Zero;
-        Control card = WareCard.Make(ware, icon, title, ground, kind);
+        node.Position = Vector2.Zero;
+        Control card = WareCard.Make(node, ware, title);
         card.Position = -SmallCard.Size / 2f;
         card.Scale = Vector2.One * SmallScale;
     }
