@@ -14,7 +14,7 @@
 | `char=<class>` | A character, also of a mod, for example `Ironclad` or `Necrobinder` |
 | `mods=<Workshop id>,…` | Real mods, loaded by the game itself. Also list the mods that they need |
 | `letters=0` | The fonts of vanilla, as if the player had turned Philosopher off |
-| `filters=1` | All filters on. Without it they are off, as for a player who never chose |
+| `filters=1` | All filters on, or off with `0`. Without it only that of bosses is on, as for a player who never chose |
 | `card=Picture`, `Print`, `Vanilla`, `keep` | The style of cards. `keep` is the one that the last run saved |
 
 ## By area

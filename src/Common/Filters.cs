@@ -44,8 +44,12 @@ internal static class Filters
     /// <summary>The kinds that have a switch.</summary>
     public static readonly PictureKind[] Kinds = Enum.GetValues<PictureKind>()[1..];
 
+    // Only bosses are printed by default: their own brown stands out too much on the blue map.
     private static readonly SavedChoice[] Choices =
-        [.. Kinds.Select(kind => new SavedChoice($"filter_{kind.ToString().ToLowerInvariant()}.txt", 0f, 0f, 1f))];
+    [
+        .. Kinds.Select(kind => new SavedChoice(
+            $"filter_{kind.ToString().ToLowerInvariant()}.txt", kind == PictureKind.Boss ? 1f : 0f, 0f, 1f)),
+    ];
 
     private static event Action? Changed;
 
@@ -68,7 +72,7 @@ internal static class Filters
 
     private static SavedChoice ChoiceOf(PictureKind kind) => Choices[(int)kind - 1];
 
-    /// <summary>0 is off, which is the default, and 1 is on.</summary>
+    /// <summary>0 is off, and 1 is on.</summary>
     public static int IndexOf(PictureKind kind) => ChoiceOf(kind).Index;
 
     public static void Set(PictureKind kind, int index)
@@ -83,10 +87,12 @@ internal static class Filters
 
     public static void Reset()
     {
-        foreach (PictureKind kind in Kinds)
+        foreach (SavedChoice choice in Choices)
         {
-            Set(kind, 0);
+            choice.Reset();
         }
+        Show();
+        Changed?.Invoke();
     }
 
     /// <summary>Calls this after every change of a filter, as long as the node is in the tree.</summary>
