@@ -19,7 +19,7 @@ namespace CsUi;
 /// during fights and events and in front of a painting. On other screens they go back to the vanilla bar. See
 /// <see cref="CardRows"/> for large collections. What does not even fit then goes to a <see cref="RelicPile"/>.
 /// </summary>
-[HarmonyPatch(typeof(NRelicInventory))]
+[HarmonyPatch]
 internal static class FarSide
 {
     private const float Top = TableView.FarEdge + 30f;
@@ -109,15 +109,18 @@ internal static class FarSide
     /// <summary>The screen row below the last cards.</summary>
     public static float Bottom { get; private set; }
 
+    // Everything here lives as long as the interface. Mods take the relics out of it and put them into a frame of their own.
     [HarmonyPostfix]
-    [HarmonyPatch(nameof(NRelicInventory._Ready))]
-    private static void AfterReady(NRelicInventory __instance)
+    [HarmonyPatch(typeof(NGlobalUi), nameof(NGlobalUi._Ready))]
+    private static void AfterReady(NGlobalUi __instance)
     {
+        NGlobalUi ui = __instance;
         IsOnTable = IsUp = false;
         (_shade, _backstop) = (0f, 1f);
         (_crowd, _room, _isCovered, _arePlayersCovered, GivesWay) = (default, null, false, false, false);
-        NGlobalUi ui = __instance.GetParent<NGlobalUi>();
-        SceneTree tree = __instance.GetTree();
+        RelicFrame.Reset();
+        NRelicInventory relics = ui.RelicInventory;
+        SceneTree tree = ui.GetTree();
         GoldCard? gold = null;
         TableThings? things = null;
         (RelicCards.Pile, PlayerBlock.Own) = (null, null);
@@ -135,7 +138,7 @@ internal static class FarSide
             FarSide.Update(ui, gold, things, (float)tree.Root.GetProcessDeltaTime());
         }
         tree.ProcessFrame += Update;
-        __instance.TreeExiting += () =>
+        ui.TreeExiting += () =>
         {
             tree.ProcessFrame -= Update;
             Layers.Lying = Layers.Screens;
@@ -143,7 +146,7 @@ internal static class FarSide
             LookingUp.LookDown();
         };
         // Containers lay out their children first and then tell about it.
-        __instance.SortChildren += () => RelicCards.Update(__instance, 0f);
+        relics.SortChildren += () => RelicCards.Update(relics, 0f);
     }
 
     private static void Update(NGlobalUi ui, GoldCard gold, TableThings things, float delta)
@@ -195,6 +198,7 @@ internal static class FarSide
         {
             IsOnTable = isOnTable;
             gold.SetOnTable(isOnTable);
+            RelicFrame.SetOnTable(ui.RelicInventory, isOnTable);
             RelicCards.SetOnTable(ui.RelicInventory, isOnTable);
             PotionCards.SetOnTable(ui.TopBar, isOnTable);
             things.SetOnTable(isOnTable);
@@ -560,7 +564,8 @@ internal static class FarSide
 
     /// <summary>The list of other players starts here, and so do some parts of the map.</summary>
     [HarmonyPostfix]
-    [HarmonyPatch(nameof(NRelicInventory.GetBottomOfInventory))]
+    [HarmonyPriority(Priority.Last)]
+    [HarmonyPatch(typeof(NRelicInventory), nameof(NRelicInventory.GetBottomOfInventory))]
     private static void AfterGetBottom(ref Vector2 __result)
     {
         if (IsOnTable)

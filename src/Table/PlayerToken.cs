@@ -57,7 +57,7 @@ internal sealed class PlayerToken
         _bar = ui.TopBar;
         _font = _bar.GetNode<Label>("%HpLabel").GetThemeFont("font");
         _holder = new Control { Name = "CsUiPlayer", Visible = false };
-        ui.RelicInventory.AddSibling(_holder);
+        RelicFrame.Of(ui).AddSibling(_holder);
         _holder.MouseEntered += () =>
         {
             HoverTip tip = new(

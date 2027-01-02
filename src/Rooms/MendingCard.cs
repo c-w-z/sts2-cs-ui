@@ -48,7 +48,7 @@ internal sealed class MendingCard
         _isHeldByPointer = isHeldByPointer;
         Glyph drawing = LicensedArt.Health;
         (_holder, _card) = FlyingCard.Make(
-            NRun.Instance!.GlobalUi.RelicInventory,
+            RelicFrame.Of(NRun.Instance!.GlobalUi),
             "CsUiMending",
             ResourceLoader.Load<Font>(WareCard.FontPath),
             SmallCard.MakePicture(drawing));

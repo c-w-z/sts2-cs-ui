@@ -50,7 +50,7 @@ internal sealed class RelicPile
     {
         _ui = ui;
         _holder = new Control { Name = "CsUiPile", Visible = false };
-        ui.RelicInventory.AddSibling(_holder);
+        RelicFrame.Of(ui).AddSibling(_holder);
         _card = new SmallCard(_holder, font, CountSize) { IsShown = true };
         for (int i = 0; i < _icons.Length; i++)
         {
@@ -70,7 +70,7 @@ internal sealed class RelicPile
 
         _shade = new ColorRect { Name = "CsUiPileShade", Color = Colors.Black, Modulate = Colors.Transparent, Visible = false };
         ui.AddChild(_shade);
-        ui.MoveChild(_shade, ui.RelicInventory.GetIndex());
+        ui.MoveChild(_shade, RelicFrame.Of(ui).GetIndex());
         _shade.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         _shade.GuiInput += input => Toggle(_shade, input);
     }

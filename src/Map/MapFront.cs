@@ -44,7 +44,9 @@ internal static class MapFront
     /// <summary>Whether another mod added this to the interface of a run. Vanilla only adds effects of its own classes.</summary>
     public static bool IsOfMod(Node child) =>
         child.Owner == null && child.GetType().Assembly != typeof(NGlobalUi).Assembly
-        && !child.Name.ToString().StartsWith("CsUi", StringComparison.Ordinal);
+        && !child.Name.ToString().StartsWith("CsUi", StringComparison.Ordinal)
+        // The relics lie on the table, whatever they are in.
+        && !(child.GetParent() is NGlobalUi ui && child.IsAncestorOf(ui.RelicInventory));
 
     /// <summary>Runs every frame of a run. Windows, the deck and relics that are spread out still cover the buttons.</summary>
     public static void Update(NGlobalUi ui)

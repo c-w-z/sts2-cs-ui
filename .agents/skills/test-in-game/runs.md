@@ -32,7 +32,7 @@
 | `CompendiumRecords`, `CompendiumCards` | With `menu=1`: statistics, run history and bestiary. Cards, relics and potions, `do=locked` locked cards |
 | `Endings`, `EndingPages` | `enc=…` or `room=Event event=Neow`, with `part=lost` or `part=won`. `EndingPages` is the second page: `relics=60 cards=80`, `daily=1`, `rules=7` modifiers. `Endings` with `menu=1`: `part=timeline`, `part=unlock` |
 | `Events` | `only=<class,…>`, `pages=1` the next page, `lang=deu`, `relics=25`, `view=1680x1260`, `more=1` losing health, deck, map and a fight from an event |
-| `AncientsOnTable` | `room=Unassigned`, `part=ancients`, `sphere`, `hands` or `pad`, `only=<class>`, `relics=25`, `slots=4`, `view=1680x1260` |
+| `AncientsOnTable` | `room=Unassigned`, `part=ancients`, `sphere`, `hands` or `pad`, `only=<class>`, `relics=25`, `slots=4`, `view=1680x1260`. `part=frame relics=25 mods=3737335127,3789146295` the relics in the window of Limitless. The other parts also run with these mods |
 | `FakeMerchant` | `room=Event event=FakeMerchant`, `part=shop`, `foul`, `pad`, `after` or `words`, `view=1680x1260` |
 | `MapTopBar` | `room=Unassigned`: places, legend and drawing on the map, `part=open` how the map opens and closes, `part=front` what is in front of the base of the player, `part=ancient` the same as `part=open` from an Ancient, and the map and deck on the table |
 | `RewardsCards` | `only=rewards`, `grids`, `views`, `table`, `others`: rewards, choosing, upgrading and looking at cards |

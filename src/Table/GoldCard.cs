@@ -39,7 +39,7 @@ internal sealed class GoldCard
     {
         _vanilla = ui.TopBar.Gold;
         _font = _vanilla.GetNode<Label>("%GoldLabel").GetThemeFont("font");
-        (_holder, _card) = FlyingCard.Make(ui.RelicInventory, "CsUiGold", _font, Coin.MakePicture(CoinSize));
+        (_holder, _card) = FlyingCard.Make(RelicFrame.Of(ui), "CsUiGold", _font, Coin.MakePicture(CoinSize));
         _holder.Visible = false;
         _holder.MouseEntered += () =>
         {
