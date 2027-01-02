@@ -13,6 +13,7 @@
 | `enc=<class of the encounter>` | A fight |
 | `char=<class>` | A character, also of a mod, for example `Ironclad` or `Necrobinder` |
 | `mods=<Workshop id>,…` | Real mods, loaded by the game itself. Also list the mods that they need |
+| `order=last` | With `mods=`: this mod is loaded after them, not before. Only for runs whose `Harness.cs` has it, such as `AncientsOnTable` |
 | `letters=0` | The fonts of vanilla, as if the player had turned Philosopher off |
 | `filters=1` | All filters on, or off with `0`. Without it only those of the map and of bosses are on, as for a player who never chose |
 | `card=Picture`, `Print`, `Vanilla`, `keep` | The style of cards. `keep` is the one that the last run saved |
@@ -39,7 +40,7 @@
 | `Rooms` | `room=Shop`: buying, removing a card, throwing a potion |
 | `RoomsOnTable` | `room=RestSite` or `room=Treasure`: `part=multi` several players, `part=skip` leaving the chest. `room=Unassigned players=2 relics=0`: the own character next to the list of players, with `part=back` where everything is after a page closed, and panels of other mods, also with `mods=3860111587` |
 | `SmallMarks` | `room=Unassigned`: small icons, for example the types of cards and Blitz |
-| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card, `part=windows` the options for windows. `enc=KaiserCrabBoss part=front` and `room=Unassigned part=front`: buttons in front of the table take the pointer from the things on it, `old=1` without that code |
+| `SmallFixes` | `room=RestSite part=heal`, `room=Shop part=foul`: clicks, proceed buttons and what the merchant says. `room=Shop part=proceed` where the pointer finds the button. `room=Unassigned part=architect` the Architect. With `enc=…`: `part=afflict` afflictions on cards, `part=transform` cards that change or burn in the hand, `part=turns` titles during the turn of the enemies, also with `nomod`, `part=wrapped` health and powers when another mod moves their nodes, `part=flick` cards that are thrown within a frame, `part=cancel` right clicks while holding a card, `part=windows` the options for windows. `enc=KaiserCrabBoss part=front` and `room=Unassigned part=front`: buttons in front of the table take the pointer from the things on it, `old=1` without that code |
 
 ## `Fixes`
 

@@ -151,6 +151,7 @@ internal static class CardPatches
         highlight.PivotOffset = highlight.Size / 2f;
 
         WatchPicture(__instance);
+        CardEffects.Watch(__instance);
     }
 
     /// <summary>The pool of the game cuts all signals of a card and its parts when the card goes back to it.</summary>
@@ -161,6 +162,7 @@ internal static class CardPatches
         if (__instance.IsNodeReady())
         {
             WatchPicture(__instance);
+            CardEffects.Watch(__instance);
         }
     }
 
@@ -228,7 +230,6 @@ internal static class CardPatches
     private static void Restore(NCard card)
     {
         CutPicture(card);
-        CutEffects(card.OverlayContainer, SmallCards.Contains(card));
         if (IsPaper(card) && WantsPaper(card))
         {
             PrintPaper(card);
@@ -270,27 +271,6 @@ internal static class CardPatches
         }
     }
 
-    /// <summary>
-    /// The effects of afflictions are cut out with a white card, which makes a group too. On a small card they are cut
-    /// along the rectangle of that white card, which is not drawn.
-    /// </summary>
-    private static void CutEffects(Node node, bool isSmall)
-    {
-        if (node is Control { ClipChildren: not CanvasItem.ClipChildrenMode.Disabled } mask)
-        {
-            Rid item = mask.GetCanvasItem();
-            bool isHidden = isSmall && mask.ClipChildren == CanvasItem.ClipChildrenMode.Only;
-            RenderingServer.CanvasItemSetCanvasGroupMode(
-                item, isSmall ? RenderingServer.CanvasGroupMode.Disabled : (RenderingServer.CanvasGroupMode)mask.ClipChildren);
-            RenderingServer.CanvasItemSetClip(item, isSmall || mask.ClipContents);
-            RenderingServer.CanvasItemSetSelfModulate(item, isHidden ? Colors.Transparent : mask.SelfModulate);
-        }
-        for (int i = 0; i < node.GetChildCount(); i++)
-        {
-            CutEffects(node.GetChild(i), isSmall);
-        }
-    }
-
     private static ShaderMaterial CutFor(ShaderMaterial mask) => Cuts.GetValue(mask, static mask =>
     {
         ShaderMaterial cut = new() { Shader = AncientCut };
@@ -309,11 +289,18 @@ internal static class CardPatches
     public static void SetSmall(NCard card, bool isSmall)
     {
         bool isChanged = isSmall ? SmallCards.Add(card) : SmallCards.Remove(card);
-        if (isChanged && GodotObject.IsInstanceValid(card) && card.Model != null)
+        if (!isChanged || !GodotObject.IsInstanceValid(card))
+        {
+            return;
+        }
+        CardEffects.SetSmall(card, isSmall);
+        if (card.Model != null)
         {
             ApplyLayout(card);
         }
     }
+
+    public static bool IsSmall(NCard card) => SmallCards.Contains(card);
 
     private static bool WantsPaper(NCard card) =>
         CardStyles.Current != CardStyle.Vanilla
@@ -379,7 +366,6 @@ internal static class CardPatches
         bool paper = WantsPaper(card);
         Layout layout = LayoutOf(card);
         CutPicture(card);
-        CutEffects(card.OverlayContainer, SmallCards.Contains(card));
 
         TextureRect portrait = card.GetNode<TextureRect>("%Portrait");
         Place(portrait, layout.Portrait);

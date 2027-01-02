@@ -24,6 +24,7 @@ internal static class CardTilt
         CardPatches.SetSmall(card, isSmall);
         if (isSmall)
         {
+            CardEffects.Update(card);
             TableView.Lay(card.Body, CardArea, shear);
         }
         else
