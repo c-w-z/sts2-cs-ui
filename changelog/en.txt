@@ -1,3 +1,9 @@
+[gold]Changes in 0.10.1[/gold]
+[ul]
+Fixed: with Limitless installed, the picture, dialogue and options of Neow and other Ancients were missing, and only an empty table was left.
+Fixed: cards turned white when they were transformed or exhausted in the hand.
+[/ul]
+
 [gold]Changes in 0.10.0[/gold]
 [ul]
 Fixed: with JmcModLib installed, the settings did not open from the main menu.
