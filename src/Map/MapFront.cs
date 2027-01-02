@@ -46,7 +46,7 @@ internal static class MapFront
         child.Owner == null && child.GetType().Assembly != typeof(NGlobalUi).Assembly
         && !child.Name.ToString().StartsWith("CsUi", StringComparison.Ordinal)
         // The relics lie on the table, whatever they are in.
-        && !(child.GetParent() is NGlobalUi ui && child.IsAncestorOf(ui.RelicInventory));
+        && !(child.GetParent() is NGlobalUi ui && child == RelicFrame.Of(ui));
 
     /// <summary>Runs every frame of a run. Windows, the deck and relics that are spread out still cover the buttons.</summary>
     public static void Update(NGlobalUi ui)
